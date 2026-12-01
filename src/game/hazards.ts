@@ -48,6 +48,8 @@ export class HazardDirector {
   private jaguarYaw = 0;
   private jaguarMesh: THREE.Group;
   private kaiMesh: THREE.Group;
+  /** âncora do Kai (o sprite oficial é filho deste grupo) */
+  get kaiAnchor() { return this.kaiMesh; }
   private kaiCalled = false;
   private kaiStunLeft = 0;
   private snakes: Snake[] = [];
@@ -72,7 +74,8 @@ export class HazardDirector {
     this.jaguarMesh = buildJaguar(this.rich);
     this.jaguarMesh.position.copy(this.jaguarHome);
     this.group.add(this.jaguarMesh);
-    this.kaiMesh = buildKai();
+    this.kaiMesh = new THREE.Group();
+    this.kaiMesh.name = 'kai';
     this.kaiMesh.position.set(-30, heightAt(-30, 430), 430);
     this.group.add(this.kaiMesh);
 

@@ -9,9 +9,9 @@ export function buildWater(segments = 48) {
   const uniforms = {
     uTime: { value: 0 },
     uSunDir: { value: new THREE.Vector3(0.4, 0.6, 0.3).normalize() },
-    uDeep: { value: new THREE.Color(0x0c3c42) },
-    uShallow: { value: new THREE.Color(0x1f7a72) },
-    uAmber: { value: new THREE.Color(0xc45c38) },
+    uDeep: { value: new THREE.Color(0x5a3040) },
+    uShallow: { value: new THREE.Color(0xc45a58) },
+    uAmber: { value: new THREE.Color(0xf0b09a) },
     uH: { value: null as THREE.Texture | null },
     uWorld: { value: WORLD_SIZE },
     uSky: { value: new THREE.Color(0xc5dff0) },
@@ -65,11 +65,14 @@ export function buildWater(segments = 48) {
         float fres = pow(1.0 - max(dot(nrm, V), 0.0), 3.2);
         vec3 R = reflect(-uSunDir, nrm);
         float spec = pow(max(dot(R, V), 0.0), 70.0) * 1.35;
-        vec3 col = mix(uDeep, uShallow, 0.28 + 0.38 * a + vWave * 0.15);
+        vec3 col = mix(uDeep, uShallow, 0.22 + 0.4 * a + vWave * 0.12);
         float ground = texture2D(uH, vWorld.xz / uWorld + 0.5).r * 200.0 - 10.0;
         float depth = max(0.0, -ground);
-        // margem cobre-avermelhada (tanino); o miolo fica verde-chá, não um marrom chapado
-        col = mix(uAmber, col, smoothstep(0.02, 2.8, depth));
+        // Laguna de Canaima: rosa-cobre na luz; rios seguem o chá dos taninos
+        col = mix(uAmber, col, smoothstep(0.02, 2.4, depth));
+        float lag = 1.0 - smoothstep(30.0, 160.0, length(vWorld.xz - vec2(0.0, 330.0)));
+        col = mix(col, vec3(0.86, 0.48, 0.46), lag * 0.62);
+        col = mix(col, vec3(0.95, 0.72, 0.62), lag * fres * 0.35);
         float streak = smoothstep(0.72, 0.95, n(vWorld.xz * vec2(0.02, 0.08) + flow * uTime * 0.15));
         col += vec3(0.35, 0.55, 0.5) * streak * 0.18;
         float caust = 0.0;

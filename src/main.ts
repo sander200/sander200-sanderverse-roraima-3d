@@ -22,7 +22,8 @@ import { buildVegetation } from './world/vegetation';
 import { buildExpedition } from './world/expedition';
 import { Rain } from './world/rain';
 import { MESAS, POI, LAGUNA, WATER_Y , WORLD_SIZE } from './world/layout';
-import { SanderModel, buildNPC, buildCuriara, animateNPC } from './player/sander';
+import { buildCuriara } from './player/sander';
+import { loadSpriteCast, type SpriteActor } from './player/billboard';
 import { PlayerController } from './player/controller';
 import { CameraRig } from './player/camera';
 import { Input } from './game/input';
@@ -64,17 +65,17 @@ renderer.toneMappingExposure = 1.0;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 4000);
 // paleta inspirada en fotos reales de la Gran Sabana: sabana verde, tepuyes azul-grisáceos en la bruma, cielo plateado
-const FOG = new THREE.Color(0xc3ccd2);
+const FOG = new THREE.Color(0xd8d0c4);
 scene.fog = new THREE.Fog(FOG, 120, Q.far);
 
 const sunDir = new THREE.Vector3(0.5, 0.62, 0.3).normalize(); // tarde con nubes altas
-const sun = new THREE.DirectionalLight(0xfff4e2, 2.4);
+const sun = new THREE.DirectionalLight(0xffe2b4, 2.65);
 sun.castShadow = true;
 sun.shadow.mapSize.set(Q.shadows, Q.shadows);
 Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 400 });
 sun.shadow.bias = -0.0005;
 scene.add(sun, sun.target);
-const hemi = new THREE.HemisphereLight(0xc9d6e2, 0x4a4030, 1.25);
+const hemi = new THREE.HemisphereLight(0xf0dcc4, 0x4e6840, 1.15);
 scene.add(hemi);
 
 const sky = buildSky(sunDir); scene.add(sky.mesh);
@@ -139,11 +140,19 @@ const situational = new SituationalCommentSystem((line) => { hud.kaComment(line)
 
 const player = new PlayerController(POI.start.x, POI.start.z);
 player.blockers = [...summit.blockers, ...sabana.blockers]; player.hazard = inChasm;
-const sander = new SanderModel();
-scene.add(sander.root);
-scene.add(sander.blob);
+const hero = new THREE.Group();
+hero.name = 'sander-sprite';
+scene.add(hero);
 const splash = makeSplash(scene);
-sander.ready.then(() => applyOutfit());
+const kaiPrev = new THREE.Vector2(-30, 430);
+const sprites: {
+  sander?: SpriteActor;
+  nayara?: SpriteActor;
+  ramon?: SpriteActor;
+  kai?: SpriteActor;
+  camp: SpriteActor[];
+} = { camp: [] };
+let lastHealth = 100;
 
 const rig = new CameraRig(camera);
 rig.yaw = Math.atan2(LAGUNA.x - POI.start.x, LAGUNA.z - 60 - POI.start.z);
@@ -152,23 +161,17 @@ const placeAt = (o: THREE.Object3D, x: number, z: number, faceX?: number, faceZ?
   o.position.set(x, heightAt(x, z), z);
   if (faceX !== undefined && faceZ !== undefined) o.rotation.y = Math.atan2(faceX - x, faceZ - z);
 };
-const nayara = buildNPC({ shirt: 0x6e7d45, pants: 0xc6b48a, female: true, hair: 0x1a120e, skin: 0xa56b45, hairStyle: 'trenza', belly: 0.86, backpack: true, shoes: 0x3d2c22 }); placeAt(nayara, POI.nayara.x, POI.nayara.z, POI.start.x, POI.start.z); scene.add(nayara);
-const abuelo = buildNPC({ shirt: 0xf4efe2, pants: 0xcbb892, hair: 0xd5d0c8, elder: true, skin: 0xc49a74, hairStyle: 'canoso', belly: 0.8, staff: true, height: 0.98, shoes: 0x4a3428 }); placeAt(abuelo, POI.abuelo.x, POI.abuelo.z, fx, wallZ); scene.add(abuelo);
-
-const campCast: { root: THREE.Object3D; line: string; name: string }[] = [
-  { name: 'Luna', line: 'Eu anoto tudo, Sander. Se a neblina fechar, o diário lembra o caminho.', root: buildNPC({ shirt: 0x6a4c9a, pants: 0x3a4d6e, female: true, hairStyle: 'rizado', hood: true, backpack: true, belly: 0.9, skin: 0xb0724e, shoes: 0x2a2a2e }) },
-  { name: 'Montiel', line: 'Dra. Montiel na escuta. O rádio pega melhor longe da parede do tepui.', root: buildNPC({ shirt: 0xd8c4a4, pants: 0x6b5a42, female: true, hairStyle: 'moño', vest: 0x2c4c7a, radio: true, belly: 0.88, skin: 0xc48a62, shoes: 0x2e2a28 }) },
-  { name: 'Ernesto', line: 'Ernesto aqui. O pulso aponta o que ainda não fotografamos.', root: buildNPC({ shirt: 0x6b4128, pants: 0xcbb892, hairStyle: 'corto', jacket: true, sunglasses: true, belly: 1.12, skin: 0xb67a52, shoes: 0x2a241c }) },
-  { name: 'Caimán', line: 'Caimán não corre, mas também não deixa ninguém para trás.', root: buildNPC({ shirt: 0x1f6b4a, pants: 0x1c1c1c, bald: true, hairStyle: 'canoso', sunglasses: true, hawaiian: true, belly: 1.38, height: 1.02, skin: 0xa86a48, shoes: 0x111111 }) },
-  { name: 'Krim', line: 'Krim quer ver a cachoeira de perto. Sem correr na borda!', root: buildNPC({ shirt: 0xb7b7b7, pants: 0x3a3a3a, child: true, hairStyle: 'corto', shorts: true, height: 0.64, belly: 0.75, skin: 0xc48458, shoes: 0x222222 }) },
-  { name: 'Lucha', line: 'Lucha diz que o tepui escuta. Pede licença antes de subir.', root: buildNPC({ shirt: 0xf3e6c8, pants: 0xf3e6c8, female: true, hairStyle: 'largo', headdress: true, dress: true, height: 0.78, belly: 0.8, skin: 0xb06e48, shoes: 0x3a2a20 }) },
+const campCast: { id: string; name: string; line: string; x: number; z: number; faceX: number; faceZ: number }[] = [
+  { id: 'luna', name: 'Luna', line: 'Eu anoto tudo, Sander. Se a neblina fechar, o diário lembra o caminho.', x: -48, z: 450, faceX: POI.start.x, faceZ: POI.start.z },
+  { id: 'montiel', name: 'Montiel', line: 'Dra. Montiel na escuta. O rádio pega melhor longe da parede do tepui.', x: -40, z: 450, faceX: POI.start.x, faceZ: POI.start.z },
+  { id: 'ernesto', name: 'Ernesto', line: 'Ernesto aqui. O pulso aponta o que ainda não fotografamos.', x: -32, z: 450, faceX: POI.start.x, faceZ: POI.start.z },
+  { id: 'caiman', name: 'Caimán', line: 'Caimán não corre, mas também não deixa ninguém para trás.', x: -48, z: 457, faceX: POI.start.x, faceZ: POI.start.z },
+  { id: 'krim', name: 'Krim', line: 'Krim quer ver a cachoeira de perto. Sem correr na borda!', x: -40, z: 457, faceX: POI.start.x, faceZ: POI.start.z },
+  { id: 'lucha', name: 'Lucha', line: 'Lucha diz que o tepui escuta. Pede licença antes de subir.', x: -32, z: 457, faceX: POI.start.x, faceZ: POI.start.z },
 ];
-campCast.forEach((c, i) => {
-  const x = -48 + (i % 3) * 8;
-  const z = 450 + Math.floor(i / 3) * 7;
-  placeAt(c.root, x, z, POI.start.x, POI.start.z);
-  scene.add(c.root);
-});
+const nayaraPos = new THREE.Vector3(POI.nayara.x, heightAt(POI.nayara.x, POI.nayara.z), POI.nayara.z);
+const ramonPos = new THREE.Vector3(POI.abuelo.x, heightAt(POI.abuelo.x, POI.abuelo.z), POI.abuelo.z);
+const campActors = new Map<string, SpriteActor>();
 
 const canoe = buildCuriara(); scene.add(canoe);
 /** Empurra a curiara para água funda o bastante para flutuar, perto da margem. */
@@ -241,6 +244,22 @@ beaconGem.position.y = 3.2;
 beacon.add(beaconBeam, beaconGem); scene.add(beacon);
 const hazards = new HazardDirector(QUALITY, (msg, ms) => hud.toast(msg, ms ?? 3200));
 scene.add(hazards.group);
+loadSpriteCast(QUALITY).then(cast => {
+  const put = (id: string, x: number, z: number, faceX: number, faceZ: number) => {
+    const actor = cast.make(id);
+    actor.root.position.set(x, heightAt(x, z), z);
+    actor.facing = Math.atan2(faceX - x, faceZ - z);
+    scene.add(actor.root);
+    return actor;
+  };
+  sprites.sander = cast.make('sander');
+  hero.add(sprites.sander.root);
+  sprites.nayara = put('nayara', nayaraPos.x, nayaraPos.z, POI.start.x, POI.start.z);
+  sprites.ramon = put('ramon', ramonPos.x, ramonPos.z, fx, wallZ);
+  for (const c of campCast) campActors.set(c.id, put(c.id, c.x, c.z, c.faceX, c.faceZ));
+  sprites.kai = cast.make('kai');
+  hazards.kaiAnchor.add(sprites.kai.root);
+}).catch(err => console.error('sprites', err));
 let itemCd = 0;
 let abilityCd = 0;
 
@@ -325,7 +344,7 @@ const ZONE_TO_JOURNAL: Record<string, string> = {
   'Ruinas del Wazacá': 'poi_wazaca',
 };
 
-function applyOutfit() { sander.setOutfit(outfit().colors, outfit().id); }
+function applyOutfit() { /* o Sander do jogo é o sprite oficial da polo */ }
 applyOutfit();
 updateDiaryButtons();
 hud.onOutfit = id => { save.outfit = id; applyOutfit(); persist(); hud.toast(`Vestimenta: <b>${outfit().name}</b>`); };
@@ -513,14 +532,14 @@ function flashPhoto() {
 const canteenMax = () => (save.flags.cantimplora_plus ? 5 : 3);
 interface Interactable { label: () => string; shortLabel?: () => string; pos: () => THREE.Vector3; r: number; ok: () => boolean; act: () => void; }
 const interactables: Interactable[] = [
-  { label: () => 'Hablar con <b>Nayara</b>', shortLabel: () => 'Nayara', pos: () => nayara.position, r: 3, ok: () => !canoeState.inside,
+  { label: () => 'Hablar con <b>Nayara</b>', shortLabel: () => 'Nayara', pos: () => nayaraPos, r: 3, ok: () => !canoeState.inside,
     act: () => objectiveId(save) === 'hablar_nayara'
       ? talk('nayara_intro', () => decide('nayara', 'Nayara', '¿Le cuentas a Nayara lo del diario de tu papá?', [
           { label: 'Mostrarle la página del diario', set: () => { save.flags.nayaraTrust = 'confia'; }, then: 'nayara_confia' },
           { label: 'Guardar el secreto: es algo personal', set: () => { save.flags.nayaraTrust = 'recela'; }, then: 'nayara_recela' },
         ], () => advanceObjective('hablar_nayara')))
       : talk(F('nayaraTrust') === 'recela' ? 'nayara_again_recela' : F('nayaraTrust') === 'confia' ? 'nayara_again_confia' : 'nayara_again') },
-  { label: () => 'Hablar con el <b>abuelo Ramón</b>', shortLabel: () => 'Abuelo', pos: () => abuelo.position, r: 3, ok: () => !canoeState.inside,
+  { label: () => 'Hablar con el <b>abuelo Ramón</b>', shortLabel: () => 'Abuelo', pos: () => ramonPos, r: 3, ok: () => !canoeState.inside,
     act: () => talk('abuelo', () => decide('permiso_d', 'Abuelo Ramón', 'El abuelo te ofrece tabaco para pedir permiso a los mawari antes de subir al tepuy.', [
       { label: 'Pedir permiso al tepuy', set: () => { save.flags.permiso = true; achievements.unlock(save, 'respeto_tepuy'); }, then: 'abuelo_permiso' },
       { label: 'No hay tiempo: seguir adelante', set: () => { save.flags.permiso = false; }, then: 'abuelo_sinpermiso' },
@@ -547,7 +566,9 @@ const interactables: Interactable[] = [
   { label: () => 'Subir a la <b>curiara</b>', shortLabel: () => 'Embarcar', pos: () => canoe.position, r: 11, ok: () => !canoeState.inside && nearCanoe(player.pos.x, player.pos.z),
     act: () => enterCanoe() },
   ...campCast.map(c => ({
-    label: () => `Hablar con <b>${c.name}</b>`, shortLabel: () => c.name, pos: () => c.root.position, r: 2.6, ok: () => !canoeState.inside,
+    label: () => `Hablar con <b>${c.name}</b>`, shortLabel: () => c.name,
+    pos: () => campActors.get(c.id)?.root.position ?? new THREE.Vector3(c.x, heightAt(c.x, c.z), c.z),
+    r: 2.6, ok: () => !canoeState.inside,
     act: () => { mode = 'dialogue'; input.unlock(); hud.dialogue([{ who: c.name, text: c.line }], () => { mode = 'play'; }); },
   })),
   { label: () => 'Recoger <b>cantimplora</b>', shortLabel: () => 'Agua', pos: () => canteen.position, r: 2.2, ok: () => !save.inventory.cantimplora,
@@ -1070,35 +1091,42 @@ function tick() {
   canoe.rotation.set(Math.sin(t * 1.3) * 0.02, canoeState.yaw, Math.sin(t * 1.7) * 0.03);
   const oar = canoe.getObjectByName('oar');
   if (oar) oar.rotation.z = Math.sin(t * (canoeState.inside ? 2.4 + Math.abs(canoeState.speed) : 0.6)) * (canoeState.inside ? 0.55 : 0.08);
-  sander.root.position.copy(player.pos);
+  hero.position.copy(player.pos);
   if (canoeState.inside) {
-    const seat = 0.2;
-    sander.root.position.set(
+    const seat = 0.15;
+    hero.position.set(
       canoeState.x + Math.sin(canoeState.yaw) * seat,
-      canoe.position.y + 0.38,
+      canoe.position.y,
       canoeState.z + Math.cos(canoeState.yaw) * seat,
     );
-  } else if (player.swimming) {
-    sander.root.position.y = player.pos.y + Math.sin(t * 2.4) * 0.035;
   }
-  sander.drive(dt, {
-    speed: canoeState.inside ? Math.abs(canoeState.speed) : player.speedNow,
-    onGround: player.onGround,
-    vy: player.vel.y,
-    falling: player.falling,
-    climbing: player.climbing,
-    swimming: player.swimming && !canoeState.inside,
-    wading: player.wading,
-    sitting: canoeState.inside,
-    yaw: player.yaw,
-    groundY: heightAt(player.pos.x, player.pos.z),
-    action: player.rolling > 0 ? 'roll' : player.attackTimer > 0 ? 'strike' : '',
-  });
+  if (sprites.sander) {
+    sprites.sander.facing = canoeState.inside ? canoeState.yaw : player.yaw;
+    if (hazards.health < lastHealth) sprites.sander.flash = 0.22;
+    lastHealth = hazards.health;
+    const moving = canoeState.inside ? Math.abs(canoeState.speed) : player.speedNow;
+    sprites.sander.update(dt, t, camera, moving, { sitting: canoeState.inside, swimming: player.swimming && !canoeState.inside });
+  }
+  const tickNpc = (actor: SpriteActor | undefined, facing: number) => {
+    if (!actor) return;
+    actor.facing = facing;
+    actor.update(dt, t, camera, 0);
+  };
+  tickNpc(sprites.nayara, Math.atan2(POI.start.x - nayaraPos.x, POI.start.z - nayaraPos.z));
+  tickNpc(sprites.ramon, Math.atan2(fx - ramonPos.x, wallZ - ramonPos.z));
+  for (const c of campCast) {
+    const actor = campActors.get(c.id);
+    if (actor) tickNpc(actor, Math.atan2(c.faceX - c.x, c.faceZ - c.z));
+  }
+  if (sprites.kai) {
+    const kp = hazards.kaiAnchor.position;
+    const kspeed = Math.hypot(kp.x - kaiPrev.x, kp.z - kaiPrev.y) / Math.max(dt, 1e-4);
+    kaiPrev.set(kp.x, kp.z);
+    sprites.kai.facing = hazards.kaiAnchor.rotation.y;
+    sprites.kai.update(dt, t, camera, kspeed);
+  }
   if (player.wading && player.speedNow > 0.8 && !canoeState.inside) splash.emit(player.pos, t);
   splash.update(dt);
-  animateNPC(nayara, dt, t); animateNPC(abuelo, dt, t);
-  for (const c of campCast) animateNPC(c.root, dt, t);
-  nayara.position.y = heightAt(nayara.position.x, nayara.position.z) + Math.sin(t * 2) * 0.01;
   puzzle.update(t);
   fall.update(t);
   wallMist.update(t);
@@ -1149,7 +1177,7 @@ function tick() {
   water.uniforms.uTime.value = t;
   collectibles.forEach((c, i) => { c.grp.children[0].position.y = Math.sin(t * 2 + i) * 0.15; c.grp.children[1].rotation.z = t; });
 
-  if (mode !== 'menu') rig.update(dt, input, sander.root.position, sens);
+  if (mode !== 'menu') rig.update(dt, input, hero.position, sens);
   else { // órbita del menú
     const a = t * 0.05;
     camera.position.set(LAGUNA.x + Math.cos(a) * 160, 70, LAGUNA.z - 120 + Math.sin(a) * 160);
@@ -1232,7 +1260,8 @@ function tick() {
 // ---------- Ganchos de prueba (headless) ----------
 declare global { interface Window { __sv: unknown } }
 window.__sv = {
-  nayara: () => ({ x: nayara.position.x, y: nayara.position.y, z: nayara.position.z, r: nayara.rotation.y }),
+  nayara: () => ({ x: nayaraPos.x, y: nayaraPos.y, z: nayaraPos.z, r: 0 }),
+  spritesReady: () => !!sprites.sander,
   get mode() { return mode; }, save: () => save, player, canoeState, puzzle,
   start: () => startGame(true),
   teleport: (x: number, z: number) => { canoeState.inside = false; rig.mode = 'hombro'; player.pos.set(x, heightAt(x, z), z); },

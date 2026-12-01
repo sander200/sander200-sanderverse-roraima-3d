@@ -190,6 +190,8 @@ export class HUD {
     }
     $('#dialogue .who').textContent = next.who;
     $('#dialogue .text').textContent = next.text;
+    const portrait = $('#dlg-portrait');
+    if (portrait) portrait.hidden = !/sander/i.test(next.who);
     if (!this.choiceOpen) this.dlgTimer = window.setTimeout(() => this.advance(), 4200);
   }
 

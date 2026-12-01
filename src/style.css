@@ -54,7 +54,8 @@ body.dlg-open #prompt { display: none; }
 #location { position: absolute; top: calc(46px + env(safe-area-inset-top)); width: 100%; text-align: center; font-family: Cinzel, serif; font-size: 16px; letter-spacing: 3px; color: var(--gold); text-shadow: 0 2px 8px #000; opacity: 0; transition: opacity 1s; pointer-events: none; }
 #location.show { opacity: 1; }
 
-#dialogue { position: fixed; left: 50%; top: calc(6px + env(safe-area-inset-top)); bottom: auto; transform: translateX(-50%); width: min(420px, 46vw); background: rgba(12,8,6,.9); border: 1px solid rgba(243,215,154,.45); border-radius: 10px; padding: 6px 10px 7px; z-index: 15; pointer-events: auto; }
+#dialogue { position: fixed; left: 50%; top: calc(6px + env(safe-area-inset-top)); bottom: auto; transform: translateX(-50%); width: min(460px, 52vw); background: rgba(12,8,6,.9); border: 1px solid rgba(243,215,154,.45); border-radius: 10px; padding: 6px 10px 7px; z-index: 15; pointer-events: auto; display: flex; gap: 8px; align-items: flex-start; }
+#dlg-portrait { width: 46px; height: 62px; object-fit: cover; object-position: top; border-radius: 6px; flex: none; }
 #dialogue .who { font-family: Cinzel, serif; color: var(--gold); font-size: 11px; letter-spacing: 1.4px; }
 #dialogue .text { font-size: 13px; line-height: 1.35; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 #dialogue .hint { font-size: 10px; opacity: .65; margin-top: 3px; text-align: right; }
