@@ -58,7 +58,7 @@ export class SanderModel {
 
   private attach(model: THREE.Object3D, clips: THREE.AnimationClip[]) {
     model.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
-    addOutlines(model, 0.012);
+    addOutlines(model, 0.004);
     this.model = model; this.body.add(model);
     this.mixer = new THREE.AnimationMixer(model);
     for (const clip of clips) {
