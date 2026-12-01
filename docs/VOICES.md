@@ -33,6 +33,9 @@ Usa edge-tts e ffmpeg. Sem rede, o mesmo manifesto serve no Google AI Studio, em
 | Lugar descoberto | `lm.<id>` |
 | Pista dos meninos | `clue.<id>` |
 | Desfecho da busca | `end.com-guia`, `end.radio`, `end.tarde`, `end.sozinho`, `end.hold` |
+| Encontro aleatório | `enc.<id>.open` e `enc.<id>.a` / `.b` / `.c` |
+
+Os encontros estão em `src/i18n/enc.json`. O arquivo `docs/VOICES_MANIFEST.json` é do dono, para o AI Studio, e este gerador não mexe nele.
 
 O texto falado é o da legenda naquele idioma (`src/i18n/pt.json`, `es.json`, `en.json`), sem a segunda frase em itálico da introdução.
 
@@ -56,6 +59,13 @@ A mesma pessoa usa o mesmo gênero e a mesma idade nos três idiomas. O tom (rit
 | Voz da nuvem | homem lento, grave | Antonio, bem lento | Sebastian (es-VE), bem lento | Christopher, lento |
 | Kai | não late; a narração descreve | a voz do narrador | a voz do narrador | a voz do narrador |
 | Os meninos (busca) | a narração fala da busca | a voz do narrador | a voz do narrador | a voz do narrador |
+| Caminhante, mochileiro | homem visitante | Antonio, agudo | Sebastian (es-VE), agudo | Guy, agudo |
+| Fotógrafa, turista | mulher visitante | Thalita, mais aguda | Paola (es-VE), mais aguda | Emma, mais aguda |
+| Guia de grupo | mulher adulta | Francisca | Dalia (es-MX), mais clara | Michelle, mais clara |
+| Trabalhador da beira | homem cansado | Antonio, médio | Jorge (es-MX), mais claro | Brian, mais claro |
+| Homem da beira (chefe) | homem grave | Antonio, grave | Gonzalo (es-CO), grave | Steffan, grave |
+| Homem de lenço | homem adulto, lento | Antonio, lento | Sebastian (es-VE), lento | Christopher |
+| Vizinho da trilha | mulher ou homem da aldeia, voz calma | Francisca | Elvira (es-ES) | Aria |
 
 ## O que ficou sem arquivo
 

@@ -1,6 +1,11 @@
 import es from './es.json';
 import pt from './pt.json';
 import en from './en.json';
+import enc from './enc.json';
+
+Object.assign(pt, { enc: enc.pt });
+Object.assign(es, { enc: enc.es });
+Object.assign(en, { enc: enc.en });
 
 export type Lang = 'es' | 'pt' | 'en';
 const ALL: Record<Lang, typeof pt> = { es, pt, en };

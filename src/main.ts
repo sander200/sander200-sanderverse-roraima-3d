@@ -27,7 +27,8 @@ import { buildFreeRoam, hintsOn, setHints, hintOnce } from './game/freeroam';
 import { bootLang, getLang, introLines, langChosen, tx } from './i18n';
 import { loadVoicePrefs, setVoiceVolume, speak } from './game/voices';
 import { mountShell, openLangPick, openRights, openSettings } from './ui/settings';
-import { ensureStory, tracker, tickStory, currentFocus, onTalk, choose, onPlace, onClue, onKaiPlay, onTrash, onHarm, onTraveler, scareMul, aggroOf, kaiHelps, groupSlow, tintFor, iconFor, routineFor, moodOf, debugSetMood, debugAdvance, openBoysChoice } from './game/story';
+import { ensureStory, tracker, tickStory, currentFocus, onTalk, choose, onPlace, onClue, onKaiPlay, onTrash, onHarm, onTraveler, onEncounter, scareMul, aggroOf, kaiHelps, groupSlow, tintFor, iconFor, routineFor, moodOf, debugSetMood, debugAdvance, openBoysChoice } from './game/story';
+import { buildEncounters } from './game/encounters';
 import { buildVillage } from './world/village';
 import { createSwimKit } from './game/swim';
 import { buildCuriara } from './player/sander';
@@ -156,6 +157,8 @@ const attractions = buildAttractions(QUALITY);
 scene.add(attractions.group);
 const roam = buildFreeRoam(QUALITY);
 scene.add(roam.group);
+const encounters = buildEncounters();
+scene.add(encounters.group);
 const village = buildVillage();
 scene.add(village.group);
 const swim = createSwimKit();
@@ -1284,6 +1287,7 @@ function tick() {
       },
     });
     if (roam.takeHelp()) { hud.toast(onTraveler(save), 4200); village.shortcut.visible = true; persist(); }
+    encounters.update(dt, player, weather.phase, weather.state, mode === 'play' && !canoeState.inside);
     hazards.aggro = aggroOf(save);
     hazards.kaiWilling = kaiHelps(save);
     if (save.flags.kaiBusca && hazards.kaiWilling && input.hit('KeyK')) onKaiPlay(save);
@@ -1341,6 +1345,9 @@ function tick() {
     } else if (swim.trunks && swim.near(player.pos.x, player.pos.z)) {
       hud.prompt(`<b>${K}</b> vestir a polo`);
       touch.setActionHint('Vestir');
+    } else if (encounters.near(player.pos.x, player.pos.z) && encounters.prompt) {
+      hud.prompt(`<b>${K}</b> ${encounters.prompt}`);
+      touch.setActionHint(encounters.prompt);
     } else if (roam.holding || roam.prompt) {
       hud.prompt(roam.prompt);
       touch.setActionHint(roam.holding ? 'Jogar' : 'Usar');
@@ -1353,6 +1360,20 @@ function tick() {
     }
     if (!canoeState.inside && input.hit('KeyE')) {
       if (best) best.act();
+      else if (encounters.near(player.pos.x, player.pos.z)) {
+        const card = encounters.talk();
+        if (card) {
+          void speak(card.voiceOpen, card.open);
+          hud.offer(card.who, card.open, card.options, opt => {
+            const line = onEncounter(save, card.id, opt);
+            hud.toast(`<b>${card.who}</b> — ${line}`, 4800);
+            void speak(`enc.${card.id}.${opt}`, line);
+            encounters.dismiss();
+            persist();
+            refreshQuest();
+          });
+        }
+      }
       else if ((player.swimming || player.wading) && !swim.trunks) toggleClothes();
       else if (swim.trunks && swim.near(player.pos.x, player.pos.z)) toggleClothes();
       else if (roam.prompt || roam.holding) roam.tryUse(player, (html, ms) => hud.toast(html, ms), () => {
@@ -1628,6 +1649,7 @@ window.__sv = {
   aim: (yaw: number, pitch: number) => { rig.yaw = yaw; rig.pitch = pitch; },
   forcePlay: () => { hud.closePanel(); $('#dialogue').hidden = true; hud.dialogueOpen = false; document.body.classList.remove('dlg-open'); $('#pause').hidden = true; $('#title-card').hidden = true; $('#cine-bars').hidden = true; rig.mode = canoeState.inside ? 'curiara' : 'hombro'; rig.yaw = canoeState.inside ? canoeState.yaw : rig.yaw; mode = 'play'; hud.show(true); refreshQuest(); syncControlUI(); },
   roam,
+  encounters,
   swim,
   village,
   toggleClothes,

@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 I18N = ROOT / "src" / "i18n"
 ARCS = ROOT / "src" / "data" / "arcs.json"
 EXTRA = ROOT / "scripts" / "voices" / "extra-lines.json"
+ENC = ROOT / "src" / "i18n" / "enc.json"
 MANIFEST = ROOT / "scripts" / "voices" / "manifest.json"
 OUT = ROOT / "public" / "audio" / "voices"
 
@@ -92,6 +93,62 @@ VOICES: dict[str, dict[str, tuple[str, str, str]]] = {
         "es": ("es-VE-SebastianNeural", "-28%", "-10Hz"),
         "en": ("en-US-ChristopherNeural", "-20%", "-6Hz"),
     },
+    "visitor_m": {
+        "pt": ("pt-BR-AntonioNeural", "+16%", "+12Hz"),
+        "es": ("es-VE-SebastianNeural", "+16%", "+12Hz"),
+        "en": ("en-US-GuyNeural", "+12%", "+8Hz"),
+    },
+    "visitor_f": {
+        "pt": ("pt-BR-ThalitaMultilingualNeural", "-4%", "+8Hz"),
+        "es": ("es-VE-PaolaNeural", "-2%", "+8Hz"),
+        "en": ("en-US-EmmaNeural", "+8%", "+4Hz"),
+    },
+    "guide_f": {
+        "pt": ("pt-BR-FranciscaNeural", "-2%", "-4Hz"),
+        "es": ("es-MX-DaliaNeural", "+8%", "+2Hz"),
+        "en": ("en-US-MichelleNeural", "+8%", "+2Hz"),
+    },
+    "worker": {
+        "pt": ("pt-BR-AntonioNeural", "-2%", "-4Hz"),
+        "es": ("es-MX-JorgeNeural", "+8%", "+2Hz"),
+        "en": ("en-US-BrianNeural", "+10%", "+2Hz"),
+    },
+    "boss": {
+        "pt": ("pt-BR-AntonioNeural", "+2%", "-14Hz"),
+        "es": ("es-CO-GonzaloNeural", "+6%", "-12Hz"),
+        "en": ("en-US-SteffanNeural", "-6%", "-10Hz"),
+    },
+    "irregular": {
+        "pt": ("pt-BR-AntonioNeural", "-16%", "-8Hz"),
+        "es": ("es-VE-SebastianNeural", "-12%", "-8Hz"),
+        "en": ("en-US-ChristopherNeural", "+4%", "-4Hz"),
+    },
+    "local": {
+        "pt": ("pt-BR-FranciscaNeural", "+2%", "+0Hz"),
+        "es": ("es-ES-ElviraNeural", "+6%", "+2Hz"),
+        "en": ("en-US-AriaNeural", "-6%", "+0Hz"),
+    },
+}
+
+ENC_VOICE = {
+    "lost": "visitor_m",
+    "photo": "visitor_f",
+    "pack": "visitor_m",
+    "tour": "guide_f",
+    "litter": "visitor_m",
+    "worker": "worker",
+    "boss": "boss",
+    "check": "irregular",
+    "extort": "irregular",
+    "recruit": "irregular",
+    "weather": "local",
+    "money": "local",
+    "family": "local",
+    "football": "local",
+    "food": "local",
+    "rumor": "local",
+    "tourism": "local",
+    "pemon": "local",
 }
 
 # Kai e os meninos não falam: a narração descreve. Mesma voz do narrador.
@@ -237,6 +294,17 @@ def build_rows() -> list[dict]:
             if say and (say.group(1), int(say.group(2))) in secrets:
                 spoken = f"{text} {arc.get(say.group(1) + '.secret', '')}".strip()
             add(lang, fid, character_of(key, fid), spoken)
+    enc_all = json.loads(ENC.read_text(encoding="utf-8"))
+    for lang, bag in enc_all.items():
+        if lang not in ("pt", "es", "en"):
+            continue
+        for eid, pack in bag.items():
+            voice = ENC_VOICE.get(eid, "local")
+            add(lang, f"enc.{eid}.open", voice, pack["open"])
+            for choice in ("a", "b", "c"):
+                line = pack.get(choice, {})
+                if isinstance(line, dict) and line.get("line"):
+                    add(lang, f"enc.{eid}.{choice}", voice, line["line"])
     rows.sort(key=lambda r: (r["lang"], r["id"]))
     return rows
 

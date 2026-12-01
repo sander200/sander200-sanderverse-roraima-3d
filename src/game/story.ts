@@ -326,6 +326,117 @@ export function onTraveler(save: SaveData) {
   return 'O viajante mostra um atalho de volta à aldeia. A confiança sobe.';
 }
 
+type EncounterFx = {
+  nature?: number;
+  pemon?: number;
+  flag?: string;
+  garimpo?: boolean;
+  ouviu?: boolean;
+  hurt?: boolean;
+  esperou?: boolean;
+  who?: string;
+  mood?: Mood;
+  bond?: number;
+};
+
+/** Efeito de cada escolha de encontro. O texto fica no i18n. */
+const ENCOUNTER_FX: Record<string, Record<string, EncounterFx>> = {
+  lost: {
+    a: { pemon: 6, nature: 2, flag: 'turistaGuiado', who: 'nayara', mood: 'happy', bond: 2 },
+    b: { pemon: 3, ouviu: true, flag: 'rumorMeninos', who: 'krim', mood: 'worried', bond: 2 },
+    c: { pemon: -3 },
+  },
+  photo: {
+    a: { nature: 5, pemon: 3, flag: 'soFotos', who: 'luna', mood: 'happy', bond: 2 },
+    b: { nature: 3, pemon: 2, flag: 'semDrone' },
+    c: { nature: -4, who: 'lucha', mood: 'worried' },
+  },
+  pack: {
+    a: { pemon: 4, nature: 2, flag: 'aguaAvisada' },
+    b: { pemon: 2, ouviu: true, flag: 'rumorMeninos' },
+    c: { pemon: -1 },
+  },
+  tour: {
+    a: { pemon: 6, nature: 2, flag: 'pagoJusto', who: 'nayara', mood: 'happy', bond: 2 },
+    b: { pemon: -5, who: 'nayara', mood: 'angry', bond: -3 },
+    c: { ouviu: true, flag: 'rumorMeninos', pemon: 2 },
+  },
+  litter: {
+    a: { nature: 8, pemon: 4, flag: 'lixoFalado', who: 'luna', mood: 'happy', bond: 2 },
+    b: { nature: 6, pemon: 3, flag: 'lixoRecolhido' },
+    c: { nature: -6, pemon: -2, who: 'lucha', mood: 'sad' },
+  },
+  worker: {
+    a: { pemon: 4, flag: 'minerPreso', who: 'montiel', mood: 'worried', bond: 2 },
+    b: { pemon: 5, nature: 6, garimpo: true, ouviu: true, flag: 'minerPreso' },
+    c: { pemon: -3, nature: -2 },
+  },
+  boss: {
+    a: { pemon: 6, nature: 4, flag: 'recusouSuborno', who: 'ramon', mood: 'happy', bond: 3 },
+    b: { nature: -12, pemon: -8, flag: 'suborno', hurt: true, who: 'ramon', mood: 'angry', bond: -6 },
+    c: { pemon: 4, nature: 4, garimpo: true, flag: 'denunciaGarimpo' },
+  },
+  check: {
+    a: { pemon: 4, flag: 'acalmou', ouviu: true },
+    b: { flag: 'evitouPosto' },
+    c: { pemon: 6, flag: 'denunciaIrregular', who: 'montiel', mood: 'worried', bond: 2 },
+  },
+  extort: {
+    a: { pemon: 6, flag: 'protegeuTurista', who: 'nayara', mood: 'happy', bond: 2 },
+    b: { pemon: 4, flag: 'denunciaIrregular' },
+    c: { pemon: -2, flag: 'cedeu' },
+  },
+  recruit: {
+    a: { pemon: 4, flag: 'recusouGrupo', ouviu: true },
+    b: { pemon: 3, ouviu: true, flag: 'rumorMeninos', who: 'krim', mood: 'worried', bond: 2 },
+    c: { pemon: -1 },
+  },
+  weather: {
+    a: { nature: 4, esperou: true, flag: 'esperouChuva', who: 'ernesto', mood: 'happy', bond: 2 },
+    b: { nature: -2, flag: 'apressado' },
+  },
+  money: {
+    a: { pemon: 4, flag: 'pagoJusto' },
+    b: { pemon: -3 },
+  },
+  family: {
+    a: { pemon: 3, who: 'ernesto', mood: 'happy', bond: 2 },
+    b: { pemon: 2, ouviu: true, flag: 'rumorMeninos' },
+  },
+  football: {
+    a: { pemon: 1 },
+    b: { ouviu: true, flag: 'rumorMeninos', pemon: 2 },
+  },
+  food: {
+    a: { pemon: 3, who: 'caiman', mood: 'happy', bond: 1 },
+    b: { pemon: 1 },
+  },
+  rumor: {
+    a: { ouviu: true, flag: 'rumorMeninos', pemon: 3, who: 'luna', mood: 'worried', bond: 2 },
+    b: { pemon: -2 },
+  },
+  tourism: {
+    a: { pemon: 4, nature: 3, flag: 'turismoConta' },
+    b: { nature: -3, pemon: -2 },
+  },
+  pemon: {
+    a: { pemon: 6, nature: 3, who: 'ramon', mood: 'happy', bond: 3 },
+    b: { pemon: -2, who: 'ramon', mood: 'worried' },
+  },
+};
+
+export function onEncounter(save: SaveData, id: string, choice: string): string {
+  const fx = ENCOUNTER_FX[id]?.[choice];
+  if (!fx) return tx(`enc.${id}.${choice}.line`);
+  shift(save, { nature: fx.nature, pemon: fx.pemon }, fx.who, fx.mood, fx.bond);
+  if (fx.flag) save.flags[fx.flag] = true;
+  if (fx.garimpo) save.flags.garimpo = true;
+  if (fx.ouviu) save.flags.ouviu = true;
+  if (fx.hurt) save.flags.naturezaFerida = true;
+  if (fx.esperou) save.flags.esperou = true;
+  return tx(`enc.${id}.${choice}.line`);
+}
+
 function resolveBoys(save: SaveData): string {
   const st = bag(save);
   if (st.boysEnd) return st.boysEnd;

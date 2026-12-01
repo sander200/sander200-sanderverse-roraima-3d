@@ -477,6 +477,582 @@
     "pitch": "+2Hz"
   },
   {
+    "id": "enc.boss.a",
+    "character": "boss",
+    "lang": "en",
+    "text": "Then get off the bank. Today I'm only talking. Don't come back along this gully.",
+    "voice": "en-US-SteffanNeural",
+    "rate": "-6%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "enc.boss.b",
+    "character": "boss",
+    "lang": "en",
+    "text": "Enough that you don't come back. The water stays milky. This stays between us.",
+    "voice": "en-US-SteffanNeural",
+    "rate": "-6%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "enc.boss.c",
+    "character": "boss",
+    "lang": "en",
+    "text": "Go. The radio listens to both sides. Walk, and don't run.",
+    "voice": "en-US-SteffanNeural",
+    "rate": "-6%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "enc.boss.open",
+    "character": "boss",
+    "lang": "en",
+    "text": "Curiosity costs. A wad of bills and you forget what you saw in the water.",
+    "voice": "en-US-SteffanNeural",
+    "rate": "-6%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "enc.check.a",
+    "character": "irregular",
+    "lang": "en",
+    "text": "A child doesn't pay a toll. Pass, and don't look back.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "+4%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "enc.check.b",
+    "character": "irregular",
+    "lang": "en",
+    "text": "Go back. The grassland has eyes too, but I'm not holding you today.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "+4%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "enc.check.c",
+    "character": "irregular",
+    "lang": "en",
+    "text": "Hearing takes time. You're still in front of me. Walk, and don't play the hero.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "+4%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "enc.check.open",
+    "character": "irregular",
+    "lang": "en",
+    "text": "The trail has an owner today. A contribution and you pass. No shouting.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "+4%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "enc.extort.a",
+    "character": "irregular",
+    "lang": "en",
+    "text": "It ends today. The bag stays. Tomorrow the trail remembers your face.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "+4%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "enc.extort.b",
+    "character": "irregular",
+    "lang": "en",
+    "text": "Tell them. He waits until you're off the hill. No ugly hurry.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "+4%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "enc.extort.c",
+    "character": "irregular",
+    "lang": "en",
+    "text": "Food for today. It doesn't become a habit. Both of you can go.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "+4%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "enc.extort.open",
+    "character": "irregular",
+    "lang": "en",
+    "text": "The backpacker doesn't want an argument. They want the bag. Nobody has raised a hand.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "+4%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "enc.family.a",
+    "character": "local",
+    "lang": "en",
+    "text": "Say it out loud. The house hears, and it collects.",
+    "voice": "en-US-AriaNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.family.b",
+    "character": "local",
+    "lang": "en",
+    "text": "It counts twice. The door stays open. Nobody sleeps well.",
+    "voice": "en-US-AriaNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.family.open",
+    "character": "local",
+    "lang": "en",
+    "text": "My mother counts us at night. Whoever leaves in the morning has to come back.",
+    "voice": "en-US-AriaNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.food.a",
+    "character": "local",
+    "lang": "en",
+    "text": "Sit. A shared plate isn't a debt. Eat and go on.",
+    "voice": "en-US-AriaNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.food.b",
+    "character": "local",
+    "lang": "en",
+    "text": "Then take fruit. The canyon has no kitchen.",
+    "voice": "en-US-AriaNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.food.open",
+    "character": "local",
+    "lang": "en",
+    "text": "There's fish and cassava bread. The market in Santa Elena is expensive this week.",
+    "voice": "en-US-AriaNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.football.a",
+    "character": "local",
+    "lang": "en",
+    "text": "Whoever is still standing. Out here the real score is the river.",
+    "voice": "en-US-AriaNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.football.b",
+    "character": "local",
+    "lang": "en",
+    "text": "They used to. Today the radio stays on for nothing, waiting for other news.",
+    "voice": "en-US-AriaNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.football.open",
+    "character": "local",
+    "lang": "en",
+    "text": "The radio catches the match when the cloud allows it. Vinotinto, even far from the stadium.",
+    "voice": "en-US-AriaNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.litter.a",
+    "character": "visitor_m",
+    "lang": "en",
+    "text": "All right. I'll take it. You didn't need that tone, but the shore isn't a bin.",
+    "voice": "en-US-GuyNeural",
+    "rate": "+12%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "enc.litter.b",
+    "character": "visitor_m",
+    "lang": "en",
+    "text": "You didn't have to carry what I threw. Thank you anyway.",
+    "voice": "en-US-GuyNeural",
+    "rate": "+12%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "enc.litter.c",
+    "character": "visitor_m",
+    "lang": "en",
+    "text": "That was my plan. The wind pushes the rest.",
+    "voice": "en-US-GuyNeural",
+    "rate": "+12%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "enc.litter.open",
+    "character": "visitor_m",
+    "lang": "en",
+    "text": "The can stays. Tomorrow the boat is gone, and nobody looks.",
+    "voice": "en-US-GuyNeural",
+    "rate": "+12%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "enc.lost.a",
+    "character": "visitor_m",
+    "lang": "en",
+    "text": "Thank you. I can see the sign. I won't leave the path again.",
+    "voice": "en-US-GuyNeural",
+    "rate": "+12%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "enc.lost.b",
+    "character": "visitor_m",
+    "lang": "en",
+    "text": "I saw two little ones on the sand, in the morning. They went toward the canyon. They weren't hurt.",
+    "voice": "en-US-GuyNeural",
+    "rate": "+12%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "enc.lost.c",
+    "character": "visitor_m",
+    "lang": "en",
+    "text": "All right. I'll manage. I hope I don't come down in the wrong place.",
+    "voice": "en-US-GuyNeural",
+    "rate": "+12%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "enc.lost.open",
+    "character": "visitor_m",
+    "lang": "en",
+    "text": "The trail disappeared. The group went ahead and I stayed.",
+    "voice": "en-US-GuyNeural",
+    "rate": "+12%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "enc.money.a",
+    "character": "local",
+    "lang": "en",
+    "text": "That's how the pot fills without selling the river.",
+    "voice": "en-US-AriaNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.money.b",
+    "character": "local",
+    "lang": "en",
+    "text": "Making it pay on the back of the person who paddles costs more later. The house writes it down.",
+    "voice": "en-US-AriaNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.money.open",
+    "character": "local",
+    "lang": "en",
+    "text": "The lodge eats the wage. The fish still belongs to whoever fishes, if the river allows it.",
+    "voice": "en-US-AriaNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.pack.a",
+    "character": "visitor_m",
+    "lang": "en",
+    "text": "Thanks. I'll drink the tea-colored water. Not the milky stuff. That isn't leaves.",
+    "voice": "en-US-GuyNeural",
+    "rate": "+12%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "enc.pack.b",
+    "character": "visitor_m",
+    "lang": "en",
+    "text": "At the dock they say the boys left early and didn't come back. Their mother asks everyone.",
+    "voice": "en-US-GuyNeural",
+    "rate": "+12%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "enc.pack.c",
+    "character": "visitor_m",
+    "lang": "en",
+    "text": "I'll keep walking. Thirst can wait.",
+    "voice": "en-US-GuyNeural",
+    "rate": "+12%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "enc.pack.open",
+    "character": "visitor_m",
+    "lang": "en",
+    "text": "I ran out of water halfway. The lodge charges a lot for a bottle.",
+    "voice": "en-US-GuyNeural",
+    "rate": "+12%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "enc.pemon.a",
+    "character": "local",
+    "lang": "en",
+    "text": "That. Whoever says the name asks leave. You can sit.",
+    "voice": "en-US-AriaNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.pemon.b",
+    "character": "local",
+    "lang": "en",
+    "text": "The map fits in a pocket. The name fits in the mouth. Use both, without erasing ours.",
+    "voice": "en-US-AriaNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.pemon.open",
+    "character": "local",
+    "lang": "en",
+    "text": "The land is listened to. The name of the falls isn't brochure decoration.",
+    "voice": "en-US-AriaNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.photo.a",
+    "character": "visitor_f",
+    "lang": "en",
+    "text": "Fair. The card fills up either way, and the rock stays smooth.",
+    "voice": "en-US-EmmaNeural",
+    "rate": "+8%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "enc.photo.b",
+    "character": "visitor_f",
+    "lang": "en",
+    "text": "I'll put it away. The wind here eats propellers, and this isn't a runway.",
+    "voice": "en-US-EmmaNeural",
+    "rate": "+8%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "enc.photo.c",
+    "character": "visitor_f",
+    "lang": "en",
+    "text": "Then I'll get closer. If the rock slips, that's on me.",
+    "voice": "en-US-EmmaNeural",
+    "rate": "+8%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "enc.photo.open",
+    "character": "visitor_f",
+    "lang": "en",
+    "text": "This drop wants a close shot. Can I step onto the wet rock?",
+    "voice": "en-US-EmmaNeural",
+    "rate": "+8%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "enc.recruit.a",
+    "character": "irregular",
+    "lang": "en",
+    "text": "Then find them and disappear. This isn't a job, and a child isn't cargo.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "+4%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "enc.recruit.b",
+    "character": "irregular",
+    "lang": "en",
+    "text": "They came through early, scared, without a big pack. They went to the canyon. We didn't touch them.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "+4%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "enc.recruit.c",
+    "character": "irregular",
+    "lang": "en",
+    "text": "Walk. An open door doesn't wait for an answer.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "+4%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "enc.recruit.open",
+    "character": "irregular",
+    "lang": "en",
+    "text": "Someone who knows the river is useful. There's a bed and a plate. You choose which side you walk.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "+4%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "enc.rumor.a",
+    "character": "local",
+    "lang": "en",
+    "text": "The mother, the sand, and a cap. Nobody saw blood. They saw hurry.",
+    "voice": "en-US-AriaNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.rumor.b",
+    "character": "local",
+    "lang": "en",
+    "text": "A rumor searches too. The house doesn't lose sleep over nothing.",
+    "voice": "en-US-AriaNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.rumor.open",
+    "character": "local",
+    "lang": "en",
+    "text": "They say two boys went to see El Sapo and didn't come back to school.",
+    "voice": "en-US-AriaNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.tour.a",
+    "character": "guide_f",
+    "lang": "en",
+    "text": "That's how the pot gets filled. The river still belongs to everyone.",
+    "voice": "en-US-MichelleNeural",
+    "rate": "+8%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.tour.b",
+    "character": "guide_f",
+    "lang": "en",
+    "text": "A cut price is a day with no market. I don't bargain over the water.",
+    "voice": "en-US-MichelleNeural",
+    "rate": "+8%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.tour.c",
+    "character": "guide_f",
+    "lang": "en",
+    "text": "A woman at the port spoke about two boys. It isn't a story for a brochure.",
+    "voice": "en-US-MichelleNeural",
+    "rate": "+8%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.tour.open",
+    "character": "guide_f",
+    "lang": "en",
+    "text": "The group pays for the trip. If the guide is from the village, the house keeps a share.",
+    "voice": "en-US-MichelleNeural",
+    "rate": "+8%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.tourism.a",
+    "character": "local",
+    "lang": "en",
+    "text": "Those are the ones we want. The other kind, we explain it once.",
+    "voice": "en-US-AriaNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.tourism.b",
+    "character": "local",
+    "lang": "en",
+    "text": "More, without a rule, becomes a broken trail. Then nobody comes back.",
+    "voice": "en-US-AriaNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.tourism.open",
+    "character": "local",
+    "lang": "en",
+    "text": "Without tourists the engine doesn't start. With too many, the bank fills with cans.",
+    "voice": "en-US-AriaNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.weather.a",
+    "character": "local",
+    "lang": "en",
+    "text": "Waiting is what the water asks. Dinner is still on the table.",
+    "voice": "en-US-AriaNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.weather.b",
+    "character": "local",
+    "lang": "en",
+    "text": "Hurry has already taken people. That's your choice. I won't sign it.",
+    "voice": "en-US-AriaNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.weather.open",
+    "character": "local",
+    "lang": "en",
+    "text": "If the rain catches the canyon, the path closes. Whoever insists comes back wet and late.",
+    "voice": "en-US-AriaNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.worker.a",
+    "character": "worker",
+    "lang": "en",
+    "text": "There's a barge upriver. I don't give orders. I carry the sack. The boys went down through this water.",
+    "voice": "en-US-BrianNeural",
+    "rate": "+10%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.worker.b",
+    "character": "worker",
+    "lang": "en",
+    "text": "If my name stays out of it, I can breathe. Let the post talk to the one who gives orders.",
+    "voice": "en-US-BrianNeural",
+    "rate": "+10%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.worker.c",
+    "character": "worker",
+    "lang": "en",
+    "text": "It wasn't my business either. And I'm still here.",
+    "voice": "en-US-BrianNeural",
+    "rate": "+10%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.worker.open",
+    "character": "worker",
+    "lang": "en",
+    "text": "I wanted to have left. The pay holds tighter than a chain. This water isn't tea anymore.",
+    "voice": "en-US-BrianNeural",
+    "rate": "+10%",
+    "pitch": "+2Hz"
+  },
+  {
     "id": "end.com-guia",
     "character": "narrator",
     "lang": "en",
@@ -1773,6 +2349,582 @@
     "pitch": "+6Hz"
   },
   {
+    "id": "enc.boss.a",
+    "character": "boss",
+    "lang": "es",
+    "text": "Entonces desaparece de la orilla. Hoy solo hablo. No vuelvas por este barranco.",
+    "voice": "es-CO-GonzaloNeural",
+    "rate": "+6%",
+    "pitch": "-12Hz"
+  },
+  {
+    "id": "enc.boss.b",
+    "character": "boss",
+    "lang": "es",
+    "text": "Lo bastante para que no vuelvas. El agua sigue lechosa. Esto queda entre nosotros.",
+    "voice": "es-CO-GonzaloNeural",
+    "rate": "+6%",
+    "pitch": "-12Hz"
+  },
+  {
+    "id": "enc.boss.c",
+    "character": "boss",
+    "lang": "es",
+    "text": "Ve. La radio también escucha los dos lados. Camina, y no corras.",
+    "voice": "es-CO-GonzaloNeural",
+    "rate": "+6%",
+    "pitch": "-12Hz"
+  },
+  {
+    "id": "enc.boss.open",
+    "character": "boss",
+    "lang": "es",
+    "text": "El curioso sale caro. Un fajo y olvidas lo que viste en el agua.",
+    "voice": "es-CO-GonzaloNeural",
+    "rate": "+6%",
+    "pitch": "-12Hz"
+  },
+  {
+    "id": "enc.check.a",
+    "character": "irregular",
+    "lang": "es",
+    "text": "Un niño no paga peaje. Pasa y no mires atrás.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-12%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "enc.check.b",
+    "character": "irregular",
+    "lang": "es",
+    "text": "Vuelve. El campo también tiene ojos, pero hoy no te detengo.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-12%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "enc.check.c",
+    "character": "irregular",
+    "lang": "es",
+    "text": "Enterarse es lento. Tú todavía estás delante de mí. Camina, sin héroe.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-12%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "enc.check.open",
+    "character": "irregular",
+    "lang": "es",
+    "text": "La trocha tiene dueño hoy. Una colaboración y pasas. Sin gritos.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-12%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "enc.extort.a",
+    "character": "irregular",
+    "lang": "es",
+    "text": "Hoy se acaba. La bolsa se queda. Mañana la trocha recuerda tu cara.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-12%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "enc.extort.b",
+    "character": "irregular",
+    "lang": "es",
+    "text": "Avisa. Él espera hasta que desaparezcas del cerro. Sin prisa fea.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-12%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "enc.extort.c",
+    "character": "irregular",
+    "lang": "es",
+    "text": "Comida hoy. No se vuelve costumbre. Pueden irse los dos.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-12%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "enc.extort.open",
+    "character": "irregular",
+    "lang": "es",
+    "text": "El mochilero no quiere discutir. Quieren la bolsa. Nadie levantó la mano.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-12%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "enc.family.a",
+    "character": "local",
+    "lang": "es",
+    "text": "Dilo en voz alta. La casa escucha, y cobra.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "+6%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.family.b",
+    "character": "local",
+    "lang": "es",
+    "text": "Cuenta dos veces. La puerta sigue abierta. Nadie duerme bien.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "+6%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.family.open",
+    "character": "local",
+    "lang": "es",
+    "text": "Mi madre nos cuenta de noche. Quien sale de mañana tiene que volver.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "+6%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.food.a",
+    "character": "local",
+    "lang": "es",
+    "text": "Siéntate. El plato compartido no se debe. Comes y sigues.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "+6%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.food.b",
+    "character": "local",
+    "lang": "es",
+    "text": "Entonces lleva fruta. El cañón no tiene cocina.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "+6%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.food.open",
+    "character": "local",
+    "lang": "es",
+    "text": "Hay pescado y casabe. El mercado de Santa Elena está caro esta semana.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "+6%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.football.a",
+    "character": "local",
+    "lang": "es",
+    "text": "Quien esté de pie. Aquí el marcador de verdad es el río.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "+6%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.football.b",
+    "character": "local",
+    "lang": "es",
+    "text": "Escuchaban. Hoy la radio queda prendida de balde, esperando otra noticia.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "+6%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.football.open",
+    "character": "local",
+    "lang": "es",
+    "text": "La radio agarra el partido cuando la nube deja. La Vinotinto, aunque el estadio quede lejos.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "+6%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.litter.a",
+    "character": "visitor_m",
+    "lang": "es",
+    "text": "Está bien. La llevo. No hacía falta ese tono, pero la orilla no es un basurero.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+16%",
+    "pitch": "+12Hz"
+  },
+  {
+    "id": "enc.litter.b",
+    "character": "visitor_m",
+    "lang": "es",
+    "text": "No tenías que cargar lo que yo tiré. Gracias igual.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+16%",
+    "pitch": "+12Hz"
+  },
+  {
+    "id": "enc.litter.c",
+    "character": "visitor_m",
+    "lang": "es",
+    "text": "Eso iba a hacer. El viento empuja el resto.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+16%",
+    "pitch": "+12Hz"
+  },
+  {
+    "id": "enc.litter.open",
+    "character": "visitor_m",
+    "lang": "es",
+    "text": "La lata se queda. Mañana el bote ya se fue, y nadie mira.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+16%",
+    "pitch": "+12Hz"
+  },
+  {
+    "id": "enc.lost.a",
+    "character": "visitor_m",
+    "lang": "es",
+    "text": "Gracias. El letrero ya se ve. No me salgo más del camino.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+16%",
+    "pitch": "+12Hz"
+  },
+  {
+    "id": "enc.lost.b",
+    "character": "visitor_m",
+    "lang": "es",
+    "text": "Vi a dos pequeños en la arena, de mañana. Iban al cañón. No estaban heridos.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+16%",
+    "pitch": "+12Hz"
+  },
+  {
+    "id": "enc.lost.c",
+    "character": "visitor_m",
+    "lang": "es",
+    "text": "Está bien. Yo me las arreglo. Ojalá no baje al lugar equivocado.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+16%",
+    "pitch": "+12Hz"
+  },
+  {
+    "id": "enc.lost.open",
+    "character": "visitor_m",
+    "lang": "es",
+    "text": "Se me perdió la trocha. El grupo siguió y yo me quedé.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+16%",
+    "pitch": "+12Hz"
+  },
+  {
+    "id": "enc.money.a",
+    "character": "local",
+    "lang": "es",
+    "text": "Así se llena la olla sin vender el río.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "+6%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.money.b",
+    "character": "local",
+    "lang": "es",
+    "text": "Rendir encima de quien rema sale caro después. La casa lo anota.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "+6%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.money.open",
+    "character": "local",
+    "lang": "es",
+    "text": "La posada se come el salario. El pescado todavía es de quien pesca, si el río deja.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "+6%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.pack.a",
+    "character": "visitor_m",
+    "lang": "es",
+    "text": "Gracias. Agua de té sí bebo. Leche en el río, no. Eso no es hoja.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+16%",
+    "pitch": "+12Hz"
+  },
+  {
+    "id": "enc.pack.b",
+    "character": "visitor_m",
+    "lang": "es",
+    "text": "En el muelle dicen que salieron temprano y no volvieron. La madre le pregunta a todo el mundo.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+16%",
+    "pitch": "+12Hz"
+  },
+  {
+    "id": "enc.pack.c",
+    "character": "visitor_m",
+    "lang": "es",
+    "text": "Sigo caminando. La sed se resuelve después.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+16%",
+    "pitch": "+12Hz"
+  },
+  {
+    "id": "enc.pack.open",
+    "character": "visitor_m",
+    "lang": "es",
+    "text": "Se me acabó el agua a mitad de camino. La posada cobra cara la botella.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+16%",
+    "pitch": "+12Hz"
+  },
+  {
+    "id": "enc.pemon.a",
+    "character": "local",
+    "lang": "es",
+    "text": "Eso. Quien dice el nombre pide permiso. Puedes sentarte.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "+6%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.pemon.b",
+    "character": "local",
+    "lang": "es",
+    "text": "El mapa cabe en el bolsillo. El nombre cabe en la boca. Usa los dos, sin borrar el nuestro.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "+6%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.pemon.open",
+    "character": "local",
+    "lang": "es",
+    "text": "La tierra se escucha. El nombre del salto no es adorno de folleto.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "+6%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.photo.a",
+    "character": "visitor_f",
+    "lang": "es",
+    "text": "Justo. La tarjeta se llena igual, y la piedra sigue lisa.",
+    "voice": "es-VE-PaolaNeural",
+    "rate": "-2%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "enc.photo.b",
+    "character": "visitor_f",
+    "lang": "es",
+    "text": "Lo guardo. El viento aquí se come la hélice, y esto no es una pista.",
+    "voice": "es-VE-PaolaNeural",
+    "rate": "-2%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "enc.photo.c",
+    "character": "visitor_f",
+    "lang": "es",
+    "text": "Entonces me acerco. Si la piedra resbala, la culpa es mía.",
+    "voice": "es-VE-PaolaNeural",
+    "rate": "-2%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "enc.photo.open",
+    "character": "visitor_f",
+    "lang": "es",
+    "text": "Esta caída pide un primer plano. ¿Puedo acercarme a la piedra mojada?",
+    "voice": "es-VE-PaolaNeural",
+    "rate": "-2%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "enc.recruit.a",
+    "character": "irregular",
+    "lang": "es",
+    "text": "Entonces encuéntralos y desaparece. Esto no es un empleo, y un niño no es carga.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-12%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "enc.recruit.b",
+    "character": "irregular",
+    "lang": "es",
+    "text": "Pasaron temprano, con miedo, sin mochila grande. Iban al cañón. No los tocamos.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-12%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "enc.recruit.c",
+    "character": "irregular",
+    "lang": "es",
+    "text": "Sigue. Una puerta abierta no espera respuesta.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-12%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "enc.recruit.open",
+    "character": "irregular",
+    "lang": "es",
+    "text": "Quien conoce el río sirve. Hay cama y plato. Tú eliges de qué lado caminas.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-12%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "enc.rumor.a",
+    "character": "local",
+    "lang": "es",
+    "text": "La madre, la arena y una gorra. Nadie vio sangre. Vio prisa.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "+6%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.rumor.b",
+    "character": "local",
+    "lang": "es",
+    "text": "El rumor también busca. La casa no pierde el sueño por nada.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "+6%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.rumor.open",
+    "character": "local",
+    "lang": "es",
+    "text": "Dicen que dos niños fueron a ver el Sapo y no volvieron a la escuela.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "+6%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.tour.a",
+    "character": "guide_f",
+    "lang": "es",
+    "text": "Así se llena la olla. El río sigue siendo de todos.",
+    "voice": "es-MX-DaliaNeural",
+    "rate": "+8%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.tour.b",
+    "character": "guide_f",
+    "lang": "es",
+    "text": "Precio cortado es día sin mercado. Yo no negocio el agua.",
+    "voice": "es-MX-DaliaNeural",
+    "rate": "+8%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.tour.c",
+    "character": "guide_f",
+    "lang": "es",
+    "text": "Una señora en el puerto habló de dos niños. No es cuento para un folleto.",
+    "voice": "es-MX-DaliaNeural",
+    "rate": "+8%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.tour.open",
+    "character": "guide_f",
+    "lang": "es",
+    "text": "El grupo paga el paseo. Si la guía es del pueblo, la casa se queda con una parte.",
+    "voice": "es-MX-DaliaNeural",
+    "rate": "+8%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.tourism.a",
+    "character": "local",
+    "lang": "es",
+    "text": "A ese lo queremos. Al otro se lo explicamos una vez.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "+6%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.tourism.b",
+    "character": "local",
+    "lang": "es",
+    "text": "Más sin regla se vuelve trocha rajada. Ahí nadie vuelve.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "+6%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.tourism.open",
+    "character": "local",
+    "lang": "es",
+    "text": "Sin turista el motor no prende. Con demasiado turista la orilla se llena de lata.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "+6%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.weather.a",
+    "character": "local",
+    "lang": "es",
+    "text": "Esperar es lo que pide el agua. La cena sigue en la mesa.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "+6%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.weather.b",
+    "character": "local",
+    "lang": "es",
+    "text": "La prisa ya se llevó gente. Tú sabrás. Yo no lo firmo.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "+6%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.weather.open",
+    "character": "local",
+    "lang": "es",
+    "text": "Si la lluvia agarra el cañón, el camino se cierra. Quien insiste vuelve mojado y tarde.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "+6%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.worker.a",
+    "character": "worker",
+    "lang": "es",
+    "text": "Hay una balsa río arriba. Yo no mando. Yo cargo el saco. Los niños bajaron por esta agua.",
+    "voice": "es-MX-JorgeNeural",
+    "rate": "+8%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.worker.b",
+    "character": "worker",
+    "lang": "es",
+    "text": "Si es sin mi nombre, respiro. Que el puesto hable con quien manda.",
+    "voice": "es-MX-JorgeNeural",
+    "rate": "+8%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.worker.c",
+    "character": "worker",
+    "lang": "es",
+    "text": "Tampoco era asunto mío. Y aquí sigo.",
+    "voice": "es-MX-JorgeNeural",
+    "rate": "+8%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "enc.worker.open",
+    "character": "worker",
+    "lang": "es",
+    "text": "Yo quería haberme ido. El pago ata más que la cadena. Esta agua ya no es té.",
+    "voice": "es-MX-JorgeNeural",
+    "rate": "+8%",
+    "pitch": "+2Hz"
+  },
+  {
     "id": "end.com-guia",
     "character": "narrator",
     "lang": "es",
@@ -3067,6 +4219,582 @@
     "voice": "pt-BR-AntonioNeural",
     "rate": "+8%",
     "pitch": "+6Hz"
+  },
+  {
+    "id": "enc.boss.a",
+    "character": "boss",
+    "lang": "pt",
+    "text": "Então some da beira. Hoje eu só falo. Não volta por este barranco.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+2%",
+    "pitch": "-14Hz"
+  },
+  {
+    "id": "enc.boss.b",
+    "character": "boss",
+    "lang": "pt",
+    "text": "O bastante para você não voltar. A água continua leitosa. Isso fica entre nós.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+2%",
+    "pitch": "-14Hz"
+  },
+  {
+    "id": "enc.boss.c",
+    "character": "boss",
+    "lang": "pt",
+    "text": "Vai. O rádio também escuta os dois lados. Anda logo e não corre.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+2%",
+    "pitch": "-14Hz"
+  },
+  {
+    "id": "enc.boss.open",
+    "character": "boss",
+    "lang": "pt",
+    "text": "Curioso custa caro. Um maço e você esquece o que viu na água.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+2%",
+    "pitch": "-14Hz"
+  },
+  {
+    "id": "enc.check.a",
+    "character": "irregular",
+    "lang": "pt",
+    "text": "Criança não paga pedágio. Passa e não olha para trás.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-16%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "enc.check.b",
+    "character": "irregular",
+    "lang": "pt",
+    "text": "Volta. O campo também tem olho, mas hoje eu não te seguro.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-16%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "enc.check.c",
+    "character": "irregular",
+    "lang": "pt",
+    "text": "Saber é devagar. Você ainda está na minha frente. Anda, sem herói.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-16%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "enc.check.open",
+    "character": "irregular",
+    "lang": "pt",
+    "text": "A trilha tem dono hoje. Uma colaboração e você passa. Sem grito.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-16%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "enc.extort.a",
+    "character": "irregular",
+    "lang": "pt",
+    "text": "Hoje acaba. A bolsa fica. Amanhã a trilha lembra a sua cara.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-16%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "enc.extort.b",
+    "character": "irregular",
+    "lang": "pt",
+    "text": "Avisa. Ele espera até você sumir do morro. Sem pressa feia.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-16%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "enc.extort.c",
+    "character": "irregular",
+    "lang": "pt",
+    "text": "Comida hoje. Não vira costume. Podem ir os dois.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-16%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "enc.extort.open",
+    "character": "irregular",
+    "lang": "pt",
+    "text": "O mochileiro não quer discutir. Eles querem a bolsa. Ninguém levantou a mão.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-16%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "enc.family.a",
+    "character": "local",
+    "lang": "pt",
+    "text": "Fala isso em voz alta. A casa escuta, e cobra.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+2%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.family.b",
+    "character": "local",
+    "lang": "pt",
+    "text": "Conta duas vezes. A porta continua aberta. Ninguém dorme direito.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+2%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.family.open",
+    "character": "local",
+    "lang": "pt",
+    "text": "Minha mãe conta a gente de noite. Quem sai de manhã tem que voltar.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+2%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.food.a",
+    "character": "local",
+    "lang": "pt",
+    "text": "Senta. Prato dividido não deve. Come e segue.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+2%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.food.b",
+    "character": "local",
+    "lang": "pt",
+    "text": "Então leva fruta. O canyon não tem cozinha.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+2%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.food.open",
+    "character": "local",
+    "lang": "pt",
+    "text": "Tem pescado e beiju. O mercado de Santa Elena está caro esta semana.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+2%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.football.a",
+    "character": "local",
+    "lang": "pt",
+    "text": "Quem estiver de pé. Aqui o placar de verdade é o rio.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+2%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.football.b",
+    "character": "local",
+    "lang": "pt",
+    "text": "Ouviam. Hoje o rádio fica ligado à toa, esperando outra notícia.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+2%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.football.open",
+    "character": "local",
+    "lang": "pt",
+    "text": "O rádio pega o jogo quando a nuvem deixa. Vinotinto, mesmo longe do estádio.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+2%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.litter.a",
+    "character": "visitor_m",
+    "lang": "pt",
+    "text": "Tá. Eu levo. Não precisava desse tom, mas a margem não é lixeira.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+16%",
+    "pitch": "+12Hz"
+  },
+  {
+    "id": "enc.litter.b",
+    "character": "visitor_m",
+    "lang": "pt",
+    "text": "Você não devia carregar o que eu joguei. Obrigado mesmo assim.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+16%",
+    "pitch": "+12Hz"
+  },
+  {
+    "id": "enc.litter.c",
+    "character": "visitor_m",
+    "lang": "pt",
+    "text": "Foi o que eu ia fazer. O vento empurra o resto.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+16%",
+    "pitch": "+12Hz"
+  },
+  {
+    "id": "enc.litter.open",
+    "character": "visitor_m",
+    "lang": "pt",
+    "text": "A lata fica. Amanhã o barco já foi, e ninguém vê.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+16%",
+    "pitch": "+12Hz"
+  },
+  {
+    "id": "enc.lost.a",
+    "character": "visitor_m",
+    "lang": "pt",
+    "text": "Obrigado. A placa já aparece. Eu não saio mais do caminho.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+16%",
+    "pitch": "+12Hz"
+  },
+  {
+    "id": "enc.lost.b",
+    "character": "visitor_m",
+    "lang": "pt",
+    "text": "Vi dois pequenos na areia, de manhã. Foram para o canyon. Não estavam feridos.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+16%",
+    "pitch": "+12Hz"
+  },
+  {
+    "id": "enc.lost.c",
+    "character": "visitor_m",
+    "lang": "pt",
+    "text": "Tá. Eu me viro. Espero não descer no lugar errado.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+16%",
+    "pitch": "+12Hz"
+  },
+  {
+    "id": "enc.lost.open",
+    "character": "visitor_m",
+    "lang": "pt",
+    "text": "A trilha sumiu. O grupo foi na frente e eu fiquei.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+16%",
+    "pitch": "+12Hz"
+  },
+  {
+    "id": "enc.money.a",
+    "character": "local",
+    "lang": "pt",
+    "text": "Assim a panela enche sem vender o rio.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+2%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.money.b",
+    "character": "local",
+    "lang": "pt",
+    "text": "Render em cima de quem rema sai caro depois. A casa anota.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+2%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.money.open",
+    "character": "local",
+    "lang": "pt",
+    "text": "A pousada come o salário. O peixe ainda é de quem pesca, se o rio deixar.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+2%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.pack.a",
+    "character": "visitor_m",
+    "lang": "pt",
+    "text": "Valeu. Água de chá eu bebo. Leite no rio, não. Isso não é folha.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+16%",
+    "pitch": "+12Hz"
+  },
+  {
+    "id": "enc.pack.b",
+    "character": "visitor_m",
+    "lang": "pt",
+    "text": "No cais dizem que saíram cedo e não voltaram. A mãe pergunta a todo mundo.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+16%",
+    "pitch": "+12Hz"
+  },
+  {
+    "id": "enc.pack.c",
+    "character": "visitor_m",
+    "lang": "pt",
+    "text": "Vou andando. Sede a gente resolve depois.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+16%",
+    "pitch": "+12Hz"
+  },
+  {
+    "id": "enc.pack.open",
+    "character": "visitor_m",
+    "lang": "pt",
+    "text": "A água acabou no meio. A pousada cobra caro pela garrafa.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+16%",
+    "pitch": "+12Hz"
+  },
+  {
+    "id": "enc.pemon.a",
+    "character": "local",
+    "lang": "pt",
+    "text": "Isso. Quem fala o nome pede licença. Pode sentar.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+2%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.pemon.b",
+    "character": "local",
+    "lang": "pt",
+    "text": "O mapa cabe no bolso. O nome cabe na boca. Usa os dois, sem apagar o nosso.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+2%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.pemon.open",
+    "character": "local",
+    "lang": "pt",
+    "text": "A terra se escuta. O nome do salto não é enfeite de folder.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+2%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.photo.a",
+    "character": "visitor_f",
+    "lang": "pt",
+    "text": "Justo. O cartão enche do mesmo jeito, e a pedra continua lisa.",
+    "voice": "pt-BR-ThalitaMultilingualNeural",
+    "rate": "-4%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "enc.photo.b",
+    "character": "visitor_f",
+    "lang": "pt",
+    "text": "Guardo. O vento aqui come hélice, e o lugar não é pista.",
+    "voice": "pt-BR-ThalitaMultilingualNeural",
+    "rate": "-4%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "enc.photo.c",
+    "character": "visitor_f",
+    "lang": "pt",
+    "text": "Então eu chego. Se a pedra escorregar, a culpa é minha.",
+    "voice": "pt-BR-ThalitaMultilingualNeural",
+    "rate": "-4%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "enc.photo.open",
+    "character": "visitor_f",
+    "lang": "pt",
+    "text": "Essa queda pede um close. Posso chegar na pedra molhada?",
+    "voice": "pt-BR-ThalitaMultilingualNeural",
+    "rate": "-4%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "enc.recruit.a",
+    "character": "irregular",
+    "lang": "pt",
+    "text": "Então acha e some. Aqui não é emprego, e criança não é carga.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-16%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "enc.recruit.b",
+    "character": "irregular",
+    "lang": "pt",
+    "text": "Passaram cedo, com medo, sem mochila grande. Foram para o canyon. Não encostamos.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-16%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "enc.recruit.c",
+    "character": "irregular",
+    "lang": "pt",
+    "text": "Segue. Porta aberta não espera resposta.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-16%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "enc.recruit.open",
+    "character": "irregular",
+    "lang": "pt",
+    "text": "Quem conhece o rio serve. Tem cama e prato. Você escolhe de que lado anda.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-16%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "enc.rumor.a",
+    "character": "local",
+    "lang": "pt",
+    "text": "A mãe, a areia e um boné. Ninguém viu sangue. Viu pressa.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+2%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.rumor.b",
+    "character": "local",
+    "lang": "pt",
+    "text": "Boato também procura. A casa não perde o sono por nada.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+2%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.rumor.open",
+    "character": "local",
+    "lang": "pt",
+    "text": "Dizem que dois meninos foram ver o Sapo e não voltaram para a escola.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+2%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.tour.a",
+    "character": "guide_f",
+    "lang": "pt",
+    "text": "Assim a panela enche. O rio continua de todo mundo.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "-2%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "enc.tour.b",
+    "character": "guide_f",
+    "lang": "pt",
+    "text": "Preço cortado vira dia sem mercado. Eu não negocio a água.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "-2%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "enc.tour.c",
+    "character": "guide_f",
+    "lang": "pt",
+    "text": "Uma senhora no porto falou de dois meninos. Não é história para folder.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "-2%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "enc.tour.open",
+    "character": "guide_f",
+    "lang": "pt",
+    "text": "O grupo paga o passeio. Se o guia é da aldeia, a casa fica com uma parte.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "-2%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "enc.tourism.a",
+    "character": "local",
+    "lang": "pt",
+    "text": "Esse a gente quer. O outro a gente explica uma vez.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+2%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.tourism.b",
+    "character": "local",
+    "lang": "pt",
+    "text": "Mais sem regra vira trilha rachada. Aí ninguém volta.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+2%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.tourism.open",
+    "character": "local",
+    "lang": "pt",
+    "text": "Sem turista o motor não liga. Com turista demais a margem enche de lata.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+2%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.weather.a",
+    "character": "local",
+    "lang": "pt",
+    "text": "Esperar é o que a água pede. O jantar continua na mesa.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+2%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.weather.b",
+    "character": "local",
+    "lang": "pt",
+    "text": "A pressa já levou gente. Você que sabe. Eu não assino.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+2%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.weather.open",
+    "character": "local",
+    "lang": "pt",
+    "text": "Se a chuva pega o canyon, o caminho fecha. Quem insiste volta molhado e tarde.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+2%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "enc.worker.a",
+    "character": "worker",
+    "lang": "pt",
+    "text": "Tem balsa rio acima. Eu não mando. Eu carrego saco. Os meninos desceram por essa água.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-2%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "enc.worker.b",
+    "character": "worker",
+    "lang": "pt",
+    "text": "Se for sem meu nome, eu respiro. O posto que fale com quem manda.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-2%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "enc.worker.c",
+    "character": "worker",
+    "lang": "pt",
+    "text": "Também não era comigo. E eu ainda estou aqui.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-2%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "enc.worker.open",
+    "character": "worker",
+    "lang": "pt",
+    "text": "Eu queria ter saído. O pagamento prende mais que a corrente. Esta água já não é chá.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-2%",
+    "pitch": "-4Hz"
   },
   {
     "id": "end.com-guia",
