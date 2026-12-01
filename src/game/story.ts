@@ -1,6 +1,11 @@
 import type { DayPhase } from '../world/weather';
 import type { SaveData } from './state';
 import arcs from '../data/arcs.json';
+import { tx } from '../i18n';
+
+function A(id: string, path: string, fallback: string) {
+  return tx(`arc.${id}.${path}`, fallback);
+}
 
 export type Mood = 'happy' | 'worried' | 'angry' | 'tired' | 'sad';
 
@@ -206,20 +211,26 @@ export function onTalk(save: SaveData, id: string): { who: string; text: string;
   const st = bag(save);
   const cur = step(save, id);
   const mood = st.moods[id] ?? def.startMood;
-  const routineNote = '';
+  const at = st.arcAt[id] ?? 0;
   if (cur?.kind === 'choice' && cur.options) {
-    return { who: def.name, text: cur.prompt ?? cur.text, choice: true, options: cur.options.map(o => ({ id: o.id, label: o.label })) };
+    return {
+      who: def.name,
+      text: A(id, `prompt.${at}`, cur.prompt ?? cur.text),
+      choice: true,
+      options: cur.options.map(o => ({ id: o.id, label: A(id, `opt.${at}.${o.id}`, o.label) })),
+    };
   }
   if (cur?.kind === 'talk') {
     applyStepMood(save, id, cur);
     advance(save, id);
-    const secret = st.secrets.includes(id) ? ` ${def.secret}` : '';
-    return { who: def.name, text: `${cur.line ?? def.lines[mood]}${secret}`, choice: false, options: [] };
+    const secret = st.secrets.includes(id) ? ` ${A(id, 'secret', def.secret)}` : '';
+    const said = A(id, `say.${at}`, cur.line ?? def.lines[mood]);
+    return { who: def.name, text: `${said}${secret}`, choice: false, options: [] };
   }
   if (cur?.kind === 'kai') {
-    return { who: def.name, text: def.lines[mood], choice: false, options: [] };
+    return { who: def.name, text: A(id, `lines.${mood}`, def.lines[mood]), choice: false, options: [] };
   }
-  return { who: def.name, text: `${def.lines[mood]} ${routineNote}`.trim(), choice: false, options: [] };
+  return { who: def.name, text: A(id, `lines.${mood}`, def.lines[mood]), choice: false, options: [] };
 }
 
 export function choose(save: SaveData, id: string, optionId: string): { text: string; refused: boolean } {
@@ -234,7 +245,7 @@ export function choose(save: SaveData, id: string, optionId: string): { text: st
   }
   if (opt.refuse?.includes(mood)) {
     shift(save, {}, id, mood, -2);
-    return { text: opt.refuseLine ?? `${def.name} recusa. O humor não deixa.`, refused: true };
+    return { text: A(id, `refuse.${opt.id}`, opt.refuseLine ?? `${def.name} recusa.`), refused: true };
   }
   if (id === 'ramon' && bag(save).meters.nature < 38 && opt.id === 'escutar') {
     return { text: 'Ramón balança a cabeça. A pedra foi apertada. Hoje ele não ajuda.', refused: true };
@@ -243,11 +254,13 @@ export function choose(save: SaveData, id: string, optionId: string): { text: st
   if (opt.flag) save.flags[opt.flag] = true;
   if (id === 'meninos') save.flags.boysChoice = opt.id;
   if (opt.flag === 'pedraMarcada' || opt.flag === 'ganancia') save.flags.naturezaFerida = true;
+  const at = bag(save).arcAt[id] ?? 0;
+  const label = A(id, `opt.${at}.${opt.id}`, opt.label);
   advance(save, id);
   syncBoysFrom(save, id, opt.id);
   const slow = opt.flag === 'grupoLento' || (opt.mood === 'tired' && opt.flag === 'guia');
   if (slow) save.flags.grupoLento = true;
-  return { text: `${def.name}: ${opt.label}.`, refused: false };
+  return { text: `${def.name}: ${label}.`, refused: false };
 }
 
 function syncBoysFrom(save: SaveData, id: string, optionId: string) {
@@ -269,8 +282,9 @@ export function onPlace(save: SaveData, place: string): string | null {
   for (const c of CAST) {
     const cur = step(save, c.id);
     if (cur?.kind === 'place' && cur.place === place) {
+      const at = bag(save).arcAt[c.id] ?? 0;
       advance(save, c.id);
-      note = cur.text;
+      note = A(c.id, `step.${at}`, cur.text);
     }
   }
   if (place === 'kavak') note = resolveBoys(save) ?? note;
@@ -283,13 +297,7 @@ export function onClue(save: SaveData, clueId: string): string | null {
   st.boysClues.push(clueId);
   const cur = step(save, 'meninos');
   if (cur?.kind === 'clues' && st.boysClues.length >= (cur.need ?? 2)) advance(save, 'meninos');
-  const lines: Record<string, string> = {
-    bone: 'Pista: um boné de escola na areia rosa. Não há ferimento. Só pressa.',
-    pulseira: 'Pista: a pulseira de Lucha atrás da cortina. Eles passaram por aqui.',
-    pegadas: 'Pista: dois pares de pegada no jaspe, pequenos, rumo ao canyon.',
-    leite: 'Pista: a água fica leitosa. Não é folha. É lama de balsa. Os meninos desceram por aí.',
-  };
-  return lines[clueId] ?? 'Uma pista dos meninos.';
+  return tx(`arc.clue.${clueId}`, 'Uma pista dos meninos.');
 }
 
 export function onTrash(save: SaveData) {
@@ -390,14 +398,14 @@ export function currentFocus(save: SaveData): { id: string; text: string } | nul
   if (st.chapterEnd) return null;
   for (const c of CAST) {
     const at = st.arcAt[c.id] ?? 0;
-    if (at < c.steps.length) return { id: c.id, text: c.steps[at].text };
+    if (at < c.steps.length) return { id: c.id, text: A(c.id, `step.${at}`, c.steps[at].text) };
   }
   return null;
 }
 
 export function tracker(save: SaveData): { title: string; step: string; detail: string } {
   const st = bag(save);
-  const title = arcs.chapter.title;
+  const title = tx('arc.chapter.title', arcs.chapter.title);
   if (st.chapterEnd) {
     return { title, step: endingLine(save) ?? 'Capítulo fechado.', detail: meterLine(st) };
   }
@@ -406,7 +414,7 @@ export function tracker(save: SaveData): { title: string; step: string; detail: 
   for (const c of CAST) {
     const at = st.arcAt[c.id] ?? 0;
     if (at >= c.steps.length) done++;
-    else if (!current) current = { name: c.name, text: c.steps[at].text };
+    else if (!current) current = { name: c.name, text: A(c.id, `step.${at}`, c.steps[at].text) };
   }
   const step = current ? `${current.name}: ${current.text}` : 'Os arcos desta capítulo estão feitos.';
   return { title, step, detail: `Arcos ${done}/${CAST.length} · ${meterLine(st)}` };

@@ -4,6 +4,7 @@ import { buildWaterfall } from './waterfall';
 import { toon } from '../player/toon';
 import type { Quality } from '../game/quality';
 import type { PlayerController } from '../player/controller';
+import { tx } from '../i18n';
 
 export interface Attraction {
   id: string;
@@ -201,8 +202,8 @@ export function tickAttractions(
   const seenId = 'lm:' + here.id;
   if (!seen.includes(seenId)) {
     seen.push(seenId);
-    const extra = hints ? `<br><span style="opacity:.8">${here.challenge}</span>` : '';
-    toast(`<b>${here.name}</b><br>${here.toast}${extra}`);
+    const extra = hints ? `<br><span style="opacity:.8">${tx(`lm.${here.id}.challenge`, here.challenge)}</span>` : '';
+    toast(`<b>${here.name}</b><br>${tx(`lm.${here.id}.toast`, here.toast)}${extra}`);
   }
   const near = Math.hypot(here.goal.x - player.pos.x, here.goal.z - player.pos.z) < 16
     || (here.id === 'laguna' && inCanoe && Math.hypot(player.pos.x - 70, player.pos.z - 305) < 24)
@@ -211,7 +212,7 @@ export function tickAttractions(
   if (near && !seen.includes(doneId)) {
     seen.push(doneId);
     player.stamina = Math.min(1000, player.stamina + 25);
-    toast(here.reward);
+    toast(tx(`lm.${here.id}.reward`, here.reward));
   }
   if (!near) return;
   const d = here.danger;

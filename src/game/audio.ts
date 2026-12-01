@@ -53,11 +53,13 @@ export class Ambience {
   volume = 0.6;
   musicOn = true;
   /** 0–1. A faixa épica fica baixa: o padrão é ~23%. */
-  musicLevel = 0.25;
+  musicLevel = 1;
+  effectsLevel = 0.6;
   private epicGain: GainNode | null = null;
   private epicBuf: AudioBuffer | null = null;
   private epicNode: AudioBufferSourceNode | null = null;
   private epicWant = 0;
+  private epicBase = 0.25;
   private epicDuck = 1;
   private epicUntil = 0;
   private epicLoading = false;
@@ -150,7 +152,11 @@ export class Ambience {
   }
 
   start() {
-    if (this.ctx) { this.ctx.resume(); return; }
+    try {
+      const e = localStorage.getItem('sanderverse:efeitos');
+      if (e !== null) this.volume = Math.max(0, Math.min(1, Number(e) || 0));
+    } catch { /* */ }
+    if (this.ctx) { this.ctx.resume(); if (this.master) this.master.gain.value = this.volume; return; }
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!Ctx) return;
     this.ctx = new Ctx();
@@ -331,16 +337,16 @@ export class Ambience {
 
   setMusicVolume(v: number) {
     this.musicLevel = Math.max(0, Math.min(1, v));
-    try { localStorage.setItem('sanderverse:musica-vol', String(this.musicLevel)); } catch { /* */ }
+    try { localStorage.setItem('sanderverse:music-bus', String(this.musicLevel)); } catch { /* */ }
     this.pushEpicGain();
   }
 
   /** Sobe a faixa do dono nos momentos grandes e deixa ela cair sozinha. */
   cueMoment(kind: 'intro' | 'landmark' | 'ending' | 'boys' | 'storm') {
     if (!this.ctx) return;
-    const hold = { intro: 42, landmark: 20, ending: 26, boys: 24, storm: 16 }[kind];
-    const level = kind === 'intro' || kind === 'ending' || kind === 'boys' ? 1 : 0.82;
-    this.epicWant = level;
+    const hold = { intro: 46, landmark: 20, ending: 26, boys: 24, storm: 16 }[kind];
+    this.epicBase = kind === 'intro' ? 0.55 : 0.25;
+    this.epicWant = 1;
     this.epicUntil = this.ctx.currentTime + hold;
     this.ensureEpic();
     this.pushEpicGain();
@@ -362,13 +368,13 @@ export class Ambience {
     tone.frequency.value = 3200;
     tone.gain.value = -2.5;
     this.epicGain.connect(tone);
-    tone.connect(this.master);
+    tone.connect(this.ctx.destination);
     const send = this.ctx.createGain();
     send.gain.value = 0.06;
     this.epicGain.connect(send);
     send.connect(this.canyonReverbSend);
     try {
-      const saved = localStorage.getItem('sanderverse:musica-vol');
+      const saved = localStorage.getItem('sanderverse:music-bus');
       if (saved !== null) this.musicLevel = Math.max(0, Math.min(1, Number(saved) || 0));
     } catch { /* */ }
     void this.loadEpic();
@@ -400,7 +406,7 @@ export class Ambience {
     if (!this.epicGain || !this.ctx) return;
     const now = this.ctx.currentTime;
     const audible = this.musicOn && this.epicWant > 0 && now < this.epicUntil + 2;
-    const g = audible ? this.musicLevel * this.epicWant * this.epicDuck : 0;
+    const g = audible ? this.musicLevel * this.epicBase * this.epicDuck : 0;
     this.epicGain.gain.setTargetAtTime(Math.max(0, g), now, audible ? 1.15 : 1.8);
   }
 
@@ -474,7 +480,12 @@ export class Ambience {
     return b;
   }
 
-  setVolume(v: number) { this.volume = v; if (this.master) this.master.gain.value = v; }
+  setVolume(v: number) {
+    this.effectsLevel = Math.max(0, Math.min(1, v));
+    this.volume = this.effectsLevel;
+    if (this.master) this.master.gain.value = this.effectsLevel;
+    try { localStorage.setItem('sanderverse:efeitos', String(this.effectsLevel)); } catch { /* */ }
+  }
 
   getState() {
     return {

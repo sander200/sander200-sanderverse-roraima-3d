@@ -24,6 +24,9 @@ import { Rain } from './world/rain';
 import { MESAS, POI, LAGUNA, WATER_Y , WORLD_SIZE } from './world/layout';
 import { buildAttractions, tickAttractions, attractionHere, ATTRACTIONS } from './world/landmarks';
 import { buildFreeRoam, hintsOn, setHints, hintOnce } from './game/freeroam';
+import { bootLang, getLang, introLines, langChosen } from './i18n';
+import { loadVoicePrefs, setVoiceVolume, speak } from './game/voices';
+import { mountShell, openLangPick, openRights, openSettings } from './ui/settings';
 import { ensureStory, tracker, tickStory, currentFocus, onTalk, choose, onPlace, onClue, onKaiPlay, onTrash, onHarm, onTraveler, scareMul, aggroOf, kaiHelps, groupSlow, tintFor, iconFor, routineFor, moodOf, debugSetMood, debugAdvance, openBoysChoice } from './game/story';
 import { buildVillage } from './world/village';
 import { createSwimKit } from './game/swim';
@@ -618,9 +621,12 @@ function arcMark(id: string): { x: number; z: number } | undefined {
 }
 function sayPerson(id: string) {
   const r = onTalk(save, id);
+  const voiceId = r.choice ? `${id}.c` : `${id}.s`;
+  if (r.text) void speak(voiceId, r.text.replace(/<[^>]+>/g, ' '));
   if (r.choice) hud.offer(r.who, r.text, r.options, opt => {
     const res = choose(save, id, opt);
     hud.toast(`<b>${r.who}</b> — ${res.text}`, 4600);
+    void speak(`${id}.pick`, res.text);
     persist(); refreshQuest();
   });
   else if (r.text) { hud.toast(`<b>${r.who}</b> — ${r.text}`, 4600); persist(); refreshQuest(); }
@@ -833,15 +839,10 @@ touch.onContext = (kind, down) => {
 
 // ---------- Menús ----------
 const showScreen = (id: string, v: boolean) => { $(id).hidden = !v; };
-const INTRO_LINES: { at: number; html: string }[] = [
-  { at: 0, html: '<b>Sanderverse: Aventuras Monte Roraima</b>' },
-  { at: 8, html: 'A terra pemón se escuta. Não se espreme.<i>La tierra pemón se escucha. No se aprieta.</i>' },
-  { at: 16, html: 'Kerepakupai Vená cai na névoa da Laguna de Canaima.<i>Cae en la niebla de la laguna.</i>' },
-  { at: 26, html: 'Dois meninos saíram para ver a água e não voltaram.<i>Dos niños salieron a ver el agua y no volvieron.</i>' },
-  { at: 34, html: 'Sander, a busca é sua.<i>Sander, la búsqueda es tuya.</i>' },
-];
+const INTRO_AT = [0, 8, 16, 26, 34];
 const INTRO_DUR = 40;
 let introClock = -1;
+let introLineIdx = -1;
 function introPaths() {
   const L = LAGUNA;
   return {
@@ -860,13 +861,32 @@ function introPaths() {
   };
 }
 function showIntroLine(elapsed: number) {
+  const lines = introLines();
   const card = $('#intro-card');
-  let html = INTRO_LINES[0].html;
-  for (const line of INTRO_LINES) if (elapsed >= line.at) html = line.html;
+  let idx = 0;
+  INTRO_AT.forEach((at, i) => { if (elapsed >= at) idx = i; });
+  const html = lines[Math.min(idx, lines.length - 1)] ?? lines[0];
   card.hidden = false;
   const kick = card.querySelector('.kicker')!;
-  kick.textContent = elapsed < 8 ? '' : 'Sanderverse: Aventuras Monte Roraima';
+  kick.textContent = idx === 0 ? '' : 'Sanderverse';
   card.querySelector('.line')!.innerHTML = html;
+  card.querySelector('.skip')!.textContent = tSkip();
+  if (idx !== introLineIdx) {
+    introLineIdx = idx;
+    void speak(`intro.${idx}`, html.replace(/<[^>]+>/g, ' '));
+  }
+}
+function tSkip() {
+  return getLang() === 'es' ? 'Toca para saltar' : getLang() === 'en' ? 'Tap to skip' : 'Toque para pular';
+}
+function showLogoReveal(done: () => void, hold = params.has('fast') ? 180 : 4200) {
+  const el = $('#logo-reveal');
+  el.hidden = false;
+  const img = el.querySelector('img') as HTMLImageElement;
+  img.style.animation = 'none';
+  void img.offsetWidth;
+  img.style.animation = '';
+  setTimeout(() => { el.hidden = true; done(); }, hold);
 }
 function playIntro(done: () => void) {
   const path = introPaths();
@@ -881,10 +901,13 @@ function playIntro(done: () => void) {
   audio.cueMoment('intro');
   mode = 'cine';
   rig.playRail(path.cams, path.looks, params.has('fast') ? 0.35 : INTRO_DUR, () => {
+    const watched = introClock >= 32;
     introClock = -1;
+    introLineIdx = -1;
     $('#intro-card').hidden = true;
     $('#cine-bars').hidden = true;
-    done();
+    if (watched && !params.has('fast')) showLogoReveal(done);
+    else done();
   });
 }
 function startGame(fresh: boolean) {
@@ -991,10 +1014,25 @@ audio.setMusic(musicPref); mBtn.textContent = `Música: ${musicPref ? 'Sí' : 'N
 mBtn.onclick = () => { const on = !audio.musicOn; audio.setMusic(on); localStorage.setItem('sanderverse:musica', on ? 'si' : 'no'); mBtn.textContent = `Música: ${on ? 'Sí' : 'No'}`; };
 const musicVol = $('#music-vol') as HTMLInputElement;
 try {
-  const savedVol = localStorage.getItem('sanderverse:musica-vol');
+  const savedVol = localStorage.getItem('sanderverse:music-bus');
   if (savedVol !== null) musicVol.value = savedVol;
 } catch { /* */ }
-audio.setMusicVolume(Number(musicVol.value));
+audio.setMusicVolume(Number(musicVol.value || '1'));
+bootLang();
+loadVoicePrefs();
+mountShell({
+  onMusic: v => { musicVol.value = String(v); audio.setMusicVolume(v); },
+  onEffects: v => { ($('#vol') as HTMLInputElement).value = String(v); audio.setVolume(v); },
+  music: () => audio.musicLevel,
+  effects: () => audio.effectsLevel,
+  replayIntro: () => {
+    audio.start();
+    playIntro(() => { mode = 'menu'; hud.show(false); touch.show(false); showScreen('#menu', true); });
+  },
+});
+if (!langChosen() && !params.has('autostart') && !params.has('shot')) openLangPick();
+const voiceVol = $('#voice-vol') as HTMLInputElement;
+voiceVol.oninput = () => setVoiceVolume(Number(voiceVol.value));
 musicVol.oninput = () => audio.setMusicVolume(Number(musicVol.value));
 const hBtn = $('#btn-hints');
 const syncHints = () => { hBtn.textContent = `Dicas: ${hintsOn() ? 'Sim' : 'Não'}`; };
@@ -1588,6 +1626,10 @@ window.__sv = {
   toggleClothes,
   refreshQuest,
   talk: (id: string) => sayPerson(id),
+  showLogo: () => { showScreen('#menu', false); hud.show(false); touch.show(false); $('#cine-bars').hidden = false; showLogoReveal(() => {}, 20000); },
+  openSettings: () => openSettings(),
+  openRights: () => openRights(),
+  openLang: () => openLangPick(),
   poseIntro: (u: number) => {
     const path = introPaths();
     showScreen('#menu', false);
