@@ -1,0 +1,303 @@
+{
+  "chapter": {
+    "id": "cap3",
+    "title": "Cap. III · Os meninos",
+    "subtitle": "Kerepakupai Vená"
+  },
+  "cast": [
+    {
+      "id": "sander",
+      "name": "Sander",
+      "startMood": "worried",
+      "bond": 50,
+      "worry": "O diário do pai aponta o salto. A aldeia fala de dois meninos.",
+      "secret": "Ele tem pressa de achar o pai e medo de repetir o sumiço.",
+      "lines": {
+        "happy": "Hoje o rio parece possível.",
+        "worried": "Dois meninos não voltaram. Eu também não quero sumir.",
+        "angry": "Ninguém me conta a história inteira.",
+        "tired": "O caminho está longo e o cantil pesa.",
+        "sad": "A família deles dorme mal. Eu conheço esse silêncio."
+      },
+      "steps": [
+        { "kind": "flag", "flag": "ouviu", "text": "Ouça a aldeia falar dos meninos." },
+        { "kind": "flag", "flag": "boysChoice", "text": "Decida como procurar — cada caminho cobra um preço." },
+        { "kind": "place", "place": "kavak", "text": "Siga a busca até a Cueva Kavak." }
+      ]
+    },
+    {
+      "id": "nayara",
+      "name": "Nayara",
+      "startMood": "worried",
+      "bond": 46,
+      "worry": "O Churún subiu e os meninos saíram sem ela.",
+      "secret": "Ela viu o boné na areia e calou para não espalhar pânico.",
+      "lines": {
+        "happy": "Se formos pelo meio do rio, eu conheço o fundo.",
+        "worried": "Não te levo no escuro. Os meninos já fizeram isso.",
+        "angry": "Você trata o rio como atalho. Eu não remo assim.",
+        "tired": "Passei a noite na beira. Vou, mas devagar.",
+        "sad": "A mãe deles perguntou de novo hoje."
+      },
+      "steps": [
+        { "kind": "talk", "text": "Fale com Nayara sobre o rio e os meninos.", "line": "Os dois saíram de manhã para ver a água. Não voltaram. O Churún está bravo.", "mood": "tired", "bond": 6, "flag": "ouviu" },
+        {
+          "kind": "choice",
+          "text": "Decida a subida com Nayara.",
+          "prompt": "Nayara segura o remo. Como vocês sobem?",
+          "options": [
+            { "id": "junto", "label": "Subir com ela, devagar", "mood": "happy", "bond": 10, "pemon": 8, "nature": 4, "flag": "guia", "refuse": ["worried", "angry"], "refuseLine": "Não te levo agora. Ouve o rio primeiro — os meninos não ouviram." },
+            { "id": "sozinho", "label": "Subir já, sem guia", "mood": "sad", "bond": -10, "pemon": -6, "nature": -4, "flag": "apressado" },
+            { "id": "esperar", "label": "Esperar a chuva passar", "mood": "happy", "bond": 8, "nature": 6, "pemon": 4, "flag": "esperou" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ramon",
+      "name": "Ramón",
+      "startMood": "worried",
+      "bond": 40,
+      "worry": "A terra está sendo apertada, e as crianças copiam a pressa.",
+      "secret": "O nome do salto é Kerepakupai Vená. Ele só conta a quem escuta.",
+      "lines": {
+        "happy": "A água é a fonte da vida. Pode sentar.",
+        "worried": "Os meninos queriam ver o salto sem pedir licença à água.",
+        "angry": "Você tirou coisa da pedra. Hoje eu não te ajudo.",
+        "tired": "A idade não corre. O rio, sim.",
+        "sad": "Uma família inteira conta os passos da porta."
+      },
+      "steps": [
+        { "kind": "talk", "text": "Fale com Ramón sobre a terra e o nome do salto.", "line": "Kerepakupai Vená é o nome. A terra se escuta. Não se espreme.", "mood": "tired", "bond": 5, "nature": 4, "pemon": 6, "flag": "ouviu" },
+        {
+          "kind": "choice",
+          "text": "Peça ou recuse o conselho de Ramón.",
+          "prompt": "Ramón oferece o caminho antigo, mais longo.",
+          "options": [
+            { "id": "escutar", "label": "Escutar e ir pelo caminho longo", "mood": "happy", "bond": 12, "pemon": 10, "nature": 6, "flag": "caminhoLongo" },
+            { "id": "atalho", "label": "Ir pelo atalho mesmo assim", "mood": "angry", "bond": -8, "pemon": -6, "flag": "apressado", "refuse": ["angry"], "refuseLine": "Com a pedra ferida, eu não te mostro nada." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "luna",
+      "name": "Luna",
+      "startMood": "worried",
+      "bond": 52,
+      "worry": "Se ninguém anotar, a história fica só a dos garimpeiros.",
+      "secret": "O caderno dos meninos tem um desenho do canyon, não um mapa de ouro.",
+      "lines": {
+        "happy": "Anota só o que a terra deixa levar.",
+        "worried": "Sumiço sem nota vira boato. Boato vira culpa.",
+        "angry": "Você marcou a pedra. Isso eu não assino.",
+        "tired": "Escrevi a noite toda. A escola deles fica longe.",
+        "sad": "Pobreza não é falta de cuidado. É falta de margem."
+      },
+      "steps": [
+        { "kind": "talk", "text": "Leia com Luna o que se sabe dos meninos.", "line": "Dois meninos, uma curiara emprestada, um caderno. Nada de sangue. Medo, sim.", "mood": "tired", "bond": 4, "flag": "ouviu" },
+        {
+          "kind": "choice",
+          "text": "Combine com Luna o que se leva da terra.",
+          "prompt": "Luna fecha o caderno.",
+          "options": [
+            { "id": "fotos", "label": "Levar só fotos e anotações", "mood": "happy", "bond": 8, "nature": 8, "pemon": 4, "flag": "soFotos" },
+            { "id": "tanto", "label": "Levar o que der, o diário manda", "mood": "angry", "bond": -6, "nature": -8, "flag": "ganancia" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "montiel",
+      "name": "Montiel",
+      "startMood": "worried",
+      "bond": 44,
+      "worry": "A água leitosa não é tanino. É garimpo.",
+      "secret": "A rádio dos garimpeiros escuta a mesma frequência.",
+      "lines": {
+        "happy": "O posto pode descer uma lancha se você falar agora.",
+        "worried": "Água cinza no Churún. Os meninos foram nessa direção.",
+        "angry": "Você calou o rádio. Eu não cubro isso.",
+        "tired": "A bateria está no fim. Fala curto.",
+        "sad": "Já perdi gente para esse rio. Não quero mais nome na lista."
+      },
+      "steps": [
+        { "kind": "talk", "text": "Ouça Montiel sobre a água e o garimpo.", "line": "Tinta de folha é chá. Leite no rio é mercúrio e lama de balsa. Não é a mesma coisa.", "mood": "tired", "bond": 4 },
+        {
+          "kind": "choice",
+          "text": "Decida se a rádio entra na busca.",
+          "prompt": "Montiel segura o rádio. Os garimpeiros também escutam.",
+          "options": [
+            { "id": "avisar", "label": "Avisar o posto e denunciar as balsas", "mood": "happy", "bond": 10, "pemon": 6, "nature": 8, "flag": "garimpo", "kai": 2 },
+            { "id": "calar", "label": "Calar para chegar antes", "mood": "sad", "bond": -8, "pemon": -4, "nature": -6, "flag": "calado" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ernesto",
+      "name": "Ernesto",
+      "startMood": "tired",
+      "bond": 55,
+      "worry": "O diário virou lenda. As crianças seguem lenda.",
+      "secret": "A última página não é um tesouro. É um aviso: não subir com chuva.",
+      "lines": {
+        "happy": "Se for, volta para o jantar. Promete em voz alta.",
+        "worried": "Os meninos leram o diário escondido. A culpa também é minha.",
+        "angry": "Pressa é como eu perdi um verão inteiro. Não copia isso.",
+        "tired": "O corpo não acompanha a página. Descansa o meu, anda o teu.",
+        "sad": "Uma casa pobre conta os filhos de noite."
+      },
+      "steps": [
+        { "kind": "talk", "text": "Abra o diário com Ernesto.", "line": "A última página diz: com chuva, o canyon engole o caminho. Eles foram mesmo assim.", "mood": "sad", "bond": 6, "flag": "diario", "secret": true },
+        {
+          "kind": "choice",
+          "text": "Escolha o que o diário muda na busca.",
+          "prompt": "Ernesto empurra o caderno.",
+          "options": [
+            { "id": "aviso", "label": "Usar o aviso e esperar a chuva", "mood": "happy", "bond": 8, "nature": 4, "flag": "esperou" },
+            { "id": "ignorar", "label": "Ignorar o aviso e ir agora", "mood": "angry", "bond": -8, "flag": "apressado" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "caiman",
+      "name": "Caimán",
+      "startMood": "tired",
+      "bond": 50,
+      "worry": "Alguém tem que ficar. A curiara da família é uma só.",
+      "secret": "Ele viu os meninos pegarem a trilha do Sapo ao meio-dia.",
+      "lines": {
+        "happy": "Eu fico no fogo. Volta com os dois.",
+        "worried": "Não me pede para correr. Eu não deixo o acampamento vazio.",
+        "angry": "Você some e ainda quer companhia. Não.",
+        "tired": "Trabalhei o dia. Se eu for, o grupo anda menos.",
+        "sad": "A mãe deles não tem outra canoa para procurar."
+      },
+      "steps": [
+        { "kind": "talk", "text": "Pergunte a Caimán o que ele viu.", "line": "Ao meio-dia eles desceram para o Sapo. Mochila rasgada, um boné. Eu fiquei, porque alguém fica.", "mood": "worried", "bond": 5, "flag": "ouviu", "clueHint": "sapo" },
+        {
+          "kind": "choice",
+          "text": "Peça a Caimán para ir ou para guardar o acampamento.",
+          "prompt": "Caimán cruza os braços.",
+          "options": [
+            { "id": "ficar", "label": "Pedir que ele guarde o acampamento", "mood": "happy", "bond": 8, "pemon": 4, "flag": "caimanFica" },
+            { "id": "vir", "label": "Levá-lo na trilha arriscada", "mood": "tired", "bond": -4, "flag": "grupoLento", "refuse": ["worried", "tired", "angry"], "refuseLine": "Hoje não. Cansado eu só atraso, e o fogo apaga." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "krim",
+      "name": "Krim",
+      "startMood": "sad",
+      "bond": 60,
+      "worry": "Os amigos prometeram voltar antes da chuva.",
+      "secret": "Eles disseram que iam atrás da cortina do Sapo e depois ao canyon.",
+      "lines": {
+        "happy": "Se você achar eles, eu faço o suco.",
+        "worried": "Não me leva para o canyon. Eu travo.",
+        "angry": "Você disse que ia procurar e foi ver pedra.",
+        "tired": "Andei a praia inteira chamando.",
+        "sad": "Eles são meus amigos. A mochila era a minha, emprestada."
+      },
+      "steps": [
+        { "kind": "talk", "text": "Ouça Krim sobre os amigos.", "line": "Foram ver a cortina do Sapo. Depois o canyon. Eu fiquei porque a mãe não deixou.", "mood": "worried", "bond": 6, "flag": "ouviu", "clueHint": "sapo" },
+        {
+          "kind": "choice",
+          "text": "Responda ao pedido de Krim.",
+          "prompt": "Krim olha o rio e não a sua cara.",
+          "options": [
+            { "id": "prometer", "label": "Prometer procurar e contar a verdade", "mood": "happy", "bond": 10, "kai": 4, "pemon": 4, "flag": "promessa" },
+            { "id": "recusar", "label": "Dizer que não é problema seu", "mood": "sad", "bond": -12, "pemon": -8, "flag": "recusou" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lucha",
+      "name": "Lucha",
+      "startMood": "worried",
+      "bond": 48,
+      "worry": "Ninguém pediu licença à água antes de sair.",
+      "secret": "Ela deixou uma pulseira no Sapo para os meninos acharem o retorno.",
+      "lines": {
+        "happy": "A água aceita quem pede. Anda.",
+        "worried": "Sem licença, o lugar devolve a pessoa tarde.",
+        "angry": "Marcar pedra é falar alto demais.",
+        "tired": "Rezei baixo a manhã inteira.",
+        "sad": "Licença não enche a panela, mas sem ela a casa fica torta."
+      },
+      "steps": [
+        { "kind": "talk", "text": "Ouça Lucha sobre pedir licença.", "line": "A terra se escuta. Eu deixei uma pulseira atrás da cortina, para eles acharem a volta.", "mood": "tired", "bond": 5, "nature": 4, "flag": "ouviu", "clueHint": "sapo" },
+        {
+          "kind": "choice",
+          "text": "Decida o que fazer com a pedra da aldeia.",
+          "prompt": "Lucha aponta uma pedra lisa, sem marca.",
+          "options": [
+            { "id": "deixar", "label": "Deixar a pedra como está", "mood": "happy", "bond": 8, "nature": 8, "pemon": 6, "flag": "pedraInteira" },
+            { "id": "marcar", "label": "Riscar as iniciais", "mood": "angry", "bond": -10, "nature": -12, "pemon": -8, "flag": "pedraMarcada" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kai",
+      "name": "Kai",
+      "startMood": "happy",
+      "bond": 40,
+      "worry": "Se ninguém brinca, ele para de procurar.",
+      "secret": "O faro dele acha pano, não ouro.",
+      "lines": {
+        "happy": "Kai abana. Quer o graveto e a trilha.",
+        "worried": "Ele cheira a areia e volta sem saber para quem.",
+        "angry": "Rosna baixo para estranho, não para você.",
+        "tired": "Deitou. Não vem se você chamar à toa.",
+        "sad": "Anda atrás e para. Aprendeu a não esperar."
+      },
+      "steps": [
+        { "kind": "kai", "text": "Brinque com o Kai ou chame ele de verdade.", "mood": "happy", "bond": 8, "kai": 8 },
+        {
+          "kind": "choice",
+          "text": "Decida se o Kai entra na busca.",
+          "prompt": "O Kai olha a trilha e a sua mão.",
+          "options": [
+            { "id": "levar", "label": "Levar o Kai na busca", "mood": "happy", "bond": 10, "kai": 12, "flag": "kaiBusca", "refuse": ["tired", "sad"], "refuseLine": "Ele não levanta. Descuidado não vira faro." },
+            { "id": "deixar", "label": "Deixar o Kai no acampamento", "mood": "sad", "bond": -6, "kai": -6, "flag": "kaiFicou" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meninos",
+      "name": "Os meninos",
+      "startMood": "worried",
+      "bond": 30,
+      "worry": "Dois meninos da aldeia não voltaram do rio.",
+      "secret": "Estão sentados no fim do canyon, inteiros, com fome e medo.",
+      "lines": {
+        "happy": "A busca tem gente bastante.",
+        "worried": "Cada hora sem notícia pesa na casa.",
+        "angry": "A aldeia procura sozinha.",
+        "tired": "O dia acabou e o canyon ainda não foi visto.",
+        "sad": "Ninguém se feriu. A confiança, sim."
+      },
+      "steps": [
+        { "kind": "flag", "flag": "ouviu", "text": "Ouça quem viu os meninos saírem." },
+        { "kind": "clues", "need": 2, "text": "Ache duas pistas: praia, Sapo, Jaspe ou a água leitosa." },
+        {
+          "kind": "choice",
+          "text": "Escolha como fechar a busca.",
+          "prompt": "A busca chegou numa escolha. Os meninos ainda não sabem.",
+          "options": [
+            { "id": "guia", "label": "Ir com quem conhece o rio", "mood": "happy", "bond": 8, "pemon": 10, "nature": 4, "flag": "boysGuia", "needFlag": "guia" },
+            { "id": "radio", "label": "Pedir o posto e falar do garimpo", "mood": "worried", "bond": 4, "pemon": 6, "nature": 8, "flag": "boysRadio" },
+            { "id": "solo", "label": "Ir sozinho, agora", "mood": "sad", "bond": -4, "flag": "boysSolo" }
+          ]
+        },
+        { "kind": "place", "place": "kavak", "text": "Chegue à Cueva Kavak, onde a busca se resolve." }
+      ]
+    }
+  ]
+}

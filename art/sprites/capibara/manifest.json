@@ -1,0 +1,43 @@
+{
+  "name": "capibara",
+  "format": "sanderverse-roraima-capibara",
+  "not": "This is NOT the 256x384 human PaintedSander format. Do not load it with 256x384 UVs.",
+  "source": "Cream vinyl-toy capybara companion of the niño sabio, from the same user image. Optional companion sprite. Walk frames 1-3 are procedural.",
+  "sheet": {
+    "file": "capibara-sheet.png",
+    "width": 1536,
+    "height": 768,
+    "columns": [
+      "idle",
+      "walk 1",
+      "walk 2",
+      "walk 3"
+    ],
+    "rows": 3,
+    "cell": [
+      384,
+      256
+    ],
+    "row_order_from_top": [
+      "front",
+      "back",
+      "side_left"
+    ],
+    "side_flip": "row 2 is the left profile; flip horizontally for the right profile",
+    "target_character_height_px": 170,
+    "world_scale_note": "Companion of the niño sabio. Columns 0 idle, 1-3 procedural walk. Drawn at ~170 px for readability. A young capybara is about 0.5 m long; scale in-engine accordingly."
+  },
+  "engine_uv": {
+    "repeat": [
+      0.25,
+      0.3333333333333333
+    ],
+    "offset": "flip ? ((col+1)/4, 1-(row+1)/3) : (col/4, 1-(row+1)/3)",
+    "repeat_x_when_flipped": -0.25,
+    "cell_pixels": [
+      384,
+      256
+    ]
+  },
+  "preview": "capibara-preview.png"
+}

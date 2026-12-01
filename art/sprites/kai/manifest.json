@@ -1,0 +1,46 @@
+{
+  "name": "kai",
+  "format": "sanderverse-roraima-kai-quadruped",
+  "not": "This is NOT the 256x384 human PaintedSander format. Do not load it with 256x384 UVs.",
+  "source": "Official concept turnaround (front / left profile / back), rembg cut-out. Walk frames 1-3 are a procedural trot warp of the idle still, not newly drawn poses.",
+  "sheet": {
+    "file": "kai-sheet.png",
+    "width": 1536,
+    "height": 768,
+    "columns": 4,
+    "rows": 3,
+    "cell": [
+      384,
+      256
+    ],
+    "row_order_from_top": [
+      "front",
+      "back",
+      "side_left"
+    ],
+    "column_0": "idle and walk frame 0 (raw cut-out)",
+    "columns_1_3": "procedural trot",
+    "side_flip": "row 2 is the left profile; flip horizontally for the right profile",
+    "padding_px": {
+      "foot": 12
+    },
+    "target_character_height_px": 200,
+    "world_scale_note": "Drawn at ~200 px (paws to ear) for readability. Human sheets use 348 px = 1.70 m. A world-accurate medium dog (0.55-0.60 m at the withers) would be ~115-123 px. Scale Kai in-engine to 0.55-0.60 m at the withers."
+  },
+  "engine_uv": {
+    "repeat": [
+      0.25,
+      0.3333333333333333
+    ],
+    "offset": "flip ? ((col+1)/4, 1-(row+1)/3) : (col/4, 1-(row+1)/3)",
+    "repeat_x_when_flipped": -0.25,
+    "cell_pixels": [
+      384,
+      256
+    ],
+    "plane_aspect": "cell 384x256 (width/height = 1.5); do not use the human plane 1.27 x 1.9",
+    "idle_column": 0,
+    "walk_column": "floor(t) % 4"
+  },
+  "preview": "kai-preview.png"
+}

@@ -1,0 +1,15 @@
+import puppeteer from 'puppeteer-core';
+const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage(); await page.setViewport({ width: 1280, height: 720 });
+const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => m.type() === 'error' && errs.push(m.text().slice(0, 400)));
+const w = ms => new Promise(r => setTimeout(r, ms));
+await page.goto('http://localhost:4173/?shot=1&fast=1', { waitUntil: 'networkidle0', timeout: 120000 });
+await w(2000); await page.click('#btn-start'); await w(2500);
+await page.evaluate(() => { window.__sv.forcePlay(); const p = window.__sv.player.pos; const y = window.__sv.player.yaw; window.__sv.view(p.x + Math.sin(y) * 3.2, p.y + 1.7, p.z + Math.cos(y) * 3.2, p.x, p.y + 1.25, p.z); });
+await w(2500); await page.screenshot({ path: '/workspace/sanderverse/shots/30-sander-closeup.png' });
+await page.evaluate(() => { const n = window.__sv.nayara(); window.__sv.view(n.x + Math.sin(n.r) * 3, n.y + 1.6, n.z + Math.cos(n.r) * 3, n.x, n.y + 1.2, n.z); });
+await w(2000); await page.screenshot({ path: '/workspace/sanderverse/shots/31-nayara-closeup.png' });
+await page.evaluate(() => { window.__sv.teleport(74, 222); window.__sv.view(74 + 34, 16, 194 + 34, 74, 4, 194); }); await w(2500);
+await page.screenshot({ path: '/workspace/sanderverse/shots/32-paisaje-anime.png' });
+console.log('ERR', errs.join('\n'));
+await browser.close();

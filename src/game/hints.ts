@@ -240,12 +240,12 @@ export class ContextualHintSystem {
     }
 
     const spec = HINTS[params.objectiveId];
-    if (!spec) return null;
-
     const tier: 1 | 2 = this.stagnantSec >= this.THRESHOLD_TIER2 ? 2 : 1;
     this.activeTier = tier;
-    const chosen = tier === 2 ? spec.tier2 : spec.tier1;
-    const text = params.touchActive ? chosen.touch : chosen.pc;
+    const text = spec
+      ? (params.touchActive ? (tier === 2 ? spec.tier2.touch : spec.tier1.touch) : (tier === 2 ? spec.tier2.pc : spec.tier1.pc))
+      : params.objectiveTitle;
+    if (!text) return null;
     const dir = hasTarget ? directionLabel(params.targetX! - params.playerX, params.targetZ! - params.playerZ) : '';
 
     return {
