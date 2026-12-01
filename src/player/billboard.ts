@@ -43,6 +43,22 @@ function prep(tex: THREE.Texture, quality: Quality) {
   tex.needsUpdate = true;
 }
 
+function makeFallbackTexture(id: string): THREE.Texture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256; canvas.height = 384;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#4a3020';
+  ctx.fillRect(0, 0, 256, 384);
+  ctx.fillStyle = '#f0c84a';
+  ctx.font = 'bold 32px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(id.toUpperCase(), 128, 180);
+  ctx.fillText('SPRITE', 128, 220);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export class SpriteActor {
   readonly root = new THREE.Group();
   facing = 0;
@@ -165,17 +181,33 @@ const _pos = new THREE.Vector3();
 export function loadSpriteCast(quality: Quality) {
   const loader = new THREE.TextureLoader();
   const ids = Object.keys(SPRITES);
-  return Promise.all(ids.map(id => new Promise<void>((resolve, reject) => {
+  return Promise.all(ids.map(id => new Promise<void>((resolve) => {
     loader.load(`./sprites/${id}-sheet.png`, tex => {
       prep(tex, quality);
       textures.set(id, tex);
       resolve();
-    }, undefined, () => reject(new Error(id)));
+    }, undefined, () => {
+      // Fallback: try portrait, else dummy
+      loader.load(`./portraits/${id}.png`, ptex => {
+        prep(ptex, quality);
+        textures.set(id, ptex);
+        resolve();
+      }, undefined, () => {
+        const dummy = makeFallbackTexture(id);
+        prep(dummy, quality);
+        textures.set(id, dummy);
+        resolve();
+      });
+    });
   }))).then(() => ({
     make(id: string) {
       const spec = SPRITES[id];
       const tex = textures.get(id);
-      if (!spec || !tex) throw new Error(id);
+      if (!spec || !tex) {
+        const dummy = makeFallbackTexture(id);
+        prep(dummy, quality);
+        return new SpriteActor(dummy, spec || SPRITES.sander);
+      }
       return new SpriteActor(tex, spec);
     },
   }));
