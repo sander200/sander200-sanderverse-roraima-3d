@@ -1,0 +1,45 @@
+{
+  "name": "dona_barbara",
+  "format": "sanderverse-roraima-paintedsander",
+  "source": "Confirmed user image of Doña Bárbara: curly-haired woman in a beige cowboy hat, red-white-blue plaid shirt and black jeans (vinyl/toy look). 3-up turnaround generated from that portrait; brown cowboy boots complete the cropped lower body. No watermark. Walk frames 1-3 are procedural warps of the idle still. Role is provisional.",
+  "sheet": {
+    "file": "dona_barbara-sheet.png",
+    "width": 1024,
+    "height": 1152,
+    "columns": 4,
+    "rows": 3,
+    "cell": [
+      256,
+      384
+    ],
+    "row_order_from_top": [
+      "front",
+      "back",
+      "side_left"
+    ],
+    "column_0": "idle and walk frame 0 (raw cut-out)",
+    "columns_1_3": "procedural walk",
+    "side_flip": "row 2 is the left profile; flip horizontally in the engine for the right profile (PaintedSander flip = rel < 0)",
+    "padding_px": {
+      "foot": 16,
+      "head_nominal": 20
+    },
+    "target_character_height_px": 348,
+    "scale_mode": "common"
+  },
+  "engine_uv": {
+    "repeat": [
+      0.25,
+      0.3333333333333333
+    ],
+    "offset": "flip ? ((col+1)/4, 1-(row+1)/3) : (col/4, 1-(row+1)/3)",
+    "repeat_x_when_flipped": -0.25,
+    "row_front_if": "angle < PI*0.3",
+    "row_back_if": "angle > PI*0.7",
+    "row_side_else": true,
+    "idle_column": 0,
+    "walk_column": "floor(t) % 4"
+  },
+  "preview": "dona_barbara-preview.png",
+  "display_name": "Doña Bárbara"
+}
