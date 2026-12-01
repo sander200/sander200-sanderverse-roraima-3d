@@ -47,6 +47,8 @@ export class SpriteActor {
   readonly root = new THREE.Group();
   facing = 0;
   flash = 0;
+  /** tom leve do humor; 0xffffff é o sprite cru */
+  tint = new THREE.Color(1, 1, 1);
   private plane: THREE.Mesh;
   private mat: THREE.MeshBasicMaterial;
   private tex: THREE.Texture;
@@ -137,7 +139,21 @@ export class SpriteActor {
       this.flash = Math.max(0, this.flash - dt);
       const k = this.flash / 0.22;
       this.mat.color.setRGB(1, 1 - k * 0.45, 1 - k * 0.45);
-    } else if (this.mat.color.g < 0.999) this.mat.color.setRGB(1, 1, 1);
+    } else this.mat.color.copy(this.tint);
+  }
+
+  setSheet(source: THREE.Texture) {
+    this.tex = source.clone();
+    this.tex.colorSpace = source.colorSpace;
+    this.tex.wrapS = THREE.RepeatWrapping;
+    this.tex.wrapT = THREE.ClampToEdgeWrapping;
+    this.tex.magFilter = THREE.LinearFilter;
+    this.tex.minFilter = THREE.LinearMipmapLinearFilter;
+    this.tex.generateMipmaps = true;
+    this.tex.anisotropy = source.anisotropy;
+    this.tex.needsUpdate = true;
+    this.mat.map = this.tex;
+    this.mat.needsUpdate = true;
   }
 }
 

@@ -65,6 +65,7 @@ export function buildFreeRoam(quality: Quality) {
   let fishCast = false;
   let eventIn = 36 + Math.random() * 24;
   let fetchPhase: 'none' | 'chase' | 'back' = 'none';
+  let helped = false;
   let diveFrom = 0;
   let wasWet = false;
   const promptBox = { text: null as string | null };
@@ -242,6 +243,7 @@ export function buildFreeRoam(quality: Quality) {
     if (traveler.visible && Math.hypot(traveler.position.x - player.pos.x, traveler.position.z - player.pos.z) < 2.4) {
       toast('<b>Viajante</b> — Me perdi na savana. Obrigado por parar. / Me perdí en la sabana.', 4800);
       player.stamina = Math.min(1000, player.stamina + 20);
+      helped = true;
       traveler.visible = false;
       travelerLeft = 0;
       return true;
@@ -331,6 +333,7 @@ export function buildFreeRoam(quality: Quality) {
     weather: DynamicWeather;
     toast: (html: string, ms?: number) => void;
     splash: (x: number, y: number, z: number) => void;
+    onPickup?: (kind: Kind) => void;
   }) {
     const { player } = ctx;
     promptBox.text = null;
@@ -363,6 +366,7 @@ export function buildFreeRoam(quality: Quality) {
         p.mesh.visible = false;
         pouch[p.kind]++;
         ctx.toast(labels[p.kind], 1600);
+        ctx.onPickup?.(p.kind);
       }
     }
 
@@ -490,6 +494,7 @@ export function buildFreeRoam(quality: Quality) {
     get holding() { return holding(); },
     tryUse,
     throwHeld,
+    takeHelp() { const v = helped; helped = false; return v; },
     pose,
     trigger,
     update,

@@ -46,6 +46,10 @@ export class HazardDirector {
   fetchAt: THREE.Vector3 | null = null;
   /** correnteza aplicada à curiara neste quadro */
   readonly flow = new THREE.Vector3();
+  /** 1 = calmo; sobe quando a natureza foi apertada */
+  aggro = 1;
+  /** se falso, o Kai não atende o chamado */
+  kaiWilling = true;
   private hurtPulse = 0;
   private jaguarHp = 3;
   private jaguarState: 'patrol' | 'stalk' | 'pounce' | 'stun' | 'flee' = 'patrol';
@@ -202,10 +206,14 @@ export class HazardDirector {
     } else this.outOfCombat = 0;
 
     if (!inCanoe && input.hit('KeyK') && this.kaiCd <= 0) {
-      this.kaiCalled = true;
-      this.kaiCd = CD.kai;
-      this.kaiStunLeft = 2.4;
-      this.toast('🐕 Kai vem até você.', 2200);
+      if (!this.kaiWilling) {
+        this.toast('Kai está cansado e não vem. Cuidado também é rotina.', 2600);
+      } else {
+        this.kaiCalled = true;
+        this.kaiCd = CD.kai;
+        this.kaiStunLeft = 2.4;
+        this.toast('🐕 Kai vem até você.', 2200);
+      }
     }
 
     hurt = this.updateJaguar(dt, t, player, inCanoe) || hurt;
@@ -261,7 +269,7 @@ export class HazardDirector {
       this.jaguarTimer = Math.max(this.jaguarTimer, 0.4);
     }
     if (this.jaguarState === 'patrol') {
-      if (!inCanoe && distP < 11 && distP > 0.5) this.jaguarState = 'stalk';
+      if (!inCanoe && distP < 11 * this.aggro && distP > 0.5) this.jaguarState = 'stalk';
       else if (distH > 1.2) {
         this.jaguarYaw = Math.atan2(dx, dz);
         m.position.x += Math.sin(this.jaguarYaw) * 1.6 * dt;

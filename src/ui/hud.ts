@@ -20,8 +20,18 @@ export class HUD {
   onOutfit: (id: string) => void = () => {};
   onDeletePhoto: (id: string) => void = () => {};
 
+  offerOpen = false;
+  private offerCb: ((id: string) => void) | null = null;
+  private offerIds: string[] = [];
   constructor() {
     $('#dialogue').addEventListener('click', () => { if (!this.choiceOpen) this.advance(); });
+    $('#quest-fold')?.addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      this.questFolded = !this.questFolded;
+      $('#objectives').classList.toggle('collapsed', this.questFolded);
+      const fold = $('#quest-fold');
+      if (fold) fold.textContent = this.questFolded ? '▸' : '▾';
+    });
     document.querySelectorAll<HTMLButtonElement>('.tabs button[data-tab]').forEach(b =>
       b.addEventListener('click', () => { this.tab = b.dataset.tab!; if (this.lastSave) this.renderPanelTab(this.lastSave); }));
   }
@@ -29,14 +39,23 @@ export class HUD {
   setMapImage(img: HTMLCanvasElement) { this.mapImg = img; }
   show(v: boolean) { $('#hud').hidden = !v; }
 
-  /** Linha mínima: o parque, sem trilha de missão. */
-  explore(line: string) {
+  questFolded = false;
+  /** Missão principal, compacta e dobrável. O parque continua andando. */
+  quest(view: { title: string; step: string; detail: string }) {
     const box = $('#objectives');
-    box.classList.add('free');
-    $('.mission-title').textContent = 'Canaima';
-    $('.mission-obj').textContent = '';
-    $('.mission-side').textContent = line;
+    box.classList.remove('free');
+    box.classList.toggle('collapsed', this.questFolded);
+    $('.mission-title').textContent = view.title;
+    $('.mission-obj').textContent = view.step;
+    $('.mission-side').textContent = view.detail;
     $('.mission-dist').textContent = '';
+    const fold = $('#quest-fold');
+    if (fold) fold.textContent = this.questFolded ? '▸' : '▾';
+  }
+
+  /** Linha mínima antiga. */
+  explore(line: string) {
+    this.quest({ title: 'Canaima', step: line, detail: '' });
   }
 
   objectives(save: SaveData) {
@@ -85,6 +104,43 @@ export class HUD {
     const p = $('#prompt');
     if (!text) { p.hidden = true; return; }
     p.hidden = false; p.innerHTML = text;
+  }
+
+  /** Escolha que não trava o passo. */
+  offer(who: string, text: string, options: { id: string; label: string }[], cb: (id: string) => void) {
+    this.offerCb = cb;
+    this.offerIds = options.slice(0, 3).map(o => o.id);
+    this.offerOpen = true;
+    const card = $('#choice-card');
+    card.hidden = false;
+    card.querySelector('.who')!.textContent = who;
+    card.querySelector('.text')!.textContent = text;
+    const box = card.querySelector('.opts')!;
+    box.innerHTML = '';
+    options.slice(0, 3).forEach((o, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = `${i + 1}. ${o.label}`;
+      b.addEventListener('pointerdown', e => {
+        e.stopPropagation();
+        this.pickOffer(o.id);
+      });
+      box.appendChild(b);
+    });
+  }
+
+  pickOfferIndex(i: number) {
+    const id = this.offerIds[i];
+    if (id) this.pickOffer(id);
+  }
+
+  pickOffer(id: string) {
+    if (!this.offerOpen) return;
+    const cb = this.offerCb;
+    this.offerOpen = false;
+    this.offerCb = null;
+    $('#choice-card').hidden = true;
+    cb?.(id);
   }
 
   toast(text: string, ms = 4200) {

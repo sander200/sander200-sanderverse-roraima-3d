@@ -40,9 +40,17 @@
 
   <div id="hud" hidden>
     <div id="objectives">
-      <div class="mission-title"></div><span class="mission-dist"></span>
-      <div class="mission-obj"></div>
-      <div class="mission-side"></div>
+      <button type="button" id="quest-fold" aria-label="Dobrar missão">▾</button>
+      <div class="quest-copy">
+        <div class="mission-title"></div><span class="mission-dist"></span>
+        <div class="mission-obj"></div>
+        <div class="mission-side"></div>
+      </div>
+    </div>
+    <div id="choice-card" hidden>
+      <div class="who"></div>
+      <div class="text"></div>
+      <div class="opts"></div>
     </div>
     <div id="trial-hud" hidden></div>
     <div id="offline-badge" hidden>📡 Sin conexión · Guardado local</div>

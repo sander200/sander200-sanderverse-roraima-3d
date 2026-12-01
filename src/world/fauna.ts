@@ -48,6 +48,7 @@ export interface TepuyFaunaSystem {
     playerPos: THREE.Vector3,
     playerSpeed: number,
     onStartle?: (kind: 'bird' | 'reptile') => void,
+    scareMul?: number,
   ) => void;
 }
 
@@ -374,6 +375,7 @@ export function buildTepuyFauna(quality: 'alta' | 'baja'): TepuyFaunaSystem {
     playerPos: THREE.Vector3,
     playerSpeed: number,
     onStartle?: (kind: 'bird' | 'reptile') => void,
+    scareMul = 1,
   ) => {
     const sprintBoost = playerSpeed > 5.0 ? 4.5 : 0;
 
@@ -384,7 +386,7 @@ export function buildTepuyFauna(quality: 'alta' | 'baja'): TepuyFaunaSystem {
 
       if (b.state === 'perched') {
         // Detección de proximidad de Ka -> despegue de huida hacia ruta aérea
-        if (distPlayer < 10.5 + sprintBoost) {
+        if (distPlayer < (10.5 + sprintBoost) * scareMul) {
           b.state = 'fleeing';
           b.fleeTimer = 7.5 + (i % 4) * 1.4;
           _v1.subVectors(b.pos, playerPos);
@@ -490,7 +492,7 @@ export function buildTepuyFauna(quality: 'alta' | 'baja'): TepuyFaunaSystem {
       r.fleeCooldown = Math.max(0, r.fleeCooldown - dt);
       const distPlayer = Math.hypot(r.pos.x - playerPos.x, r.pos.z - playerPos.z);
       const verticalDiff = Math.abs(r.pos.y - playerPos.y);
-      const scareRadius = 7.2 + sprintBoost * 0.8;
+      const scareRadius = (7.2 + sprintBoost * 0.8) * scareMul;
 
       if (verticalDiff < 12 && distPlayer < scareRadius && r.state !== 'fleeing') {
         r.state = 'fleeing';
