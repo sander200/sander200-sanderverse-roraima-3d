@@ -385,6 +385,16 @@ export function endingLine(save: SaveData): string | null {
   return map[id] ?? null;
 }
 
+export function currentFocus(save: SaveData): { id: string; text: string } | null {
+  const st = bag(save);
+  if (st.chapterEnd) return null;
+  for (const c of CAST) {
+    const at = st.arcAt[c.id] ?? 0;
+    if (at < c.steps.length) return { id: c.id, text: c.steps[at].text };
+  }
+  return null;
+}
+
 export function tracker(save: SaveData): { title: string; step: string; detail: string } {
   const st = bag(save);
   const title = arcs.chapter.title;
