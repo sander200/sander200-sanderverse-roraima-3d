@@ -37,6 +37,7 @@ import { buildClimateZones } from './world/climateZones';
 import { PhotoModeController } from './game/photomode';
 import { AchievementSystem } from './game/achievements';
 import { SituationalCommentSystem } from './game/situational';
+import { ContextualHintSystem } from './game/hints';
 import { toonifyScene } from './player/toon';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -134,6 +135,10 @@ expedition.syncFound(save.relics, save.trials);
 const saltoAngelZones = createSaltoAngelZones(fx, wallZ, fallTop);
 const weather = new DynamicWeather();
 const situational = new SituationalCommentSystem((line) => { hud.kaComment(line); });
+const hints = new ContextualHintSystem();
+hud.onDismissHint = () => { hints.dismiss(45); hud.contextHint(null); };
+hud.onHintPulse = () => { triggerExplorerPulse(); };
+const _camFwd = new THREE.Vector3();
 
 const player = new PlayerController(POI.start.x, POI.start.z);
 player.blockers = [...summit.blockers, ...sabana.blockers]; player.hazard = inChasm;
@@ -583,6 +588,8 @@ function startGame(fresh: boolean) {
     player.pos.set(POI.start.x, heightAt(POI.start.x, POI.start.z), POI.start.z);
     Object.assign(canoeState, { x: POI.canoeStart.x, z: POI.canoeStart.z, yaw: Math.atan2(LAGUNA.x - POI.canoeStart.x, LAGUNA.z - POI.canoeStart.z), speed: 0, inside: false });
   } else restorePosition();
+  hints.reset();
+  hud.contextHint(null);
   expedition.syncFound(save.relics, save.trials);
   applyOutfit();
   summit.ladder.visible = !!F('escalera');
@@ -1082,11 +1089,50 @@ function tick() {
       hud.distance(done ? null : dist);
     }
     hud.minimap(player.pos.x, player.pos.z, player.yaw, marks);
+    const activeHint = hints.update({
+      dt,
+      isPlaying: mode === 'play',
+      chapterDone: done,
+      objectiveId: id,
+      objectiveTitle: done ? '' : MAIN_MISSION.objectives[save.objective].text,
+      playerX: player.pos.x,
+      playerZ: player.pos.z,
+      targetX: op?.x,
+      targetZ: op?.z,
+      touchActive,
+    });
+    hud.contextHint(mode === 'play' ? activeHint : null);
+  } else {
+    hud.contextHint(null);
   }
   {
     const mi = mesaInfo(player.pos.x, player.pos.z);
     const nearWall = mi.s < 1.5 ? 1 - Math.min(1, Math.max(0, (mi.s - 1) / 0.5)) : 0;
-    audio.update(t, Math.hypot(camera.position.x - fx, camera.position.z - wallZ), Math.min(distToRiver(player.pos.x, player.pos.z), Math.hypot(player.pos.x - fx, player.pos.z - wallZ - 14) - 10), raining, player.pos.y, nearWall);
+    const riverDist = distToRiver(player.pos.x, player.pos.z);
+    const gorgeFactor =
+      player.pos.z < 20 && player.pos.z > -210 && riverDist < 50
+        ? THREE.MathUtils.clamp(1 - riverDist / 50, 0, 1) * 0.9
+        : 0;
+    const ri = rampInfo(player.pos.x, player.pos.z);
+    const rampFactor = ri.d < 16 ? (1 - ri.d / 16) * 0.8 : 0;
+    const inCanyon = Math.max(gorgeFactor, rampFactor, nearWall * 0.85);
+    camera.getWorldDirection(_camFwd);
+    audio.update(
+      t,
+      Math.hypot(camera.position.x - fx, camera.position.z - wallZ),
+      Math.min(riverDist, Math.hypot(player.pos.x - fx, player.pos.z - wallZ - 14) - 10),
+      raining,
+      {
+        listenerPos: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+        listenerForward: { x: _camFwd.x, y: _camFwd.y, z: _camFwd.z },
+        listenerUp: { x: camera.up.x, y: camera.up.y, z: camera.up.z },
+        waterfallPos: { x: fx, y: fallTop * 0.55, z: wallZ },
+        altitude: player.pos.y,
+        nearWall,
+        inCanyon,
+        windSpeed: climate.windSpeed,
+      },
+    );
   }
 
   if (mode === 'foto') photoMode.render();
@@ -1116,6 +1162,8 @@ window.__sv = {
   climateZones,
   fauna,
   situational,
+  hints,
+  audio,
   saltoAngelZones,
   photoMode,
   achievements,

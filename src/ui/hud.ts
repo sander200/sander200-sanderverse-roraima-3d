@@ -1,6 +1,7 @@
 import { GALLERY, ANIME_ARTWORKS, OUTFITS, MAIN_MISSION, CONTROLS, TOUCH_HELP, JOURNAL_ENTRIES, ACHIEVEMENTS, type AchievementDef } from '../data/content';
 import { STORY_RELICS, MAWARI_TRIALS } from '../world/expedition';
 import type { SaveData } from '../game/state';
+import type { ActiveContextHint } from '../game/hints';
 import { WORLD_SIZE } from '../world/layout';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -15,8 +16,11 @@ export class HUD {
   panelOpen = false;
   private tab = 'galeria';
   private journalFilter: 'all' | 'poi' | 'mision' = 'all';
+  private lastHintKey = '';
   onOutfit: (id: string) => void = () => {};
   onDeletePhoto: (id: string) => void = () => {};
+  onDismissHint: () => void = () => {};
+  onHintPulse: () => void = () => {};
 
   constructor() {
     $('#dialogue').addEventListener('click', () => { if (!this.choiceOpen) this.advance(); });
@@ -42,6 +46,47 @@ export class HUD {
     if (!active) { el.hidden = true; return; }
     el.hidden = false;
     el.innerHTML = `⚡ <b>${active.name}</b> · Aros <b>${active.collected}/${active.total}</b> · ⏱ <b>${Math.max(0, active.remaining).toFixed(1)} s</b>`;
+  }
+
+  contextHint(hint: ActiveContextHint | null) {
+    const el = $('#context-hint');
+    if (!hint) {
+      if (this.lastHintKey !== '') {
+        el.hidden = true;
+        this.lastHintKey = '';
+      }
+      return;
+    }
+    const metaText =
+      hint.distance !== null
+        ? `🧭 ${hint.direction ? `${hint.direction} · ` : ''}${hint.distance < 8 ? 'Muy cerca' : `${Math.round(hint.distance)} m`}`
+        : '🧭 Explora la zona';
+    const key = `${hint.objectiveId}:${hint.tier}`;
+    if (key !== this.lastHintKey) {
+      this.lastHintKey = key;
+      el.hidden = false;
+      el.classList.toggle('tier-2', hint.tier === 2);
+      el.innerHTML = `<div class="hint-head">
+          <div class="hint-title">💡 ${hint.title}</div>
+          <button type="button" class="hint-close" title="Ocultar sugerencia">✕</button>
+        </div>
+        <div class="hint-text">${hint.text}</div>
+        <div class="hint-foot">
+          <span class="hint-meta">${metaText}</span>
+          <button type="button" class="hint-pulse" title="Lanzar Pulso de Ernesto">🧭 Pulso</button>
+        </div>`;
+      el.querySelector<HTMLButtonElement>('.hint-close')?.addEventListener('click', ev => {
+        ev.stopPropagation();
+        this.onDismissHint();
+      });
+      el.querySelector<HTMLButtonElement>('.hint-pulse')?.addEventListener('click', ev => {
+        ev.stopPropagation();
+        this.onHintPulse();
+      });
+    } else {
+      const metaEl = el.querySelector<HTMLElement>('.hint-meta');
+      if (metaEl && metaEl.textContent !== metaText) metaEl.textContent = metaText;
+    }
   }
 
   distance(m: number | null) {
