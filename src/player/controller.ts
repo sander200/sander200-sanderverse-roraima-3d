@@ -36,6 +36,12 @@ export class PlayerController {
   fogMul = 1;
   forceClimb = false;
   canClimb = false;
+  /** sentado por escolha do jogador; andar ou pular levanta */
+  sitting = false;
+  /** aceno curto, não trava o movimento */
+  emote = 0;
+  /** segundos fora do chão do terreno (copa de árvore, beiral) */
+  perch = 0;
   iFrame = 0;
   defending = false;
   attackTimer = 0;
@@ -60,7 +66,18 @@ export class PlayerController {
     if (this.attackTimer > 0) this.attackTimer -= dt;
     if (this.attackWindow > 0) this.attackWindow -= dt;
     if (this.rolling > 0) this.rolling -= dt;
+    if (this.emote > 0) this.emote -= dt;
     const { f, s, mag } = input.axis();
+    if (this.sitting) {
+      const wake = mag > 0.18 || input.hit('Space') || input.hit('KeyC') || input.hit('KeyF');
+      if (wake) this.sitting = false;
+      else {
+        this.vel.set(0, 0, 0);
+        this.speedNow = 0;
+        this.stamina = THREE.MathUtils.clamp(this.stamina + dt * 12 * stats.regen, 0, stats.staminaMax);
+        return;
+      }
+    }
     const stickMag = Math.hypot(input.stick.x, input.stick.y);
     const moving = mag > 0.05;
     const wantSprint = input.down('ShiftLeft') || input.down('ShiftRight') || stickMag > 0.9;
@@ -184,13 +201,10 @@ export class PlayerController {
         if (grade > 1.25 && this.onGround) { this.vel.x = 0; this.vel.z = 0; this.blockedMsg = 'pared'; break; }
         // margem íngreme: para na areia em vez de atravessar o barranco
         const drop = h0 - h1;
-        if (drop > 0.85 && drop / horiz > 2.2 && h0 > -0.08 && h1 < -0.2 && !this.swimming) {
+        // a borda da margem segura o passo; o pulo entra na água
+        if (this.onGround && !this.justJumped && drop > 0.85 && drop / horiz > 2.2 && h0 > -0.08 && h1 < -0.2 && !this.swimming) {
           this.blockedMsg = 'orilla';
           this.vel.x *= 0.15; this.vel.z *= 0.15;
-          break;
-        }
-        if (h1 < -3.2 || (h1 < -1.15 && this.exhausted && !this.swimming)) {
-          this.vel.x = 0; this.vel.z = 0; this.blockedMsg = 'agua';
           break;
         }
         cx = nx; cz = nz;
@@ -210,6 +224,13 @@ export class PlayerController {
     if (this.climbing) this.stamina = Math.max(0, this.stamina - dt * 18 * (1 + this.load * 0.6));
 
     this.pos.y += this.vel.y * dt;
+    if (this.perch > 0 && this.vel.y <= 0) {
+      this.perch -= dt;
+      this.vel.y = 0;
+      this.onGround = true;
+      this.speedNow = Math.hypot(this.vel.x, this.vel.z);
+      return;
+    }
     const ground = heightAt(this.pos.x, this.pos.z);
     if (-ground > 1.05) {
       // flutua na superfície: o clip de nado deita o corpo, a cabeça fica fora

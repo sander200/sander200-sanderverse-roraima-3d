@@ -22,6 +22,9 @@ button.primary { background: linear-gradient(180deg, #b5462e, #7a3324); border-c
 
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
 #objectives { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); max-width: 250px; background: linear-gradient(90deg, var(--ink), transparent); padding: 6px 10px; border-left: 3px solid var(--gold); border-radius: 4px; }
+#objectives.free { max-width: 200px; padding: 4px 8px; }
+#objectives.free .mission-obj { display: none; }
+#objectives.free ~ #vitals { top: calc(40px + env(safe-area-inset-top)); }
 .mission-title { font-family: Cinzel, serif; color: var(--gold); font-size: 13px; letter-spacing: 1px; }
 .mission-obj { font-size: 12px; margin-top: 2px; }
 .mission-obj::before { content: '◆ '; color: var(--gold); }
@@ -43,7 +46,7 @@ button.primary { background: linear-gradient(180deg, #b5462e, #7a3324); border-c
 body.dlg-open #prompt { display: none; }
 #prompt b { color: var(--gold); }
 #toasts { position: absolute; left: auto; right: calc(12px + env(safe-area-inset-right)); top: calc(108px + env(safe-area-inset-top)); bottom: auto; transform: none; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; max-width: 210px; }
-.toast { background: var(--ink); border-left: 3px solid var(--gold); padding: 5px 8px; border-radius: 4px; font-size: 11px; max-width: 210px; animation: tin .3s ease; }
+.toast { pointer-events: auto; cursor: pointer; background: var(--ink); border-left: 3px solid var(--gold); padding: 5px 8px; border-radius: 4px; font-size: 11px; max-width: 210px; animation: tin .3s ease; }
 @keyframes tin { from { opacity: 0; transform: translateY(-8px); } }
 #toasts .toast:nth-last-child(n+3) { display: none; }
 #ka-comments { position: absolute; top: calc(128px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); left: auto; bottom: auto; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; pointer-events: none; z-index: 12; transform: none; }

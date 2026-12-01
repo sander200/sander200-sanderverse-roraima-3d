@@ -2,6 +2,7 @@ import { GALLERY, ANIME_ARTWORKS, OUTFITS, MAIN_MISSION, CONTROLS, TOUCH_HELP, J
 import { STORY_RELICS, MAWARI_TRIALS } from '../world/expedition';
 import type { SaveData } from '../game/state';
 import { WORLD_SIZE } from '../world/layout';
+import { ATTRACTIONS } from '../world/landmarks';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
@@ -27,6 +28,16 @@ export class HUD {
 
   setMapImage(img: HTMLCanvasElement) { this.mapImg = img; }
   show(v: boolean) { $('#hud').hidden = !v; }
+
+  /** Linha mínima: o parque, sem trilha de missão. */
+  explore(line: string) {
+    const box = $('#objectives');
+    box.classList.add('free');
+    $('.mission-title').textContent = 'Canaima';
+    $('.mission-obj').textContent = '';
+    $('.mission-side').textContent = line;
+    $('.mission-dist').textContent = '';
+  }
 
   objectives(save: SaveData) {
     const objs = MAIN_MISSION.objectives;
@@ -79,6 +90,7 @@ export class HUD {
   toast(text: string, ms = 4200) {
     const el = document.createElement('div');
     el.className = 'toast'; el.innerHTML = text;
+    el.addEventListener('pointerdown', e => { e.stopPropagation(); el.remove(); });
     $('#toasts').appendChild(el);
     setTimeout(() => el.remove(), ms);
   }
@@ -380,10 +392,25 @@ export class HUD {
     } else if (this.tab === 'mapa') {
       c.innerHTML = `<div style="display:flex;gap:20px;flex-wrap:wrap"><canvas id="bigmap" width="420" height="420" style="border-radius:12px;border:1px solid rgba(243,215,154,.4)"></canvas>
         <div style="flex:1;min-width:240px;font-size:14px;line-height:1.7">
-        <b style="color:var(--gold)">Sector Occidental — Canaima</b><br>● Laguna de Canaima (inicio y Carrera de la Sabana)<br>● Aldea Pemón (pista de Krim y Lucha)<br>● Río Carrao → Río Churún<br>● Isla Ratón (pista minera y embarcadero)<br>● Mirador Laime (Fogón Pemón y Senda del Estruendo)<br>● Auyantepuy, La Rampa y Ruinas del Wazacá<br><br>
-        <span style="opacity:.75">Consejo: usa <b>Q</b> (PC) o <b>🧭</b> (móvil/iPhone) para lanzar el Pulso de Ernesto y detectar la pista o prueba más cercana.</span></div></div>`;
+        <b style="color:var(--gold)">Parque Nacional Canaima</b><br>${ATTRACTIONS.map(a => '● ' + a.name).join('<br>')}<br><br>
+        <span style="opacity:.75">Os pontos dourados são lugares. Nada disso é obrigatório: ande, nade ou reme até eles.</span></div></div>`;
       const bm = c.querySelector<HTMLCanvasElement>('#bigmap')!;
-      if (this.mapImg) bm.getContext('2d')!.drawImage(this.mapImg, 0, 0, 420, 420);
+      const bctx = bm.getContext('2d')!;
+      if (this.mapImg) bctx.drawImage(this.mapImg, 0, 0, 420, 420);
+      bctx.font = '11px Montserrat, sans-serif';
+      bctx.textBaseline = 'middle';
+      for (const a of ATTRACTIONS) {
+        const u = ((a.x + WORLD_SIZE / 2) / WORLD_SIZE) * 420;
+        const v = ((a.z + WORLD_SIZE / 2) / WORLD_SIZE) * 420;
+        bctx.fillStyle = '#f3d79a';
+        bctx.beginPath();
+        bctx.arc(u, v, 4, 0, Math.PI * 2);
+        bctx.fill();
+        bctx.strokeStyle = '#1a100c';
+        bctx.stroke();
+        bctx.fillStyle = '#f6e6c4';
+        bctx.fillText(a.name, u + 6, v);
+      }
     } else {
       c.innerHTML = `<div class="section-heading" style="margin-top:0;padding-top:0;border-top:none"><span>Teclado y Ratón (Web / PC)</span></div>
       <table class="keys">${CONTROLS.map(([k, d]) => `<tr><td>${k}</td><td>${d}</td></tr>`).join('')}</table>

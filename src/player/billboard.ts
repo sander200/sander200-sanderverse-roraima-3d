@@ -87,9 +87,10 @@ export class SpriteActor {
   }
 
   /** Frente / costas / perfil conforme o ângulo entre a cara e a câmera. */
-  update(dt: number, t: number, camera: THREE.Camera, speed: number, opts?: { sitting?: boolean; swimming?: boolean }) {
+  update(dt: number, t: number, camera: THREE.Camera, speed: number, opts?: { sitting?: boolean; swimming?: boolean; emote?: boolean }) {
     const sitting = !!opts?.sitting;
     const swimming = !!opts?.swimming;
+    const emote = !!opts?.emote;
     this.root.getWorldPosition(_pos);
     const fwd = _fwd.set(Math.sin(this.facing), 0, Math.cos(this.facing));
     const toCam = _to.set(camera.position.x - _pos.x, 0, camera.position.z - _pos.z);
@@ -124,7 +125,7 @@ export class SpriteActor {
     this.plane.rotation.set(0, yaw - parentYaw, -lean);
 
     const moving = speed > 0.35 && !sitting;
-    const bob = moving ? Math.abs(Math.sin(this.walkT * Math.PI)) * 0.045 : Math.sin(t * 1.6) * 0.012;
+    const bob = (moving ? Math.abs(Math.sin(this.walkT * Math.PI)) * 0.045 : Math.sin(t * 1.6) * 0.012) + (emote ? Math.sin(t * 9) * 0.07 : 0);
     const breath = 1 + Math.sin(t * 1.7) * (moving ? 0.012 : 0.008);
     const sink = sitting ? 0.62 : swimming ? 0.85 : 0;
     this.plane.position.y = this.centerY - sink + bob;

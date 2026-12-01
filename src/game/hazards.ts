@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { heightAt, distToRiver, slopeAt } from '../world/terrain';
+import { heightAt, slopeAt } from '../world/terrain';
 import { RIVER, WATER_Y } from '../world/layout';
 import { toon } from '../player/toon';
 import { Input } from './input';
@@ -40,6 +40,12 @@ export class HazardDirector {
   readonly maxHealth = 100;
   kaiCd = 0;
   challenge: string | null = null;
+  /** enchente do rio, em segundos */
+  floodLeft = 0;
+  /** o Kai corre até este ponto (graveto) em vez de seguir o dono */
+  fetchAt: THREE.Vector3 | null = null;
+  /** correnteza aplicada à curiara neste quadro */
+  readonly flow = new THREE.Vector3();
   private hurtPulse = 0;
   private jaguarHp = 3;
   private jaguarState: 'patrol' | 'stalk' | 'pounce' | 'stun' | 'flee' = 'patrol';
@@ -153,12 +159,41 @@ export class HazardDirector {
     }
     this.health = 68;
     this.kaiCalled = true;
-    this.challenge = 'A onça cruzou a trilha — ataque, defesa ou Kai';
+    this.challenge = null;
   }
+
+  summon() { this.kaiCalled = true; }
+
+  /** A onça aparece na savana, longe o bastante para não atacar na hora. */
+  sightJaguar(x: number, z: number) {
+    const ang = Math.random() * Math.PI * 2;
+    const jx = x + Math.cos(ang) * 22;
+    const jz = z + Math.sin(ang) * 22;
+    this.jaguarHome.set(jx, heightAt(jx, jz), jz);
+    this.jaguarMesh.position.set(jx, heightAt(jx, jz), jz);
+    this.jaguarState = 'patrol';
+    this.jaguarHp = 3;
+    this.jaguarMesh.visible = true;
+  }
+
+  /** Uma pedra começa a cair perto do ponto. */
+  dropRock(x: number, z: number) {
+    const r = this.rocks[0];
+    if (!r) return;
+    r.zone.set(x, heightAt(x, z), z);
+    r.cooldown = 0;
+    r.falling = false;
+    r.timer = 0.35;
+    r.shadow.visible = true;
+    r.shadow.position.set(x, heightAt(x, z) + 0.08, z);
+  }
+
+  startFlood(seconds = 14) { this.floodLeft = seconds; }
 
   update(dt: number, t: number, player: PlayerController, input: Input, weather: string, inCanoe: boolean): HazardHud {
     this.hurtPulse = Math.max(0, this.hurtPulse - dt);
     if (this.kaiCd > 0) this.kaiCd -= dt;
+    if (this.floodLeft > 0) this.floodLeft -= dt;
     let hurt = false;
     let dead = false;
     if (player.iFrame <= 0 && this.health < this.maxHealth) {
@@ -170,7 +205,7 @@ export class HazardDirector {
       this.kaiCalled = true;
       this.kaiCd = CD.kai;
       this.kaiStunLeft = 2.4;
-      this.toast('🐕 Kai entra na trilha e enfrenta o perigo.', 2800);
+      this.toast('🐕 Kai vem até você.', 2200);
     }
 
     hurt = this.updateJaguar(dt, t, player, inCanoe) || hurt;
@@ -245,7 +280,7 @@ export class HazardDirector {
       m.position.x += Math.sin(this.jaguarYaw) * 9 * dt;
       m.position.z += Math.cos(this.jaguarYaw) * 9 * dt;
       if (!inCanoe && distP < 1.35 && this.jaguarTimer < 0.35) {
-        if (this.damage(player, 16)) this.toast(player.defending ? '🛡️ A defesa segurou a onça.' : '🐆 A onça acertou. Defenda (R) ou role (C).', 2200);
+        if (this.damage(player, 16)) this.toast(player.defending ? '🛡️ A defesa segurou a onça.' : '🐆 A onça acertou.', 2200);
         this.jaguarState = 'stun';
         this.jaguarTimer = 0.8;
       }
@@ -314,7 +349,7 @@ export class HazardDirector {
         s.strike = 1.6;
         if (this.damage(player, 12)) {
           hurt = true;
-          this.toast(player.defending ? '🛡️ A defesa segurou a picada.' : '🐍 Picada! Salte ou role para sair do alcance.', 2200);
+          this.toast(player.defending ? '🛡️ A defesa segurou a picada.' : '🐍 Picada.', 2200);
         }
       }
     }
@@ -349,7 +384,7 @@ export class HazardDirector {
         if (!inCanoe && d < 1.55) {
           if (this.damage(player, 18)) {
             hurt = true;
-            this.toast('🪨 Pedra do tepui! Saia do círculo escuro.', 2200);
+            this.toast('🪨 Pedra do tepui.', 2200);
           }
         } else if (!inCanoe && d < 4.5 && !this.rockReward) {
           this.rockReward = true;
@@ -382,9 +417,12 @@ export class HazardDirector {
 
   private updateCurrent(dt: number, t: number, player: PlayerController, inCanoe: boolean) {
     const info = this.riverDir(player.pos.x, player.pos.z);
+    const flood = this.floodLeft > 0 ? 2.1 : 1;
+    this.flow.set(0, 0, 0);
+    if (inCanoe && info.d < 20) this.flow.set(info.tx * 1.6 * flood, 0, info.tz * 1.6 * flood);
     const inRiver = !inCanoe && info.d < 16 && (player.swimming || player.wading || heightAt(player.pos.x, player.pos.z) < 0.35);
     if (inRiver && (player.swimming || player.wading)) {
-      const drag = player.swimming ? 7.5 : 3.2;
+      const drag = (player.swimming ? 7.5 : 3.2) * flood;
       player.push.x += info.tx * drag;
       player.push.z += info.tz * drag;
       this.currentTime += dt;
@@ -426,7 +464,7 @@ export class HazardDirector {
       if (this.lightningT <= 0) {
         this.lightning.visible = false;
         if (!inCanoe && Math.hypot(player.pos.x - this.lightningAt.x, player.pos.z - this.lightningAt.z) < 2.1) {
-          if (this.damage(player, 14)) this.toast(player.defending ? '🛡️ O escudo segurou o raio.' : '⛈️ Raio! Saia do clarão.', 2000);
+          if (this.damage(player, 14)) this.toast(player.defending ? '🛡️ O escudo segurou o raio.' : '⛈️ Raio.', 2000);
           return true;
         }
       }
@@ -453,7 +491,8 @@ export class HazardDirector {
     const side = Math.cos(player.yaw);
     let tx = this.kaiCalled ? player.pos.x + side * 1.35 : -30;
     let tz = this.kaiCalled ? player.pos.z - Math.sin(player.yaw) * 1.35 : 430;
-    if (this.kaiStunLeft > 0 && this.kaiCalled) {
+    if (this.fetchAt) { tx = this.fetchAt.x; tz = this.fetchAt.z; }
+    if (this.kaiStunLeft > 0 && this.kaiCalled && !this.fetchAt) {
       this.kaiStunLeft -= dt;
       tx = this.jaguarMesh.position.x - 1.1;
       tz = this.jaguarMesh.position.z - 1.1;
@@ -473,13 +512,7 @@ export class HazardDirector {
     if (tail) tail.rotation.z = Math.sin(t * 6) * 0.35;
   }
 
-  private pickChallenge(player: PlayerController, weather: string, inCanoe: boolean) {
-    if (this.jaguarState === 'stalk' || this.jaguarState === 'pounce' || this.jaguarState === 'stun') return 'Desafio: afastar a onça (ataque, defesa ou Kai)';
-    if (this.snakes.some(s => s.alive && Math.hypot(player.pos.x - s.mesh.position.x, player.pos.z - s.mesh.position.z) < 6)) return 'Desafio: passar das cobras sem ser picado';
-    if (!inCanoe && distToRiver(player.pos.x, player.pos.z) < 16 && (player.wading || player.swimming)) return 'Desafio: cruzar a correnteza — ou subir na curiara';
-    if (this.rocks.some(r => r.falling || (r.shadow.visible && r.timer < 1.2))) return 'Desafio: sair do círculo antes da pedra cair';
-    if (weather === 'lluvia') return 'Tempestade no tepui: não fique no clarão do raio';
-    if (weather === 'niebla') return 'Neblina fechada. O pulso (Q) aponta a saída.';
+  private pickChallenge(_player: PlayerController, _weather: string, _inCanoe: boolean) {
     return null;
   }
 }
