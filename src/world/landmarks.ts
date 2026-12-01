@@ -5,6 +5,7 @@ import { toon } from '../player/toon';
 import type { Quality } from '../game/quality';
 import type { PlayerController } from '../player/controller';
 import { tx } from '../i18n';
+import { speak } from '../game/voices';
 
 export interface Attraction {
   id: string;
@@ -202,8 +203,10 @@ export function tickAttractions(
   const seenId = 'lm:' + here.id;
   if (!seen.includes(seenId)) {
     seen.push(seenId);
+    const spoken = tx(`lm.${here.id}.toast`, here.toast);
     const extra = hints ? `<br><span style="opacity:.8">${tx(`lm.${here.id}.challenge`, here.challenge)}</span>` : '';
-    toast(`<b>${here.name}</b><br>${tx(`lm.${here.id}.toast`, here.toast)}${extra}`);
+    toast(`<b>${here.name}</b><br>${spoken}${extra}`);
+    void speak(`lm.${here.id}`, spoken);
   }
   const near = Math.hypot(here.goal.x - player.pos.x, here.goal.z - player.pos.z) < 16
     || (here.id === 'laguna' && inCanoe && Math.hypot(player.pos.x - 70, player.pos.z - 305) < 24)

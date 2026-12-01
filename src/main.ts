@@ -24,7 +24,7 @@ import { Rain } from './world/rain';
 import { MESAS, POI, LAGUNA, WATER_Y , WORLD_SIZE } from './world/layout';
 import { buildAttractions, tickAttractions, attractionHere, ATTRACTIONS } from './world/landmarks';
 import { buildFreeRoam, hintsOn, setHints, hintOnce } from './game/freeroam';
-import { bootLang, getLang, introLines, langChosen } from './i18n';
+import { bootLang, getLang, introLines, langChosen, tx } from './i18n';
 import { loadVoicePrefs, setVoiceVolume, speak } from './game/voices';
 import { mountShell, openLangPick, openRights, openSettings } from './ui/settings';
 import { ensureStory, tracker, tickStory, currentFocus, onTalk, choose, onPlace, onClue, onKaiPlay, onTrash, onHarm, onTraveler, scareMul, aggroOf, kaiHelps, groupSlow, tintFor, iconFor, routineFor, moodOf, debugSetMood, debugAdvance, openBoysChoice } from './game/story';
@@ -511,7 +511,12 @@ function beat(key: string, done?: () => void) {
 }
 function talk(key: string, done?: () => void) {
   mode = 'dialogue'; input.unlock();
-  hud.dialogue(DIALOGUES[key], () => { mode = 'play'; done?.(); });
+  const lines = (DIALOGUES[key] ?? []).map((line, i) => ({
+    who: line.who,
+    text: tx(`dlg.${key}.${i}`, line.text),
+    voiceId: `dlg.${key}.${i}`,
+  }));
+  hud.dialogue(lines, () => { mode = 'play'; done?.(); });
 }
 
 /** decisión que cambia la historia (se guarda para el próximo capítulo) */
@@ -621,12 +626,11 @@ function arcMark(id: string): { x: number; z: number } | undefined {
 }
 function sayPerson(id: string) {
   const r = onTalk(save, id);
-  const voiceId = r.choice ? `${id}.c` : `${id}.s`;
-  if (r.text) void speak(voiceId, r.text.replace(/<[^>]+>/g, ' '));
+  if (r.text) void speak(r.voiceId, r.text.replace(/<[^>]+>/g, ' '));
   if (r.choice) hud.offer(r.who, r.text, r.options, opt => {
     const res = choose(save, id, opt);
     hud.toast(`<b>${r.who}</b> — ${res.text}`, 4600);
-    void speak(`${id}.pick`, res.text);
+    if (res.voiceId) void speak(res.voiceId, res.text.replace(/<[^>]+>/g, ' '));
     persist(); refreshQuest();
   });
   else if (r.text) { hud.toast(`<b>${r.who}</b> — ${r.text}`, 4600); persist(); refreshQuest(); }
@@ -708,7 +712,10 @@ const interactables: Interactable[] = [
   { label: () => 'Chamar <b>os meninos</b>', shortLabel: () => 'Meninos', pos: () => new THREE.Vector3(village.boys.x, heightAt(village.boys.x, village.boys.z), village.boys.z), r: 3.2, ok: () => !canoeState.inside && !save.flags.boysEnd,
     act: () => {
       const note = onPlace(save, 'kavak');
-      hud.toast(note ?? 'Dois meninos sentados na pedra. Estão inteiros, com medo e fome.', 5200);
+      const said = note ?? tx('end.hold', 'Dois meninos sentados na pedra. Estão inteiros, com medo e fome.');
+      hud.toast(said, 5200);
+      const endId = typeof save.flags.boysEnd === 'string' ? `end.${save.flags.boysEnd}` : 'end.hold';
+      void speak(endId, said.replace(/<[^>]+>/g, ' '));
       if (openBoysChoice(save)) sayPerson('meninos');
       persist(); refreshQuest();
     } },
@@ -716,7 +723,7 @@ const interactables: Interactable[] = [
     label: () => 'Olhar a <b>pista</b>', shortLabel: () => 'Pista',
     pos: () => cl.mesh.position, r: 2.2,
     ok: () => !cl.taken,
-    act: () => { cl.taken = true; cl.mesh.visible = false; const note = onClue(save, cl.id); if (note) hud.toast(note, 5200); persist(); refreshQuest(); },
+    act: () => { cl.taken = true; cl.mesh.visible = false; const note = onClue(save, cl.id); if (note) { hud.toast(note, 5200); void speak(`clue.${cl.id}`, note.replace(/<[^>]+>/g, ' ')); } persist(); refreshQuest(); },
   })),
   ...village.trash.map(can => ({
     label: () => 'Recolher <b>lixo</b>', shortLabel: () => 'Lixo',

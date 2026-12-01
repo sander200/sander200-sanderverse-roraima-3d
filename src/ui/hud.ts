@@ -1,4 +1,5 @@
 import { GALLERY, ANIME_ARTWORKS, OUTFITS, MAIN_MISSION, CONTROLS, TOUCH_HELP, JOURNAL_ENTRIES, ACHIEVEMENTS, type AchievementDef } from '../data/content';
+import { speak } from '../game/voices';
 import { STORY_RELICS, MAWARI_TRIALS } from '../world/expedition';
 import type { SaveData } from '../game/state';
 import type { ActiveContextHint } from '../game/hints';
@@ -11,7 +12,7 @@ export class HUD {
   private map = $<HTMLCanvasElement>('#minimap');
   private mapImg: HTMLCanvasElement | null = null;
   showMap = true;
-  private dlgQueue: { who: string; text: string }[] = [];
+  private dlgQueue: { who: string; text: string; voiceId?: string }[] = [];
   private dlgDone: (() => void) | null = null;
   private dlgTimer = 0;
   dialogueOpen = false;
@@ -256,7 +257,7 @@ export class HUD {
   private clearDlgTimer() {
     if (this.dlgTimer) { clearTimeout(this.dlgTimer); this.dlgTimer = 0; }
   }
-  dialogue(lines: { who: string; text: string }[], done?: () => void) {
+  dialogue(lines: { who: string; text: string; voiceId?: string }[], done?: () => void) {
     this.clearDlgTimer();
     this.dlgQueue = [...lines];
     this.dlgDone = done ?? null;
@@ -303,6 +304,7 @@ export class HUD {
     }
     $('#dialogue .who').textContent = next.who;
     $('#dialogue .text').textContent = next.text;
+    if (next.voiceId) void speak(next.voiceId, next.text);
     const portrait = $('#dlg-portrait');
     if (portrait) portrait.hidden = !/sander/i.test(next.who);
     if (!this.choiceOpen) this.dlgTimer = window.setTimeout(() => this.advance(), 4200);

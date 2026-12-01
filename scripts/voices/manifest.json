@@ -1,0 +1,3890 @@
+[
+  {
+    "id": "caiman.c1",
+    "character": "caiman",
+    "lang": "en",
+    "text": "Caimán folds his arms.",
+    "voice": "en-US-BrianNeural",
+    "rate": "-2%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "caiman.m.angry",
+    "character": "caiman",
+    "lang": "en",
+    "text": "You vanish and still want company. No.",
+    "voice": "en-US-BrianNeural",
+    "rate": "-2%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "caiman.m.happy",
+    "character": "caiman",
+    "lang": "en",
+    "text": "I'll stay by the fire. Come back with both of them.",
+    "voice": "en-US-BrianNeural",
+    "rate": "-2%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "caiman.m.sad",
+    "character": "caiman",
+    "lang": "en",
+    "text": "Their mother has no other canoe to go looking.",
+    "voice": "en-US-BrianNeural",
+    "rate": "-2%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "caiman.m.tired",
+    "character": "caiman",
+    "lang": "en",
+    "text": "I worked all day. If I come, the group moves slower.",
+    "voice": "en-US-BrianNeural",
+    "rate": "-2%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "caiman.m.worried",
+    "character": "caiman",
+    "lang": "en",
+    "text": "Don't ask me to run. I won't leave the camp empty.",
+    "voice": "en-US-BrianNeural",
+    "rate": "-2%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "caiman.r.vir",
+    "character": "caiman",
+    "lang": "en",
+    "text": "Not today. Tired, I only slow you down, and the fire goes out.",
+    "voice": "en-US-BrianNeural",
+    "rate": "-2%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "caiman.s0",
+    "character": "caiman",
+    "lang": "en",
+    "text": "At noon they went down toward Sapo. A torn pack, a cap. I stayed, because someone has to.",
+    "voice": "en-US-BrianNeural",
+    "rate": "-2%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "clue.bone",
+    "character": "narrator",
+    "lang": "en",
+    "text": "Clue: a school cap on the sand. No injury. Only haste.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "clue.leite",
+    "character": "narrator",
+    "lang": "en",
+    "text": "Clue: the water turns milky. It is not leaves. It is barge mud.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "clue.pegadas",
+    "character": "narrator",
+    "lang": "en",
+    "text": "Clue: two sets of small footprints in the jasper, toward the canyon.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "clue.pulseira",
+    "character": "narrator",
+    "lang": "en",
+    "text": "Clue: Lucha's bracelet behind the curtain. They came through here.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "dlg.abuelo.0",
+    "character": "ramon",
+    "lang": "en",
+    "text": "So you are Ernesto's son. You have his eyes… and his stubbornness.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "-14%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "dlg.abuelo.1",
+    "character": "ramon",
+    "lang": "en",
+    "text": "For us the tepui is the house of the mawari. You don't climb without leave, and you don't take anything without asking.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "-14%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "dlg.abuelo.2",
+    "character": "ramon",
+    "lang": "en",
+    "text": "Your father left three stones that hold the light. Turn them so the sun travels from one to the next, up to the altar.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "-14%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "dlg.abuelo.3",
+    "character": "ramon",
+    "lang": "en",
+    "text": "When the light arrives, Kerepakupai Vená will show you what he saw. What you do with that… is your decision.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "-14%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "dlg.abuelo_permiso.0",
+    "character": "ramon",
+    "lang": "en",
+    "text": "Good. The mawari will see you as a guest. If the mist loses you up there, look for their blue lights.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "-14%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "dlg.abuelo_sinpermiso.0",
+    "character": "ramon",
+    "lang": "en",
+    "text": "The mountain is not in a hurry, son. You are. May the mist be light… and don't look too long at the clouds.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "-14%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "dlg.canon.0",
+    "character": "montiel",
+    "lang": "en",
+    "text": "You're entering the Churún. The walls close in: they call it the Devil's Canyon. Paddle the middle.",
+    "voice": "en-US-MichelleNeural",
+    "rate": "-4%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "dlg.canon.1",
+    "character": "sander",
+    "lang": "en",
+    "text": "Dad flew over this a thousand times… and never brought me. Now I see why he couldn't explain it.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "dlg.cristal_respetado.0",
+    "character": "sander",
+    "lang": "en",
+    "text": "I'll take only photos. I'll wake the altar with the sunlight, when the mist opens.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "dlg.cristal_tomado.0",
+    "character": "sander",
+    "lang": "en",
+    "text": "It weighs more than it looks… and it pulses. The sky goes dark all at once.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "dlg.curiara_sale.0",
+    "character": "sander",
+    "lang": "en",
+    "text": "The water is so dark it looks like brewed coffee… and still it reflects the whole sky.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "dlg.curiara_sale.1",
+    "character": "montiel",
+    "lang": "en",
+    "text": "Sander, do you copy? This is Clara, at the station. Nayara told me you were heading upriver.",
+    "voice": "en-US-MichelleNeural",
+    "rate": "-4%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "dlg.curiara_sale.2",
+    "character": "montiel",
+    "lang": "en",
+    "text": "That color is tannin from leaves breaking down. If the water turns gray or milky, it's mercury from the barges. Call me.",
+    "voice": "en-US-MichelleNeural",
+    "rate": "-4%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "dlg.enigma_ok.0",
+    "character": "sander",
+    "lang": "en",
+    "text": "The light… crosses the mist. A rainbow over the falls.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "dlg.enigma_ok.1",
+    "character": "ramon",
+    "lang": "en",
+    "text": "The water falls almost a thousand meters and never reaches the ground whole: it becomes cloud. Pain does the same, son.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "-14%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "dlg.enigma_ok.2",
+    "character": "sander",
+    "lang": "en",
+    "text": "There are coordinates carved on the altar… Sarisariñama. The mountain with the hole.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "dlg.enigma_ok.3",
+    "character": "ramon",
+    "lang": "en",
+    "text": "Then the mercury men will look for it too. Go carefully. And take only photos.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "-14%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "dlg.final_criatura.0",
+    "character": "sander",
+    "lang": "en",
+    "text": "Dad… is this what you saw?",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "dlg.final_criatura.1",
+    "character": "cloud",
+    "lang": "en",
+    "text": "Who wakes the guardian of Wazacá?",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "-20%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "dlg.final_mineros.0",
+    "character": "miner",
+    "lang": "en",
+    "text": "There's Ernesto's son! Grab him before he puts that light out!",
+    "voice": "en-US-SteffanNeural",
+    "rate": "+6%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "dlg.final_mineros.1",
+    "character": "sander",
+    "lang": "en",
+    "text": "How did they know I was here…?",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "dlg.final_voz.0",
+    "character": "ernesto",
+    "lang": "en",
+    "text": "Sander… if you can hear this… I am not dead.",
+    "voice": "en-US-EricNeural",
+    "rate": "-6%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "dlg.final_voz.1",
+    "character": "ernesto",
+    "lang": "en",
+    "text": "Don't trust—",
+    "voice": "en-US-EricNeural",
+    "rate": "-6%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "dlg.luz_cima.0",
+    "character": "sander",
+    "lang": "en",
+    "text": "What is that column of light over Auyantepui? Dad drew it on the last page of the diary…",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "dlg.luz_cima.1",
+    "character": "sander",
+    "lang": "en",
+    "text": "Under it he wrote a single word: Wazacá.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "dlg.mirador_llega.0",
+    "character": "sander",
+    "lang": "en",
+    "text": "Kerepakupai Vená… almost a thousand meters. The water doesn't reach the ground whole: it becomes cloud.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "dlg.mirador_llega.1",
+    "character": "sander",
+    "lang": "en",
+    "text": "There's grandfather Ramón, by the stones.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "dlg.montiel_aliada.0",
+    "character": "montiel",
+    "lang": "en",
+    "text": "Thank you. I'll pass it to the rangers… but watch out: the miners listen on this frequency too.",
+    "voice": "en-US-MichelleNeural",
+    "rate": "-4%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "dlg.montiel_duda.0",
+    "character": "montiel",
+    "lang": "en",
+    "text": "Understood. If you change your mind, I'm here.",
+    "voice": "en-US-MichelleNeural",
+    "rate": "-4%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "dlg.nayara_confia.0",
+    "character": "nayara",
+    "lang": "en",
+    "text": "Your dad told me about that light on the summit. Take my radio: if the weather turns up there, I'll warn you.",
+    "voice": "en-US-JennyNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "dlg.nayara_intro.0",
+    "character": "nayara",
+    "lang": "en",
+    "text": "Sander? Your dad talked about you every time he landed here. I'm Nayara, from Kamarata. I take the curiara.",
+    "voice": "en-US-JennyNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "dlg.nayara_intro.1",
+    "character": "sander",
+    "lang": "en",
+    "text": "I came for what he left. His diary says the river knows the way.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "dlg.nayara_intro.2",
+    "character": "nayara",
+    "lang": "en",
+    "text": "The river does know. But it's the rainy season: the Carrao is high and the Churún narrows in the Devil's Canyon.",
+    "voice": "en-US-JennyNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "dlg.nayara_intro.3",
+    "character": "nayara",
+    "lang": "en",
+    "text": "Paddle calmly. The water is dark as tea from leaves breaking down. It isn't dirty. Respect it.",
+    "voice": "en-US-JennyNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "dlg.nayara_intro.4",
+    "character": "nayara",
+    "lang": "en",
+    "text": "The curiara is at the landing. When you reach Isla Ratón, follow the path to the viewpoint. My grandfather is waiting.",
+    "voice": "en-US-JennyNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "dlg.nayara_recela.0",
+    "character": "nayara",
+    "lang": "en",
+    "text": "As you like. Everyone here keeps secrets… even your dad. Be careful who you talk to on the radio.",
+    "voice": "en-US-JennyNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "dlg.pista_enigma.0",
+    "character": "ramon",
+    "lang": "en",
+    "text": "Look at the white face carved on each stone: the light leaves through it. Make it face the next stone, and the last one, the altar.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "-14%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "dlg.post_enigma.0",
+    "character": "sander",
+    "lang": "en",
+    "text": "The altar's light points upward… at the same beam that leaves the summit.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "dlg.post_enigma.1",
+    "character": "ramon",
+    "lang": "en",
+    "text": "It comes from the ruins of Wazacá, the tree of every fruit that Makunaima cut down. La Rampa climbs the wall, east of the falls.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "-14%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "dlg.primer_hallazgo.0",
+    "character": "sander",
+    "lang": "en",
+    "text": "Luna would say: a photo, don't touch it. Take only photos, leave only footprints.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "dlg.wazaca_llega.0",
+    "character": "sander",
+    "lang": "en",
+    "text": "The stump of Wazacá… the size of a house, turned to stone. The beam comes out of its heart.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "end.com-guia",
+    "character": "narrator",
+    "lang": "en",
+    "text": "The boys are sitting in the canyon, whole and hungry. Nayara calls them by name and you walk back together.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "end.hold",
+    "character": "narrator",
+    "lang": "en",
+    "text": "Two boys sitting on the rock. They are whole, afraid and hungry.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "end.radio",
+    "character": "narrator",
+    "lang": "en",
+    "text": "The ranger post arrives first. The boys are all right, and scared. The report on the barges stands, and the river is still hurt.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "end.sozinho",
+    "character": "narrator",
+    "lang": "en",
+    "text": "They are at the end of the canyon, holding each other, without a scratch. You walk them out. Kai smells the cloth of the pack.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "end.tarde",
+    "character": "narrator",
+    "lang": "en",
+    "text": "You arrive late. The village already found them, whole. Nobody was hurt. The house is slow to open the door.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "ernesto.c1",
+    "character": "ernesto",
+    "lang": "en",
+    "text": "Ernesto pushes the notebook over.",
+    "voice": "en-US-EricNeural",
+    "rate": "-6%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "ernesto.m.angry",
+    "character": "ernesto",
+    "lang": "en",
+    "text": "Hurry is how I lost a whole summer. Don't copy that.",
+    "voice": "en-US-EricNeural",
+    "rate": "-6%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "ernesto.m.happy",
+    "character": "ernesto",
+    "lang": "en",
+    "text": "If you go, come back for dinner. Promise it out loud.",
+    "voice": "en-US-EricNeural",
+    "rate": "-6%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "ernesto.m.sad",
+    "character": "ernesto",
+    "lang": "en",
+    "text": "A poor house counts its children at night.",
+    "voice": "en-US-EricNeural",
+    "rate": "-6%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "ernesto.m.tired",
+    "character": "ernesto",
+    "lang": "en",
+    "text": "The body can't keep up with the page. Let mine rest. Yours can walk.",
+    "voice": "en-US-EricNeural",
+    "rate": "-6%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "ernesto.m.worried",
+    "character": "ernesto",
+    "lang": "en",
+    "text": "The boys read the diary in secret. The fault is mine too.",
+    "voice": "en-US-EricNeural",
+    "rate": "-6%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "ernesto.s0",
+    "character": "ernesto",
+    "lang": "en",
+    "text": "The last page says: in the rain, the canyon swallows the path. They went anyway. The last page is not a treasure. It is a warning: don't climb in the rain.",
+    "voice": "en-US-EricNeural",
+    "rate": "-6%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "intro.0",
+    "character": "narrator",
+    "lang": "en",
+    "text": "Sanderverse: Adventures of Mount Roraima",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "intro.1",
+    "character": "narrator",
+    "lang": "en",
+    "text": "The Pemón land is listened to. It is not squeezed.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "intro.2",
+    "character": "narrator",
+    "lang": "en",
+    "text": "Kerepakupai Vená falls through the mist of Canaima Lagoon.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "intro.3",
+    "character": "narrator",
+    "lang": "en",
+    "text": "Two boys went to see the water and did not come back.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "intro.4",
+    "character": "narrator",
+    "lang": "en",
+    "text": "Sander, the search is yours.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "kai.c1",
+    "character": "narrator",
+    "lang": "en",
+    "text": "Kai looks at the trail and at your hand.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "kai.m.angry",
+    "character": "narrator",
+    "lang": "en",
+    "text": "He growls low at a stranger, not at you.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "kai.m.happy",
+    "character": "narrator",
+    "lang": "en",
+    "text": "Kai wags. He wants the stick and the trail.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "kai.m.sad",
+    "character": "narrator",
+    "lang": "en",
+    "text": "He follows and then stops. He learned not to wait.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "kai.m.tired",
+    "character": "narrator",
+    "lang": "en",
+    "text": "He lay down. He won't come if you call him for nothing.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "kai.m.worried",
+    "character": "narrator",
+    "lang": "en",
+    "text": "He sniffs the sand and comes back not knowing who it's for.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "kai.r.levar",
+    "character": "narrator",
+    "lang": "en",
+    "text": "He doesn't get up. Carelessness doesn't become a nose.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "krim.c1",
+    "character": "krim",
+    "lang": "en",
+    "text": "Krim looks at the river, not at your face.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+16%",
+    "pitch": "+16Hz"
+  },
+  {
+    "id": "krim.m.angry",
+    "character": "krim",
+    "lang": "en",
+    "text": "You said you would look for them and you went to look at rock.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+16%",
+    "pitch": "+16Hz"
+  },
+  {
+    "id": "krim.m.happy",
+    "character": "krim",
+    "lang": "en",
+    "text": "If you find them, I'll make the juice.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+16%",
+    "pitch": "+16Hz"
+  },
+  {
+    "id": "krim.m.sad",
+    "character": "krim",
+    "lang": "en",
+    "text": "They are my friends. The pack was mine, on loan.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+16%",
+    "pitch": "+16Hz"
+  },
+  {
+    "id": "krim.m.tired",
+    "character": "krim",
+    "lang": "en",
+    "text": "I walked the whole beach calling for them.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+16%",
+    "pitch": "+16Hz"
+  },
+  {
+    "id": "krim.m.worried",
+    "character": "krim",
+    "lang": "en",
+    "text": "Don't take me to the canyon. I freeze.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+16%",
+    "pitch": "+16Hz"
+  },
+  {
+    "id": "krim.s0",
+    "character": "krim",
+    "lang": "en",
+    "text": "They went to see the Sapo curtain. Then the canyon. I stayed because my mother said no.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+16%",
+    "pitch": "+16Hz"
+  },
+  {
+    "id": "lm.angel",
+    "character": "narrator",
+    "lang": "en",
+    "text": "Angel Falls · Kerepakupai Vená — a free fall at the end of the Churún.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "lm.aponguao",
+    "character": "narrator",
+    "lang": "en",
+    "text": "Aponguao Falls — a drop of about 100 m on the savanna.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "lm.auyan",
+    "character": "narrator",
+    "lang": "en",
+    "text": "Auyantepui, the flat-topped tepui that frames the falls.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "lm.jaspe",
+    "character": "narrator",
+    "lang": "en",
+    "text": "Jaspe Creek — a bed of red jasper.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "lm.kama",
+    "character": "narrator",
+    "lang": "en",
+    "text": "Kama-Merú Falls — a wide veil at the edge of the savanna.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "lm.kavak",
+    "character": "narrator",
+    "lang": "en",
+    "text": "Kavak Cave — a narrow canyon. Swim upstream to the fall.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "lm.laguna",
+    "character": "narrator",
+    "lang": "en",
+    "text": "Canaima Lagoon — tannin water, pink sand, and the Hacha, Golondrina, Wadaima and Ucaima falls.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "lm.roraima",
+    "character": "narrator",
+    "lang": "en",
+    "text": "Mount Roraima — a summit in the mist, black rock, pools and crystals.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "lm.sabana",
+    "character": "narrator",
+    "lang": "en",
+    "text": "The Gran Sabana — open grassland and scattered tepuis.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "lm.sapo",
+    "character": "narrator",
+    "lang": "en",
+    "text": "Salto El Sapo — the curtain you can walk behind.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "lucha.c1",
+    "character": "lucha",
+    "lang": "en",
+    "text": "Lucha points at a smooth, unmarked stone.",
+    "voice": "en-US-EmmaNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lucha.m.angry",
+    "character": "lucha",
+    "lang": "en",
+    "text": "Marking the rock is speaking too loud.",
+    "voice": "en-US-EmmaNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lucha.m.happy",
+    "character": "lucha",
+    "lang": "en",
+    "text": "The water accepts whoever asks. Go on.",
+    "voice": "en-US-EmmaNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lucha.m.sad",
+    "character": "lucha",
+    "lang": "en",
+    "text": "Asking leave doesn't fill the pot, but without it the house sits crooked.",
+    "voice": "en-US-EmmaNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lucha.m.tired",
+    "character": "lucha",
+    "lang": "en",
+    "text": "I prayed quietly all morning.",
+    "voice": "en-US-EmmaNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lucha.m.worried",
+    "character": "lucha",
+    "lang": "en",
+    "text": "Without leave, the place sends a person back late.",
+    "voice": "en-US-EmmaNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lucha.s0",
+    "character": "lucha",
+    "lang": "en",
+    "text": "The land is listened to. I left a bracelet behind the curtain so they could find the way back.",
+    "voice": "en-US-EmmaNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "luna.c1",
+    "character": "luna",
+    "lang": "en",
+    "text": "Luna closes the notebook.",
+    "voice": "en-US-AriaNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "luna.m.angry",
+    "character": "luna",
+    "lang": "en",
+    "text": "You marked the rock. I won't sign that.",
+    "voice": "en-US-AriaNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "luna.m.happy",
+    "character": "luna",
+    "lang": "en",
+    "text": "Write down only what the land lets you take.",
+    "voice": "en-US-AriaNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "luna.m.sad",
+    "character": "luna",
+    "lang": "en",
+    "text": "Poverty is not a lack of care. It is a lack of margin.",
+    "voice": "en-US-AriaNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "luna.m.tired",
+    "character": "luna",
+    "lang": "en",
+    "text": "I wrote all night. Their school is far.",
+    "voice": "en-US-AriaNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "luna.m.worried",
+    "character": "luna",
+    "lang": "en",
+    "text": "A disappearance with no note becomes a rumor. A rumor becomes blame.",
+    "voice": "en-US-AriaNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "luna.s0",
+    "character": "luna",
+    "lang": "en",
+    "text": "Two boys, a borrowed curiara, a notebook. No blood. Fear, yes.",
+    "voice": "en-US-AriaNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "meninos.c2",
+    "character": "narrator",
+    "lang": "en",
+    "text": "The search has come to a choice. The boys don't know yet.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "meninos.m.angry",
+    "character": "narrator",
+    "lang": "en",
+    "text": "The village is searching alone.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "meninos.m.happy",
+    "character": "narrator",
+    "lang": "en",
+    "text": "The search has enough people.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "meninos.m.sad",
+    "character": "narrator",
+    "lang": "en",
+    "text": "Nobody was hurt. Trust was.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "meninos.m.tired",
+    "character": "narrator",
+    "lang": "en",
+    "text": "The day is over and the canyon still hasn't been seen.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "meninos.m.worried",
+    "character": "narrator",
+    "lang": "en",
+    "text": "Every hour without news weighs on the house.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "montiel.c1",
+    "character": "montiel",
+    "lang": "en",
+    "text": "Montiel holds the radio. The miners are listening too.",
+    "voice": "en-US-MichelleNeural",
+    "rate": "-4%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "montiel.m.angry",
+    "character": "montiel",
+    "lang": "en",
+    "text": "You silenced the radio. I won't cover that.",
+    "voice": "en-US-MichelleNeural",
+    "rate": "-4%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "montiel.m.happy",
+    "character": "montiel",
+    "lang": "en",
+    "text": "The ranger post can send a boat if you speak now.",
+    "voice": "en-US-MichelleNeural",
+    "rate": "-4%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "montiel.m.sad",
+    "character": "montiel",
+    "lang": "en",
+    "text": "I have already lost people to this river. I don't want another name on the list.",
+    "voice": "en-US-MichelleNeural",
+    "rate": "-4%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "montiel.m.tired",
+    "character": "montiel",
+    "lang": "en",
+    "text": "The battery is almost gone. Keep it short.",
+    "voice": "en-US-MichelleNeural",
+    "rate": "-4%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "montiel.m.worried",
+    "character": "montiel",
+    "lang": "en",
+    "text": "Gray water on the Churún. The boys went that way.",
+    "voice": "en-US-MichelleNeural",
+    "rate": "-4%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "montiel.s0",
+    "character": "montiel",
+    "lang": "en",
+    "text": "Leaf stain is tea. Milk in the river is mercury and barge mud.",
+    "voice": "en-US-MichelleNeural",
+    "rate": "-4%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "narrator.needRiver",
+    "character": "narrator",
+    "lang": "en",
+    "text": "That path needs someone who knows the river. Not yet.",
+    "voice": "en-US-GuyNeural",
+    "rate": "-6%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "nayara.c1",
+    "character": "nayara",
+    "lang": "en",
+    "text": "Nayara holds the paddle. How do you go up?",
+    "voice": "en-US-JennyNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "nayara.m.angry",
+    "character": "nayara",
+    "lang": "en",
+    "text": "You treat the river like a shortcut. I don't paddle that way.",
+    "voice": "en-US-JennyNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "nayara.m.happy",
+    "character": "nayara",
+    "lang": "en",
+    "text": "If we take the middle of the river, I know the bottom.",
+    "voice": "en-US-JennyNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "nayara.m.sad",
+    "character": "nayara",
+    "lang": "en",
+    "text": "Their mother asked again today.",
+    "voice": "en-US-JennyNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "nayara.m.tired",
+    "character": "nayara",
+    "lang": "en",
+    "text": "I was on the shore all night. I'll go, but slowly.",
+    "voice": "en-US-JennyNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "nayara.m.worried",
+    "character": "nayara",
+    "lang": "en",
+    "text": "I won't take you in the dark. The boys already did that.",
+    "voice": "en-US-JennyNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "nayara.r.junto",
+    "character": "nayara",
+    "lang": "en",
+    "text": "I won't take you now. Listen to the river first — the boys didn't.",
+    "voice": "en-US-JennyNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "nayara.s0",
+    "character": "nayara",
+    "lang": "en",
+    "text": "The two of them left in the morning to see the water. They did not come back. The Churún is angry.",
+    "voice": "en-US-JennyNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "ramon.blocked",
+    "character": "ramon",
+    "lang": "en",
+    "text": "Ramón shakes his head. The rock was squeezed. He won't help today.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "-14%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "ramon.c1",
+    "character": "ramon",
+    "lang": "en",
+    "text": "Ramón offers the old path, the longer one.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "-14%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "ramon.m.angry",
+    "character": "ramon",
+    "lang": "en",
+    "text": "You took something from the rock. I won't help you today.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "-14%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "ramon.m.happy",
+    "character": "ramon",
+    "lang": "en",
+    "text": "Water is the source of life. Sit down.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "-14%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "ramon.m.sad",
+    "character": "ramon",
+    "lang": "en",
+    "text": "A whole family counts the steps from the door.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "-14%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "ramon.m.tired",
+    "character": "ramon",
+    "lang": "en",
+    "text": "Age doesn't rush. The river does.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "-14%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "ramon.m.worried",
+    "character": "ramon",
+    "lang": "en",
+    "text": "The boys wanted to see the falls without asking the water's leave.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "-14%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "ramon.r.atalho",
+    "character": "ramon",
+    "lang": "en",
+    "text": "With the rock wounded, I won't show you anything.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "-14%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "ramon.s0",
+    "character": "ramon",
+    "lang": "en",
+    "text": "Kerepakupai Vená is the name. The land is listened to. It is not squeezed.",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "-14%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "sander.m.angry",
+    "character": "sander",
+    "lang": "en",
+    "text": "Nobody tells me the whole story.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "sander.m.happy",
+    "character": "sander",
+    "lang": "en",
+    "text": "Today the river feels possible.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "sander.m.sad",
+    "character": "sander",
+    "lang": "en",
+    "text": "Their family sleeps badly. I know that silence.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "sander.m.tired",
+    "character": "sander",
+    "lang": "en",
+    "text": "The path is long and the canteen is heavy.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "sander.m.worried",
+    "character": "sander",
+    "lang": "en",
+    "text": "Two boys did not come back. I don't want to vanish either.",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+4%",
+    "pitch": "+2Hz"
+  },
+  {
+    "id": "caiman.c1",
+    "character": "caiman",
+    "lang": "es",
+    "text": "Caimán cruza los brazos.",
+    "voice": "es-CO-GonzaloNeural",
+    "rate": "-4%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "caiman.m.angry",
+    "character": "caiman",
+    "lang": "es",
+    "text": "Desapareces y todavía quieres compañía. No.",
+    "voice": "es-CO-GonzaloNeural",
+    "rate": "-4%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "caiman.m.happy",
+    "character": "caiman",
+    "lang": "es",
+    "text": "Yo me quedo en el fuego. Vuelve con los dos.",
+    "voice": "es-CO-GonzaloNeural",
+    "rate": "-4%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "caiman.m.sad",
+    "character": "caiman",
+    "lang": "es",
+    "text": "La madre de ellos no tiene otra canoa para buscar.",
+    "voice": "es-CO-GonzaloNeural",
+    "rate": "-4%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "caiman.m.tired",
+    "character": "caiman",
+    "lang": "es",
+    "text": "Trabajé todo el día. Si voy, el grupo anda menos.",
+    "voice": "es-CO-GonzaloNeural",
+    "rate": "-4%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "caiman.m.worried",
+    "character": "caiman",
+    "lang": "es",
+    "text": "No me pidas que corra. No dejo el campamento vacío.",
+    "voice": "es-CO-GonzaloNeural",
+    "rate": "-4%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "caiman.r.vir",
+    "character": "caiman",
+    "lang": "es",
+    "text": "Hoy no. Cansado solo atraso, y el fuego se apaga.",
+    "voice": "es-CO-GonzaloNeural",
+    "rate": "-4%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "caiman.s0",
+    "character": "caiman",
+    "lang": "es",
+    "text": "Al mediodía bajaron hacia el Sapo. Mochila rota, una gorra. Yo me quedé, porque alguien se queda.",
+    "voice": "es-CO-GonzaloNeural",
+    "rate": "-4%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "clue.bone",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Pista: una gorra de escuela en la arena. No hay herida. Solo prisa.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "clue.leite",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Pista: el agua se pone lechosa. No es hoja. Es lodo de balsa.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "clue.pegadas",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Pista: dos pares de huellas en el jaspe, pequeñas, hacia el cañón.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "clue.pulseira",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Pista: la pulsera de Lucha detrás de la cortina. Pasaron por aquí.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "dlg.abuelo.0",
+    "character": "ramon",
+    "lang": "es",
+    "text": "Así que tú eres el hijo de Ernesto. Tienes sus ojos… y su terquedad.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-24%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "dlg.abuelo.1",
+    "character": "ramon",
+    "lang": "es",
+    "text": "Para nosotros el tepuy es la casa de los mawari. No se sube sin permiso, no se toma nada sin pedir.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-24%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "dlg.abuelo.2",
+    "character": "ramon",
+    "lang": "es",
+    "text": "Tu padre dejó tres piedras que guardan la luz. Gíralas para que el sol viaje de una a otra hasta el altar.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-24%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "dlg.abuelo.3",
+    "character": "ramon",
+    "lang": "es",
+    "text": "Cuando la luz llegue, Kerepakupai Vená te mostrará lo que él vio. Lo que hagas con eso… es tu decisión.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-24%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "dlg.abuelo_permiso.0",
+    "character": "ramon",
+    "lang": "es",
+    "text": "Bien. Los mawari te verán como huésped. Si la niebla te pierde arriba, busca sus luces azules.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-24%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "dlg.abuelo_sinpermiso.0",
+    "character": "ramon",
+    "lang": "es",
+    "text": "La montaña no tiene prisa, hijo. Tú sí. Que la niebla te sea leve… y no mires mucho a las nubes.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-24%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "dlg.canon.0",
+    "character": "montiel",
+    "lang": "es",
+    "text": "Estás entrando al Churún. Las paredes se cierran: lo llaman el Cañón del Diablo. Rema por el centro.",
+    "voice": "es-MX-DaliaNeural",
+    "rate": "-4%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "dlg.canon.1",
+    "character": "sander",
+    "lang": "es",
+    "text": "Papá voló sobre esto mil veces… y nunca me trajo. Ahora entiendo por qué no podía explicarlo.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.cristal_respetado.0",
+    "character": "sander",
+    "lang": "es",
+    "text": "Llévate solo fotos. Tendré que despertar el altar con la luz del sol, cuando la niebla se abra.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.cristal_tomado.0",
+    "character": "sander",
+    "lang": "es",
+    "text": "Pesa más de lo que parece… y late. El cielo se oscurece de golpe.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.curiara_sale.0",
+    "character": "sander",
+    "lang": "es",
+    "text": "El agua es tan oscura que parece café colado… y aun así refleja el cielo entero.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.curiara_sale.1",
+    "character": "montiel",
+    "lang": "es",
+    "text": "Sander, ¿me copias? Soy Clara, de la estación. Nayara me dijo que ibas río arriba.",
+    "voice": "es-MX-DaliaNeural",
+    "rate": "-4%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "dlg.curiara_sale.2",
+    "character": "montiel",
+    "lang": "es",
+    "text": "Ese color es de taninos y ácidos húmicos: hojas que se deshacen. Si ves el agua gris o lechosa, es mercurio de las balsas. Avísame.",
+    "voice": "es-MX-DaliaNeural",
+    "rate": "-4%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "dlg.enigma_ok.0",
+    "character": "sander",
+    "lang": "es",
+    "text": "La luz… cruza la niebla. Un arcoíris sobre el salto.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.enigma_ok.1",
+    "character": "ramon",
+    "lang": "es",
+    "text": "El agua cae casi mil metros y nunca toca el suelo entera: se vuelve nube. Así también el dolor, hijo.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-24%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "dlg.enigma_ok.2",
+    "character": "sander",
+    "lang": "es",
+    "text": "En el altar hay coordenadas grabadas… Sarisariñama. La montaña con el agujero.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.enigma_ok.3",
+    "character": "ramon",
+    "lang": "es",
+    "text": "Entonces los hombres del mercurio también la buscarán. Ve con cuidado. Y llévate solo fotos.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-24%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "dlg.final_criatura.0",
+    "character": "sander",
+    "lang": "es",
+    "text": "Papá… ¿esto fue lo que viste?",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.final_criatura.1",
+    "character": "cloud",
+    "lang": "es",
+    "text": "¿Quién despierta al guardián del Wazacá?",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-28%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "dlg.final_mineros.0",
+    "character": "miner",
+    "lang": "es",
+    "text": "¡Ahí está el hijo de Ernesto! ¡Agárrenlo antes de que apague esa luz!",
+    "voice": "es-CO-GonzaloNeural",
+    "rate": "+10%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "dlg.final_mineros.1",
+    "character": "sander",
+    "lang": "es",
+    "text": "¿Cómo sabían que estaba aquí…?",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.final_voz.0",
+    "character": "ernesto",
+    "lang": "es",
+    "text": "Sander… si escuchas esto… no estoy muerto.",
+    "voice": "es-MX-JorgeNeural",
+    "rate": "-8%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "dlg.final_voz.1",
+    "character": "ernesto",
+    "lang": "es",
+    "text": "No confíes en—",
+    "voice": "es-MX-JorgeNeural",
+    "rate": "-8%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "dlg.luz_cima.0",
+    "character": "sander",
+    "lang": "es",
+    "text": "¿Qué es esa columna de luz sobre el Auyantepuy? Papá la dibujó en la última página del diario…",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.luz_cima.1",
+    "character": "sander",
+    "lang": "es",
+    "text": "Debajo escribió una sola palabra: Wazacá.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.mirador_llega.0",
+    "character": "sander",
+    "lang": "es",
+    "text": "Kerepakupai Vená… casi mil metros. El agua no llega entera al suelo: se vuelve nube.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.mirador_llega.1",
+    "character": "sander",
+    "lang": "es",
+    "text": "Ahí está el abuelo Ramón, junto a las piedras.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.montiel_aliada.0",
+    "character": "montiel",
+    "lang": "es",
+    "text": "Gracias. Lo paso a Guardaparques… pero ojo: los mineros también escuchan esta frecuencia.",
+    "voice": "es-MX-DaliaNeural",
+    "rate": "-4%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "dlg.montiel_duda.0",
+    "character": "montiel",
+    "lang": "es",
+    "text": "…Entendido. Si cambias de idea, aquí estoy.",
+    "voice": "es-MX-DaliaNeural",
+    "rate": "-4%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "dlg.nayara_confia.0",
+    "character": "nayara",
+    "lang": "es",
+    "text": "Tu papá me habló de esa luz en la cima. Llévate mi radio: si el tiempo cambia allá arriba, te aviso.",
+    "voice": "es-VE-PaolaNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "dlg.nayara_intro.0",
+    "character": "nayara",
+    "lang": "es",
+    "text": "¿Sander? Tu papá hablaba de ti cada vez que aterrizaba aquí. Soy Nayara, de Kamarata. Yo llevo la curiara.",
+    "voice": "es-VE-PaolaNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "dlg.nayara_intro.1",
+    "character": "sander",
+    "lang": "es",
+    "text": "Vine por lo que dejó. Su diario dice que el río sabe el camino.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.nayara_intro.2",
+    "character": "nayara",
+    "lang": "es",
+    "text": "El río sí sabe. Pero es temporada de lluvias: el Carrao viene crecido y el Churún se angosta en el Cañón del Diablo.",
+    "voice": "es-VE-PaolaNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "dlg.nayara_intro.3",
+    "character": "nayara",
+    "lang": "es",
+    "text": "Rema con calma. El agua es oscura como el té por las hojas que se deshacen; no es sucia. Respétala.",
+    "voice": "es-VE-PaolaNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "dlg.nayara_intro.4",
+    "character": "nayara",
+    "lang": "es",
+    "text": "La curiara está en el embarcadero. Cuando llegues a Isla Ratón, sigue el sendero al mirador. Mi abuelo te espera.",
+    "voice": "es-VE-PaolaNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "dlg.nayara_recela.0",
+    "character": "nayara",
+    "lang": "es",
+    "text": "Como quieras. Aquí todos guardan secretos… hasta tu papá. Ten cuidado con quién hablas por radio.",
+    "voice": "es-VE-PaolaNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "dlg.pista_enigma.0",
+    "character": "ramon",
+    "lang": "es",
+    "text": "Mira la cara blanca tallada en cada piedra: por ahí sale la luz. Haz que mire a la siguiente piedra, y la última, al altar.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-24%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "dlg.post_enigma.0",
+    "character": "sander",
+    "lang": "es",
+    "text": "La luz del altar apunta hacia arriba… al mismo haz que sale de la cima.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.post_enigma.1",
+    "character": "ramon",
+    "lang": "es",
+    "text": "Sale de las ruinas del Wazacá, el árbol de todos los frutos que Makunaima taló. La Rampa sube por la pared, al este del salto.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-24%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "dlg.primer_hallazgo.0",
+    "character": "sander",
+    "lang": "es",
+    "text": "Luna diría: foto, no lo toques. Llévate solo fotos, deja solo huellas.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.wazaca_llega.0",
+    "character": "sander",
+    "lang": "es",
+    "text": "El tocón del Wazacá… del tamaño de una casa, convertido en piedra. El haz sale de su corazón.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "end.com-guia",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Los niños están sentados en el cañón, enteros, con hambre. Nayara los llama por su nombre y vuelven juntos.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "end.hold",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Dos niños sentados en la piedra. Están enteros, con miedo y con hambre.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "end.radio",
+    "character": "narrator",
+    "lang": "es",
+    "text": "El puesto llega primero. Los niños están bien, asustados. La denuncia de las balsas queda, y el río sigue herido.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "end.sozinho",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Están al final del cañón, abrazados, sin un rasguño. Los llevas a pie. Kai olfatea la tela de la mochila.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "end.tarde",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Llegas tarde. La aldea ya los encontró, enteros. Nadie se lastimó. La casa tarda en abrir la puerta.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "ernesto.c1",
+    "character": "ernesto",
+    "lang": "es",
+    "text": "Ernesto empuja el cuaderno.",
+    "voice": "es-MX-JorgeNeural",
+    "rate": "-8%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "ernesto.m.angry",
+    "character": "ernesto",
+    "lang": "es",
+    "text": "La prisa es como perdí un verano entero. No copies eso.",
+    "voice": "es-MX-JorgeNeural",
+    "rate": "-8%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "ernesto.m.happy",
+    "character": "ernesto",
+    "lang": "es",
+    "text": "Si vas, vuelve para la cena. Promételo en voz alta.",
+    "voice": "es-MX-JorgeNeural",
+    "rate": "-8%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "ernesto.m.sad",
+    "character": "ernesto",
+    "lang": "es",
+    "text": "Una casa pobre cuenta a los hijos de noche.",
+    "voice": "es-MX-JorgeNeural",
+    "rate": "-8%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "ernesto.m.tired",
+    "character": "ernesto",
+    "lang": "es",
+    "text": "El cuerpo no sigue a la página. Descansa el mío, camina el tuyo.",
+    "voice": "es-MX-JorgeNeural",
+    "rate": "-8%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "ernesto.m.worried",
+    "character": "ernesto",
+    "lang": "es",
+    "text": "Los niños leyeron el diario a escondidas. La culpa también es mía.",
+    "voice": "es-MX-JorgeNeural",
+    "rate": "-8%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "ernesto.s0",
+    "character": "ernesto",
+    "lang": "es",
+    "text": "La última página dice: con lluvia, el cañón se traga el camino. Ellos fueron igual. La última página no es un tesoro. Es un aviso: no subir con lluvia.",
+    "voice": "es-MX-JorgeNeural",
+    "rate": "-8%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "intro.0",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Sanderverse: Aventuras Monte Roraima",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "intro.1",
+    "character": "narrator",
+    "lang": "es",
+    "text": "La tierra pemón se escucha. No se aprieta.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "intro.2",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Kerepakupai Vená cae en la niebla de la Laguna de Canaima.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "intro.3",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Dos niños salieron a ver el agua y no volvieron.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "intro.4",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Sander, la búsqueda es tuya.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "kai.c1",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Kai mira la trocha y tu mano.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "kai.m.angry",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Gruñe bajo a un extraño, no a ti.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "kai.m.happy",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Kai mueve la cola. Quiere el palo y la trocha.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "kai.m.sad",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Camina detrás y se detiene. Aprendió a no esperar.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "kai.m.tired",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Se echó. No viene si lo llamas por nada.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "kai.m.worried",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Olfatea la arena y vuelve sin saber para quién.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "kai.r.levar",
+    "character": "narrator",
+    "lang": "es",
+    "text": "No se levanta. El descuido no se vuelve olfato.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "krim.c1",
+    "character": "krim",
+    "lang": "es",
+    "text": "Krim mira el río y no tu cara.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+20%",
+    "pitch": "+18Hz"
+  },
+  {
+    "id": "krim.m.angry",
+    "character": "krim",
+    "lang": "es",
+    "text": "Dijiste que ibas a buscar y te fuiste a ver piedra.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+20%",
+    "pitch": "+18Hz"
+  },
+  {
+    "id": "krim.m.happy",
+    "character": "krim",
+    "lang": "es",
+    "text": "Si los encuentras, yo hago el jugo.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+20%",
+    "pitch": "+18Hz"
+  },
+  {
+    "id": "krim.m.sad",
+    "character": "krim",
+    "lang": "es",
+    "text": "Son mis amigos. La mochila era mía, prestada.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+20%",
+    "pitch": "+18Hz"
+  },
+  {
+    "id": "krim.m.tired",
+    "character": "krim",
+    "lang": "es",
+    "text": "Caminé toda la playa llamándolos.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+20%",
+    "pitch": "+18Hz"
+  },
+  {
+    "id": "krim.m.worried",
+    "character": "krim",
+    "lang": "es",
+    "text": "No me lleves al cañón. Yo me trabo.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+20%",
+    "pitch": "+18Hz"
+  },
+  {
+    "id": "krim.s0",
+    "character": "krim",
+    "lang": "es",
+    "text": "Fueron a ver la cortina del Sapo. Después el cañón. Yo me quedé porque mi madre no me dejó.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+20%",
+    "pitch": "+18Hz"
+  },
+  {
+    "id": "lm.angel",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Salto Ángel · Kerepakupai Vená — caída libre al final del Churún.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lm.aponguao",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Salto Aponguao — caída de unos 100 m en la sabana.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lm.auyan",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Auyantepui, el tepuy de cima plana que enmarca el salto.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lm.jaspe",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Quebrada de Jaspe — lecho de jaspe rojo.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lm.kama",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Salto Kama-Merú — velo ancho al borde de la sabana.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lm.kavak",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Cueva Kavak — cañón estrecho. Nada contra la corriente hasta la caída.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lm.laguna",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Laguna de Canaima — agua de tanino, arena rosa y las caídas Hacha, Golondrina, Wadaima y Ucaima.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lm.roraima",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Monte Roraima — cima entre niebla, roca negra, pozas y cristales.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lm.sabana",
+    "character": "narrator",
+    "lang": "es",
+    "text": "La Gran Sabana — campo abierto y tepuyes dispersos.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lm.sapo",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Salto El Sapo — la cortina que se cruza por detrás.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lucha.c1",
+    "character": "lucha",
+    "lang": "es",
+    "text": "Lucha señala una piedra lisa, sin marca.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "-10%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "lucha.m.angry",
+    "character": "lucha",
+    "lang": "es",
+    "text": "Marcar la piedra es hablar demasiado alto.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "-10%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "lucha.m.happy",
+    "character": "lucha",
+    "lang": "es",
+    "text": "El agua acepta a quien pide. Anda.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "-10%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "lucha.m.sad",
+    "character": "lucha",
+    "lang": "es",
+    "text": "El permiso no llena la olla, pero sin él la casa queda torcida.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "-10%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "lucha.m.tired",
+    "character": "lucha",
+    "lang": "es",
+    "text": "Recé bajito toda la mañana.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "-10%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "lucha.m.worried",
+    "character": "lucha",
+    "lang": "es",
+    "text": "Sin permiso, el lugar devuelve a la persona tarde.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "-10%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "lucha.s0",
+    "character": "lucha",
+    "lang": "es",
+    "text": "La tierra se escucha. Dejé una pulsera detrás de la cortina, para que hallaran la vuelta.",
+    "voice": "es-ES-ElviraNeural",
+    "rate": "-10%",
+    "pitch": "-4Hz"
+  },
+  {
+    "id": "luna.c1",
+    "character": "luna",
+    "lang": "es",
+    "text": "Luna cierra el cuaderno.",
+    "voice": "es-CO-SalomeNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "luna.m.angry",
+    "character": "luna",
+    "lang": "es",
+    "text": "Marcaste la piedra. Eso yo no lo firmo.",
+    "voice": "es-CO-SalomeNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "luna.m.happy",
+    "character": "luna",
+    "lang": "es",
+    "text": "Anota solo lo que la tierra deja llevar.",
+    "voice": "es-CO-SalomeNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "luna.m.sad",
+    "character": "luna",
+    "lang": "es",
+    "text": "La pobreza no es falta de cuidado. Es falta de margen.",
+    "voice": "es-CO-SalomeNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "luna.m.tired",
+    "character": "luna",
+    "lang": "es",
+    "text": "Escribí toda la noche. Su escuela queda lejos.",
+    "voice": "es-CO-SalomeNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "luna.m.worried",
+    "character": "luna",
+    "lang": "es",
+    "text": "Una desaparición sin nota se vuelve rumor. El rumor se vuelve culpa.",
+    "voice": "es-CO-SalomeNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "luna.s0",
+    "character": "luna",
+    "lang": "es",
+    "text": "Dos niños, una curiara prestada, un cuaderno. Nada de sangre. Miedo, sí.",
+    "voice": "es-CO-SalomeNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "meninos.c2",
+    "character": "narrator",
+    "lang": "es",
+    "text": "La búsqueda llegó a una elección. Los niños aún no lo saben.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "meninos.m.angry",
+    "character": "narrator",
+    "lang": "es",
+    "text": "La aldea busca sola.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "meninos.m.happy",
+    "character": "narrator",
+    "lang": "es",
+    "text": "La búsqueda ya tiene bastante gente.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "meninos.m.sad",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Nadie salió herido. La confianza, sí.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "meninos.m.tired",
+    "character": "narrator",
+    "lang": "es",
+    "text": "El día se acabó y el cañón todavía no se ha visto.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "meninos.m.worried",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Cada hora sin noticia pesa en la casa.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "montiel.c1",
+    "character": "montiel",
+    "lang": "es",
+    "text": "Montiel sostiene la radio. Los mineros también escuchan.",
+    "voice": "es-MX-DaliaNeural",
+    "rate": "-4%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "montiel.m.angry",
+    "character": "montiel",
+    "lang": "es",
+    "text": "Callaste la radio. Yo no cubro eso.",
+    "voice": "es-MX-DaliaNeural",
+    "rate": "-4%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "montiel.m.happy",
+    "character": "montiel",
+    "lang": "es",
+    "text": "El puesto puede bajar una lancha si hablas ahora.",
+    "voice": "es-MX-DaliaNeural",
+    "rate": "-4%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "montiel.m.sad",
+    "character": "montiel",
+    "lang": "es",
+    "text": "Ya perdí gente en este río. No quiero otro nombre en la lista.",
+    "voice": "es-MX-DaliaNeural",
+    "rate": "-4%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "montiel.m.tired",
+    "character": "montiel",
+    "lang": "es",
+    "text": "La batería se acaba. Habla corto.",
+    "voice": "es-MX-DaliaNeural",
+    "rate": "-4%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "montiel.m.worried",
+    "character": "montiel",
+    "lang": "es",
+    "text": "Agua gris en el Churún. Los niños fueron en esa dirección.",
+    "voice": "es-MX-DaliaNeural",
+    "rate": "-4%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "montiel.s0",
+    "character": "montiel",
+    "lang": "es",
+    "text": "La tinta de hoja es té. La leche en el río es mercurio y lodo de balsa.",
+    "voice": "es-MX-DaliaNeural",
+    "rate": "-4%",
+    "pitch": "+0Hz"
+  },
+  {
+    "id": "narrator.needRiver",
+    "character": "narrator",
+    "lang": "es",
+    "text": "Ese camino pide a alguien que conozca el río. Todavía no.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "nayara.c1",
+    "character": "nayara",
+    "lang": "es",
+    "text": "Nayara sujeta el remo. ¿Cómo suben?",
+    "voice": "es-VE-PaolaNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "nayara.m.angry",
+    "character": "nayara",
+    "lang": "es",
+    "text": "Tratas el río como un atajo. Yo no remo así.",
+    "voice": "es-VE-PaolaNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "nayara.m.happy",
+    "character": "nayara",
+    "lang": "es",
+    "text": "Si vamos por el medio del río, yo conozco el fondo.",
+    "voice": "es-VE-PaolaNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "nayara.m.sad",
+    "character": "nayara",
+    "lang": "es",
+    "text": "La madre de ellos preguntó otra vez hoy.",
+    "voice": "es-VE-PaolaNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "nayara.m.tired",
+    "character": "nayara",
+    "lang": "es",
+    "text": "Pasé la noche en la orilla. Voy, pero despacio.",
+    "voice": "es-VE-PaolaNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "nayara.m.worried",
+    "character": "nayara",
+    "lang": "es",
+    "text": "No te llevo a ciegas. Los niños ya hicieron eso.",
+    "voice": "es-VE-PaolaNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "nayara.r.junto",
+    "character": "nayara",
+    "lang": "es",
+    "text": "No te llevo ahora. Escucha el río primero: los niños no escucharon.",
+    "voice": "es-VE-PaolaNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "nayara.s0",
+    "character": "nayara",
+    "lang": "es",
+    "text": "Los dos salieron por la mañana a ver el agua. No volvieron. El Churún está bravo.",
+    "voice": "es-VE-PaolaNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "ramon.blocked",
+    "character": "ramon",
+    "lang": "es",
+    "text": "Ramón niega con la cabeza. La piedra fue apretada. Hoy no ayuda.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-24%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "ramon.c1",
+    "character": "ramon",
+    "lang": "es",
+    "text": "Ramón ofrece el camino antiguo, más largo.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-24%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "ramon.m.angry",
+    "character": "ramon",
+    "lang": "es",
+    "text": "Sacaste algo de la piedra. Hoy no te ayudo.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-24%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "ramon.m.happy",
+    "character": "ramon",
+    "lang": "es",
+    "text": "El agua es la fuente de la vida. Puedes sentarte.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-24%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "ramon.m.sad",
+    "character": "ramon",
+    "lang": "es",
+    "text": "Una familia entera cuenta los pasos desde la puerta.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-24%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "ramon.m.tired",
+    "character": "ramon",
+    "lang": "es",
+    "text": "La edad no corre. El río, sí.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-24%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "ramon.m.worried",
+    "character": "ramon",
+    "lang": "es",
+    "text": "Los niños querían ver el salto sin pedirle permiso al agua.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-24%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "ramon.r.atalho",
+    "character": "ramon",
+    "lang": "es",
+    "text": "Con la piedra herida, no te muestro nada.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-24%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "ramon.s0",
+    "character": "ramon",
+    "lang": "es",
+    "text": "Kerepakupai Vená es el nombre. La tierra se escucha. No se aprieta.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "-24%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "sander.m.angry",
+    "character": "sander",
+    "lang": "es",
+    "text": "Nadie me cuenta la historia completa.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "sander.m.happy",
+    "character": "sander",
+    "lang": "es",
+    "text": "Hoy el río parece posible.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "sander.m.sad",
+    "character": "sander",
+    "lang": "es",
+    "text": "Su familia duerme mal. Yo conozco ese silencio.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "sander.m.tired",
+    "character": "sander",
+    "lang": "es",
+    "text": "El camino está largo y la cantimplora pesa.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "sander.m.worried",
+    "character": "sander",
+    "lang": "es",
+    "text": "Dos niños no volvieron. Yo tampoco quiero desaparecer.",
+    "voice": "es-VE-SebastianNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "caiman.c1",
+    "character": "caiman",
+    "lang": "pt",
+    "text": "Caimán cruza os braços.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-4%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "caiman.m.angry",
+    "character": "caiman",
+    "lang": "pt",
+    "text": "Você some e ainda quer companhia. Não.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-4%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "caiman.m.happy",
+    "character": "caiman",
+    "lang": "pt",
+    "text": "Eu fico no fogo. Volta com os dois.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-4%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "caiman.m.sad",
+    "character": "caiman",
+    "lang": "pt",
+    "text": "A mãe deles não tem outra canoa para procurar.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-4%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "caiman.m.tired",
+    "character": "caiman",
+    "lang": "pt",
+    "text": "Trabalhei o dia. Se eu for, o grupo anda menos.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-4%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "caiman.m.worried",
+    "character": "caiman",
+    "lang": "pt",
+    "text": "Não me pede para correr. Eu não deixo o acampamento vazio.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-4%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "caiman.r.vir",
+    "character": "caiman",
+    "lang": "pt",
+    "text": "Hoje não. Cansado eu só atraso, e o fogo apaga.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-4%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "caiman.s0",
+    "character": "caiman",
+    "lang": "pt",
+    "text": "Ao meio-dia eles desceram para o Sapo. Mochila rasgada, um boné. Eu fiquei, porque alguém fica.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-4%",
+    "pitch": "-10Hz"
+  },
+  {
+    "id": "clue.bone",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Pista: um boné de escola na areia. Não há ferimento. Só pressa.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "clue.leite",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Pista: a água fica leitosa. Não é folha. É lama de balsa.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "clue.pegadas",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Pista: dois pares de pegada no jaspe, pequenos, rumo ao canyon.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "clue.pulseira",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Pista: a pulseira de Lucha atrás da cortina. Eles passaram por aqui.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "dlg.abuelo.0",
+    "character": "ramon",
+    "lang": "pt",
+    "text": "Então você é o filho do Ernesto. Tem os olhos dele… e a teimosia.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-22%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "dlg.abuelo.1",
+    "character": "ramon",
+    "lang": "pt",
+    "text": "Para nós o tepui é a casa dos mawari. Não se sobe sem licença, não se tira nada sem pedir.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-22%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "dlg.abuelo.2",
+    "character": "ramon",
+    "lang": "pt",
+    "text": "Seu pai deixou três pedras que guardam a luz. Gire-as para o sol ir de uma à outra até o altar.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-22%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "dlg.abuelo.3",
+    "character": "ramon",
+    "lang": "pt",
+    "text": "Quando a luz chegar, Kerepakupai Vená mostra o que ele viu. O que você fizer com isso… é sua decisão.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-22%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "dlg.abuelo_permiso.0",
+    "character": "ramon",
+    "lang": "pt",
+    "text": "Bem. Os mawari vão ver você como hóspede. Se a névoa te perder lá em cima, procure as luzes azuis deles.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-22%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "dlg.abuelo_sinpermiso.0",
+    "character": "ramon",
+    "lang": "pt",
+    "text": "A montanha não tem pressa, filho. Você tem. Que a névoa seja leve… e não olhe muito para as nuvens.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-22%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "dlg.canon.0",
+    "character": "montiel",
+    "lang": "pt",
+    "text": "Você está entrando no Churún. As paredes se fecham: chamam de Cânion do Diabo. Reme pelo meio.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "-6%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "dlg.canon.1",
+    "character": "sander",
+    "lang": "pt",
+    "text": "Meu pai voou sobre isso mil vezes… e nunca me trouxe. Agora entendo por que ele não conseguia explicar.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.cristal_respetado.0",
+    "character": "sander",
+    "lang": "pt",
+    "text": "Levo só fotos. Vou acordar o altar com a luz do sol, quando a névoa abrir.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.cristal_tomado.0",
+    "character": "sander",
+    "lang": "pt",
+    "text": "Pesa mais do que parece… e pulsa. O céu escurece de uma vez.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.curiara_sale.0",
+    "character": "sander",
+    "lang": "pt",
+    "text": "A água é tão escura que parece café coado… e mesmo assim reflete o céu inteiro.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.curiara_sale.1",
+    "character": "montiel",
+    "lang": "pt",
+    "text": "Sander, me copia? Sou a Clara, da estação. A Nayara me disse que você subia o rio.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "-6%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "dlg.curiara_sale.2",
+    "character": "montiel",
+    "lang": "pt",
+    "text": "Essa cor é de tanino e ácido das folhas que se desfazem. Se a água ficar cinza ou leitosa, é mercúrio das balsas. Me avise.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "-6%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "dlg.enigma_ok.0",
+    "character": "sander",
+    "lang": "pt",
+    "text": "A luz… atravessa a névoa. Um arco-íris sobre o salto.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.enigma_ok.1",
+    "character": "ramon",
+    "lang": "pt",
+    "text": "A água cai quase mil metros e nunca toca o chão inteira: vira nuvem. O mesmo acontece com a dor, filho.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-22%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "dlg.enigma_ok.2",
+    "character": "sander",
+    "lang": "pt",
+    "text": "No altar há coordenadas gravadas… Sarisariñama. A montanha com o buraco.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.enigma_ok.3",
+    "character": "ramon",
+    "lang": "pt",
+    "text": "Então os homens do mercúrio também vão procurar. Vá com cuidado. E leve só fotos.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-22%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "dlg.final_criatura.0",
+    "character": "sander",
+    "lang": "pt",
+    "text": "Pai… foi isso que você viu?",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.final_criatura.1",
+    "character": "cloud",
+    "lang": "pt",
+    "text": "Quem acorda o guardião do Wazacá?",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-28%",
+    "pitch": "-8Hz"
+  },
+  {
+    "id": "dlg.final_mineros.0",
+    "character": "miner",
+    "lang": "pt",
+    "text": "Ali está o filho do Ernesto! Peguem ele antes que apague essa luz!",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+12%",
+    "pitch": "-12Hz"
+  },
+  {
+    "id": "dlg.final_mineros.1",
+    "character": "sander",
+    "lang": "pt",
+    "text": "Como sabiam que eu estava aqui…?",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.final_voz.0",
+    "character": "ernesto",
+    "lang": "pt",
+    "text": "Sander… se você escuta isto… eu não estou morto.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-10%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "dlg.final_voz.1",
+    "character": "ernesto",
+    "lang": "pt",
+    "text": "Não confie em—",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-10%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "dlg.luz_cima.0",
+    "character": "sander",
+    "lang": "pt",
+    "text": "O que é essa coluna de luz sobre o Auyantepui? Meu pai desenhou na última página do diário…",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.luz_cima.1",
+    "character": "sander",
+    "lang": "pt",
+    "text": "Embaixo ele escreveu uma palavra só: Wazacá.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.mirador_llega.0",
+    "character": "sander",
+    "lang": "pt",
+    "text": "Kerepakupai Vená… quase mil metros. A água não chega inteira ao chão: vira nuvem.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.mirador_llega.1",
+    "character": "sander",
+    "lang": "pt",
+    "text": "Ali está o avô Ramón, junto das pedras.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.montiel_aliada.0",
+    "character": "montiel",
+    "lang": "pt",
+    "text": "Obrigada. Eu passo aos guarda-parques… mas olhe: os garimpeiros também escutam essa frequência.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "-6%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "dlg.montiel_duda.0",
+    "character": "montiel",
+    "lang": "pt",
+    "text": "Entendido. Se mudar de ideia, eu estou aqui.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "-6%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "dlg.nayara_confia.0",
+    "character": "nayara",
+    "lang": "pt",
+    "text": "Seu pai me falou dessa luz no cume. Leve o meu rádio: se o tempo mudar lá em cima, eu aviso.",
+    "voice": "pt-BR-ThalitaMultilingualNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "dlg.nayara_intro.0",
+    "character": "nayara",
+    "lang": "pt",
+    "text": "Sander? Seu pai falava de você cada vez que pousava aqui. Sou a Nayara, de Kamarata. Eu levo a curiara.",
+    "voice": "pt-BR-ThalitaMultilingualNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "dlg.nayara_intro.1",
+    "character": "sander",
+    "lang": "pt",
+    "text": "Vim pelo que ele deixou. O diário diz que o rio sabe o caminho.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.nayara_intro.2",
+    "character": "nayara",
+    "lang": "pt",
+    "text": "O rio sabe, sim. Mas é tempo de chuva: o Carrao vem cheio e o Churún estreita no Cânion do Diabo.",
+    "voice": "pt-BR-ThalitaMultilingualNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "dlg.nayara_intro.3",
+    "character": "nayara",
+    "lang": "pt",
+    "text": "Rema com calma. A água é escura como chá por causa das folhas que se desfazem. Não está suja. Respeite.",
+    "voice": "pt-BR-ThalitaMultilingualNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "dlg.nayara_intro.4",
+    "character": "nayara",
+    "lang": "pt",
+    "text": "A curiara está no embarcadouro. Quando chegar à Isla Ratón, siga a trilha até o mirante. Meu avô espera você.",
+    "voice": "pt-BR-ThalitaMultilingualNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "dlg.nayara_recela.0",
+    "character": "nayara",
+    "lang": "pt",
+    "text": "Como quiser. Aqui todo mundo guarda segredo… até seu pai. Cuidado com quem você fala no rádio.",
+    "voice": "pt-BR-ThalitaMultilingualNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "dlg.pista_enigma.0",
+    "character": "ramon",
+    "lang": "pt",
+    "text": "Olhe a face branca talhada em cada pedra: por ali sai a luz. Faça ela olhar a pedra seguinte, e a última, o altar.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-22%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "dlg.post_enigma.0",
+    "character": "sander",
+    "lang": "pt",
+    "text": "A luz do altar aponta para cima… para o mesmo feixe que sai do cume.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.post_enigma.1",
+    "character": "ramon",
+    "lang": "pt",
+    "text": "Sai das ruínas do Wazacá, a árvore de todos os frutos que Makunaima derrubou. La Rampa sobe pela parede, a leste do salto.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-22%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "dlg.primer_hallazgo.0",
+    "character": "sander",
+    "lang": "pt",
+    "text": "A Luna diria: foto, não toque. Leve só fotos, deixe só pegadas.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "dlg.wazaca_llega.0",
+    "character": "sander",
+    "lang": "pt",
+    "text": "O toco do Wazacá… do tamanho de uma casa, virado em pedra. O feixe sai do coração dele.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "end.com-guia",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Os meninos estão sentados no canyon, inteiros, com fome. Nayara os chama pelo nome e vocês voltam juntos.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "end.hold",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Dois meninos sentados na pedra. Estão inteiros, com medo e fome.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "end.radio",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "O posto chega primeiro. Os meninos estão bem, assustados. A denúncia das balsas fica, e o rio continua ferido.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "end.sozinho",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Eles estão no fim do canyon, abraçados, sem um arranhão. Você os leva a pé. O Kai fareja o pano da mochila.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "end.tarde",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Você chega tarde. A aldeia já os achou, inteiros. Ninguém se machucou. A casa demora a abrir a porta.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "ernesto.c1",
+    "character": "ernesto",
+    "lang": "pt",
+    "text": "Ernesto empurra o caderno.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-10%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "ernesto.m.angry",
+    "character": "ernesto",
+    "lang": "pt",
+    "text": "Pressa é como eu perdi um verão inteiro. Não copia isso.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-10%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "ernesto.m.happy",
+    "character": "ernesto",
+    "lang": "pt",
+    "text": "Se for, volta para o jantar. Promete em voz alta.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-10%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "ernesto.m.sad",
+    "character": "ernesto",
+    "lang": "pt",
+    "text": "Uma casa pobre conta os filhos de noite.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-10%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "ernesto.m.tired",
+    "character": "ernesto",
+    "lang": "pt",
+    "text": "O corpo não acompanha a página. Descansa o meu, anda o teu.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-10%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "ernesto.m.worried",
+    "character": "ernesto",
+    "lang": "pt",
+    "text": "Os meninos leram o diário escondido. A culpa também é minha.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-10%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "ernesto.s0",
+    "character": "ernesto",
+    "lang": "pt",
+    "text": "A última página diz: com chuva, o canyon engole o caminho. Eles foram mesmo assim. A última página não é um tesouro. É um aviso: não subir com chuva.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-10%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "intro.0",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Sanderverse: Aventuras Monte Roraima",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "intro.1",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "A terra pemón se escuta. Não se espreme.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "intro.2",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Kerepakupai Vená cai na névoa da Laguna de Canaima.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "intro.3",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Dois meninos saíram para ver a água e não voltaram.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "intro.4",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Sander, a busca é sua.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "kai.c1",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "O Kai olha a trilha e a sua mão.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "kai.m.angry",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Rosna baixo para estranho, não para você.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "kai.m.happy",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Kai abana. Quer o graveto e a trilha.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "kai.m.sad",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Anda atrás e para. Aprendeu a não esperar.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "kai.m.tired",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Deitou. Não vem se você chamar à toa.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "kai.m.worried",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Ele cheira a areia e volta sem saber para quem.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "kai.r.levar",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Ele não levanta. Descuidado não vira faro.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "krim.c1",
+    "character": "krim",
+    "lang": "pt",
+    "text": "Krim olha o rio e não a sua cara.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+20%",
+    "pitch": "+18Hz"
+  },
+  {
+    "id": "krim.m.angry",
+    "character": "krim",
+    "lang": "pt",
+    "text": "Você disse que ia procurar e foi ver pedra.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+20%",
+    "pitch": "+18Hz"
+  },
+  {
+    "id": "krim.m.happy",
+    "character": "krim",
+    "lang": "pt",
+    "text": "Se você achar eles, eu faço o suco.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+20%",
+    "pitch": "+18Hz"
+  },
+  {
+    "id": "krim.m.sad",
+    "character": "krim",
+    "lang": "pt",
+    "text": "Eles são meus amigos. A mochila era a minha, emprestada.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+20%",
+    "pitch": "+18Hz"
+  },
+  {
+    "id": "krim.m.tired",
+    "character": "krim",
+    "lang": "pt",
+    "text": "Andei a praia inteira chamando.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+20%",
+    "pitch": "+18Hz"
+  },
+  {
+    "id": "krim.m.worried",
+    "character": "krim",
+    "lang": "pt",
+    "text": "Não me leva para o canyon. Eu travo.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+20%",
+    "pitch": "+18Hz"
+  },
+  {
+    "id": "krim.s0",
+    "character": "krim",
+    "lang": "pt",
+    "text": "Foram ver a cortina do Sapo. Depois o canyon. Eu fiquei porque a mãe não deixou.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+20%",
+    "pitch": "+18Hz"
+  },
+  {
+    "id": "lm.angel",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Salto Ángel · Kerepakupai Vená — queda livre no fim do Churún.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lm.aponguao",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Salto Aponguao — queda de cerca de 100 m na savana.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lm.auyan",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Auyantepui, o tepui de topo plano que emoldura o salto.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lm.jaspe",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Quebrada de Jaspe — leito de jaspe vermelho.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lm.kama",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Salto Kama-Merú — véu largo na borda da savana.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lm.kavak",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Cueva Kavak — canyon estreito. Nade contra a corrente até a queda.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lm.laguna",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Laguna de Canaima — água de tanino, areia rosa e as quedas Hacha, Golondrina, Wadaima e Ucaima.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lm.roraima",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Monte Roraima — cume na neblina, pedra preta, poças e cristais.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lm.sabana",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "La Gran Sabana — campo aberto e tepuis espalhados.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lm.sapo",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Salto El Sapo — a cortina que se atravessa por trás.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "lucha.c1",
+    "character": "lucha",
+    "lang": "pt",
+    "text": "Lucha aponta uma pedra lisa, sem marca.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "-14%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "lucha.m.angry",
+    "character": "lucha",
+    "lang": "pt",
+    "text": "Marcar pedra é falar alto demais.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "-14%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "lucha.m.happy",
+    "character": "lucha",
+    "lang": "pt",
+    "text": "A água aceita quem pede. Anda.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "-14%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "lucha.m.sad",
+    "character": "lucha",
+    "lang": "pt",
+    "text": "Licença não enche a panela, mas sem ela a casa fica torta.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "-14%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "lucha.m.tired",
+    "character": "lucha",
+    "lang": "pt",
+    "text": "Rezei baixo a manhã inteira.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "-14%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "lucha.m.worried",
+    "character": "lucha",
+    "lang": "pt",
+    "text": "Sem licença, o lugar devolve a pessoa tarde.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "-14%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "lucha.s0",
+    "character": "lucha",
+    "lang": "pt",
+    "text": "A terra se escuta. Eu deixei uma pulseira atrás da cortina, para eles acharem a volta.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "-14%",
+    "pitch": "-6Hz"
+  },
+  {
+    "id": "luna.c1",
+    "character": "luna",
+    "lang": "pt",
+    "text": "Luna fecha o caderno.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+12%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "luna.m.angry",
+    "character": "luna",
+    "lang": "pt",
+    "text": "Você marcou a pedra. Isso eu não assino.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+12%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "luna.m.happy",
+    "character": "luna",
+    "lang": "pt",
+    "text": "Anota só o que a terra deixa levar.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+12%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "luna.m.sad",
+    "character": "luna",
+    "lang": "pt",
+    "text": "Pobreza não é falta de cuidado. É falta de margem.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+12%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "luna.m.tired",
+    "character": "luna",
+    "lang": "pt",
+    "text": "Escrevi a noite toda. A escola deles fica longe.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+12%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "luna.m.worried",
+    "character": "luna",
+    "lang": "pt",
+    "text": "Sumiço sem nota vira boato. Boato vira culpa.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+12%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "luna.s0",
+    "character": "luna",
+    "lang": "pt",
+    "text": "Dois meninos, uma curiara emprestada, um caderno. Nada de sangue. Medo, sim.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "+12%",
+    "pitch": "+8Hz"
+  },
+  {
+    "id": "meninos.c2",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "A busca chegou numa escolha. Os meninos ainda não sabem.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "meninos.m.angry",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "A aldeia procura sozinha.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "meninos.m.happy",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "A busca tem gente bastante.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "meninos.m.sad",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Ninguém se feriu. A confiança, sim.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "meninos.m.tired",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "O dia acabou e o canyon ainda não foi visto.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "meninos.m.worried",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Cada hora sem notícia pesa na casa.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "montiel.c1",
+    "character": "montiel",
+    "lang": "pt",
+    "text": "Montiel segura o rádio. Os garimpeiros também escutam.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "-6%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "montiel.m.angry",
+    "character": "montiel",
+    "lang": "pt",
+    "text": "Você calou o rádio. Eu não cubro isso.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "-6%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "montiel.m.happy",
+    "character": "montiel",
+    "lang": "pt",
+    "text": "O posto pode descer uma lancha se você falar agora.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "-6%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "montiel.m.sad",
+    "character": "montiel",
+    "lang": "pt",
+    "text": "Já perdi gente para esse rio. Não quero mais nome na lista.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "-6%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "montiel.m.tired",
+    "character": "montiel",
+    "lang": "pt",
+    "text": "A bateria está no fim. Fala curto.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "-6%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "montiel.m.worried",
+    "character": "montiel",
+    "lang": "pt",
+    "text": "Água cinza no Churún. Os meninos foram nessa direção.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "-6%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "montiel.s0",
+    "character": "montiel",
+    "lang": "pt",
+    "text": "Tinta de folha é chá. Leite no rio é mercúrio e lama de balsa.",
+    "voice": "pt-BR-FranciscaNeural",
+    "rate": "-6%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "narrator.needRiver",
+    "character": "narrator",
+    "lang": "pt",
+    "text": "Esse caminho pede alguém que conheça o rio. Ainda não.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz"
+  },
+  {
+    "id": "nayara.c1",
+    "character": "nayara",
+    "lang": "pt",
+    "text": "Nayara segura o remo. Como vocês sobem?",
+    "voice": "pt-BR-ThalitaMultilingualNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "nayara.m.angry",
+    "character": "nayara",
+    "lang": "pt",
+    "text": "Você trata o rio como atalho. Eu não remo assim.",
+    "voice": "pt-BR-ThalitaMultilingualNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "nayara.m.happy",
+    "character": "nayara",
+    "lang": "pt",
+    "text": "Se formos pelo meio do rio, eu conheço o fundo.",
+    "voice": "pt-BR-ThalitaMultilingualNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "nayara.m.sad",
+    "character": "nayara",
+    "lang": "pt",
+    "text": "A mãe deles perguntou de novo hoje.",
+    "voice": "pt-BR-ThalitaMultilingualNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "nayara.m.tired",
+    "character": "nayara",
+    "lang": "pt",
+    "text": "Passei a noite na beira. Vou, mas devagar.",
+    "voice": "pt-BR-ThalitaMultilingualNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "nayara.m.worried",
+    "character": "nayara",
+    "lang": "pt",
+    "text": "Não te levo no escuro. Os meninos já fizeram isso.",
+    "voice": "pt-BR-ThalitaMultilingualNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "nayara.r.junto",
+    "character": "nayara",
+    "lang": "pt",
+    "text": "Não te levo agora. Ouve o rio primeiro — os meninos não ouviram.",
+    "voice": "pt-BR-ThalitaMultilingualNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "nayara.s0",
+    "character": "nayara",
+    "lang": "pt",
+    "text": "Os dois saíram de manhã para ver a água. Não voltaram. O Churún está bravo.",
+    "voice": "pt-BR-ThalitaMultilingualNeural",
+    "rate": "+6%",
+    "pitch": "+4Hz"
+  },
+  {
+    "id": "ramon.blocked",
+    "character": "ramon",
+    "lang": "pt",
+    "text": "Ramón balança a cabeça. A pedra foi apertada. Hoje ele não ajuda.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-22%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "ramon.c1",
+    "character": "ramon",
+    "lang": "pt",
+    "text": "Ramón oferece o caminho antigo, mais longo.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-22%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "ramon.m.angry",
+    "character": "ramon",
+    "lang": "pt",
+    "text": "Você tirou coisa da pedra. Hoje eu não te ajudo.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-22%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "ramon.m.happy",
+    "character": "ramon",
+    "lang": "pt",
+    "text": "A água é a fonte da vida. Pode sentar.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-22%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "ramon.m.sad",
+    "character": "ramon",
+    "lang": "pt",
+    "text": "Uma família inteira conta os passos da porta.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-22%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "ramon.m.tired",
+    "character": "ramon",
+    "lang": "pt",
+    "text": "A idade não corre. O rio, sim.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-22%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "ramon.m.worried",
+    "character": "ramon",
+    "lang": "pt",
+    "text": "Os meninos queriam ver o salto sem pedir licença à água.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-22%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "ramon.r.atalho",
+    "character": "ramon",
+    "lang": "pt",
+    "text": "Com a pedra ferida, eu não te mostro nada.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-22%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "ramon.s0",
+    "character": "ramon",
+    "lang": "pt",
+    "text": "Kerepakupai Vená é o nome. A terra se escuta. Não se espreme.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "-22%",
+    "pitch": "-16Hz"
+  },
+  {
+    "id": "sander.m.angry",
+    "character": "sander",
+    "lang": "pt",
+    "text": "Ninguém me conta a história inteira.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "sander.m.happy",
+    "character": "sander",
+    "lang": "pt",
+    "text": "Hoje o rio parece possível.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "sander.m.sad",
+    "character": "sander",
+    "lang": "pt",
+    "text": "A família deles dorme mal. Eu conheço esse silêncio.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "sander.m.tired",
+    "character": "sander",
+    "lang": "pt",
+    "text": "O caminho está longo e o cantil pesa.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  },
+  {
+    "id": "sander.m.worried",
+    "character": "sander",
+    "lang": "pt",
+    "text": "Dois meninos não voltaram. Eu também não quero sumir.",
+    "voice": "pt-BR-AntonioNeural",
+    "rate": "+8%",
+    "pitch": "+6Hz"
+  }
+]

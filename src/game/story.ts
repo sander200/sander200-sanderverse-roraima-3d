@@ -205,9 +205,9 @@ function applyStepMood(save: SaveData, id: string, s: StepDef) {
   }
 }
 
-export function onTalk(save: SaveData, id: string): { who: string; text: string; choice: boolean; options: { id: string; label: string }[] } {
+export function onTalk(save: SaveData, id: string): { who: string; text: string; choice: boolean; options: { id: string; label: string }[]; voiceId: string } {
   const def = BY_ID.get(id);
-  if (!def) return { who: id, text: '', choice: false, options: [] };
+  if (!def) return { who: id, text: '', choice: false, options: [], voiceId: id };
   const st = bag(save);
   const cur = step(save, id);
   const mood = st.moods[id] ?? def.startMood;
@@ -217,6 +217,7 @@ export function onTalk(save: SaveData, id: string): { who: string; text: string;
       who: def.name,
       text: A(id, `prompt.${at}`, cur.prompt ?? cur.text),
       choice: true,
+      voiceId: `${id}.c${at}`,
       options: cur.options.map(o => ({ id: o.id, label: A(id, `opt.${at}.${o.id}`, o.label) })),
     };
   }
@@ -225,30 +226,30 @@ export function onTalk(save: SaveData, id: string): { who: string; text: string;
     advance(save, id);
     const secret = st.secrets.includes(id) ? ` ${A(id, 'secret', def.secret)}` : '';
     const said = A(id, `say.${at}`, cur.line ?? def.lines[mood]);
-    return { who: def.name, text: `${said}${secret}`, choice: false, options: [] };
+    return { who: def.name, text: `${said}${secret}`, choice: false, options: [], voiceId: `${id}.s${at}` };
   }
   if (cur?.kind === 'kai') {
-    return { who: def.name, text: A(id, `lines.${mood}`, def.lines[mood]), choice: false, options: [] };
+    return { who: def.name, text: A(id, `lines.${mood}`, def.lines[mood]), choice: false, options: [], voiceId: `${id}.m.${mood}` };
   }
-  return { who: def.name, text: A(id, `lines.${mood}`, def.lines[mood]), choice: false, options: [] };
+  return { who: def.name, text: A(id, `lines.${mood}`, def.lines[mood]), choice: false, options: [], voiceId: `${id}.m.${mood}` };
 }
 
-export function choose(save: SaveData, id: string, optionId: string): { text: string; refused: boolean } {
+export function choose(save: SaveData, id: string, optionId: string): { text: string; refused: boolean; voiceId?: string } {
   const def = BY_ID.get(id);
   const cur = step(save, id);
-  if (!def || cur?.kind !== 'choice' || !cur.options) return { text: '', refused: true };
+  if (!def || cur?.kind !== 'choice' || !cur.options) return { text: '', refused: true, voiceId: undefined };
   const opt = cur.options.find(o => o.id === optionId);
   if (!opt) return { text: '', refused: true };
   const mood = moodOf(save, id);
   if (opt.needFlag && !save.flags[opt.needFlag]) {
-    return { text: 'Esse caminho pede alguém que conheça o rio. Ainda não.', refused: true };
+    return { text: tx('arc.needRiver', 'Esse caminho pede alguém que conheça o rio. Ainda não.'), refused: true, voiceId: 'narrator.needRiver' };
   }
   if (opt.refuse?.includes(mood)) {
     shift(save, {}, id, mood, -2);
-    return { text: A(id, `refuse.${opt.id}`, opt.refuseLine ?? `${def.name} recusa.`), refused: true };
+    return { text: A(id, `refuse.${opt.id}`, opt.refuseLine ?? `${def.name} recusa.`), refused: true, voiceId: `${id}.r.${opt.id}` };
   }
   if (id === 'ramon' && bag(save).meters.nature < 38 && opt.id === 'escutar') {
-    return { text: 'Ramón balança a cabeça. A pedra foi apertada. Hoje ele não ajuda.', refused: true };
+    return { text: tx('arc.ramon.blocked', 'Ramón balança a cabeça. A pedra foi apertada. Hoje ele não ajuda.'), refused: true, voiceId: 'ramon.blocked' };
   }
   shift(save, { nature: opt.nature, pemon: opt.pemon, kai: opt.kai }, id, opt.mood, opt.bond);
   if (opt.flag) save.flags[opt.flag] = true;
@@ -334,24 +335,24 @@ function resolveBoys(save: SaveData): string {
     shift(save, { pemon: 8, nature: 4 });
     st.moods.nayara = 'happy';
     st.moods.krim = 'happy';
-    end = 'Os meninos estão sentados no canyon, inteiros, com fome. Nayara os chama pelo nome e vocês voltam juntos.';
+    end = tx('end.com-guia', 'Os meninos estão sentados no canyon, inteiros, com fome. Nayara os chama pelo nome e vocês voltam juntos.');
     st.boysEnd = 'com-guia';
   } else if (choice === 'radio' || save.flags.garimpo) {
     shift(save, { pemon: 4, nature: 6 });
     st.moods.montiel = 'happy';
     st.moods.krim = 'worried';
-    end = 'O posto chega primeiro. Os meninos estão bem, assustados. A denúncia das balsas fica, e o rio continua ferido.';
+    end = tx('end.radio', 'O posto chega primeiro. Os meninos estão bem, assustados. A denúncia das balsas fica, e o rio continua ferido.');
     st.boysEnd = 'radio';
   } else if (save.flags.apressado || save.flags.capotou) {
     shift(save, { pemon: -6 });
     st.moods.nayara = 'sad';
     st.moods.krim = 'sad';
-    end = 'Você chega tarde. A aldeia já os achou, inteiros. Ninguém se machucou. A casa demora a abrir a porta.';
+    end = tx('end.tarde', 'Você chega tarde. A aldeia já os achou, inteiros. Ninguém se machucou. A casa demora a abrir a porta.');
     st.boysEnd = 'tarde';
   } else {
     shift(save, { pemon: 2, kai: save.flags.kaiBusca ? 6 : 0 });
     st.moods.sander = 'tired';
-    end = 'Eles estão no fim do canyon, abraçados, sem um arranhão. Você os leva a pé. O Kai fareja o pano da mochila.';
+    end = tx('end.sozinho', 'Eles estão no fim do canyon, abraçados, sem um arranhão. Você os leva a pé. O Kai fareja o pano da mochila.');
     st.boysEnd = 'sozinho';
   }
   const cur = step(save, 'meninos');

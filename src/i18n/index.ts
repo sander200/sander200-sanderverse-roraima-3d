@@ -58,9 +58,10 @@ function dig(obj: unknown, path: string): string | null {
 export function tx(key: string, fallback = ''): string {
   const nested = dig(ALL[current], key) ?? dig(ALL.pt, key);
   if (nested) return nested;
-  if (key.startsWith('arc.')) {
-    const flat = key.slice(4);
-    const bag = (obj: typeof pt) => (obj as { arc?: Record<string, string> }).arc?.[flat];
+  if (key.startsWith('arc.') || key.startsWith('dlg.')) {
+    const prefix = key.startsWith('arc.') ? 'arc' : 'dlg';
+    const flat = key.slice(prefix.length + 1);
+    const bag = (obj: typeof pt) => (obj as { arc?: Record<string, string>; dlg?: Record<string, string> })[prefix]?.[flat];
     const hit = bag(ALL[current]) ?? bag(ALL.pt);
     if (hit) return hit;
   }
