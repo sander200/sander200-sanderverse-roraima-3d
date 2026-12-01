@@ -1,0 +1,29 @@
+{
+  "project": "Sanderverse Roraima 3D - Vozes Capítulo III",
+  "language_base": "es",
+  "notes": "Gerar em es primeiro. Depois duplicar e traduzir para pt-BR e en no AI Studio. Manter voz consistente por personagem. Personagens não devem repetir diálogos ao se aproximar de novo; usar falas alternativas e conversa fluida (perguntas/respostas).",
+  "voice_mapping_suggestion": {
+    "Sander": "leo (male)",
+    "Nayara": "ara (female)",
+    "Abuelo Ramón": "atlas (male, older)",
+    "Dra. Montiel": "celeste (female)",
+    "default": "orion (male)"
+  },
+  "lines": [
+    {"id": "nayara_intro_1", "character": "Nayara", "text": "¿Sander? Tu papá hablaba de ti cada vez que aterrizaba aquí. Soy Nayara, de Kamarata. Yo llevo la curiara."},
+    {"id": "sander_intro_1", "character": "Sander", "text": "Vine por lo que dejó. Su diario dice que el río sabe el camino."},
+    {"id": "nayara_intro_2", "character": "Nayara", "text": "El río sí sabe. Pero es temporada de lluvias: el Carrao viene crecido y el Churún se angosta en el Cañón del Diablo."},
+    {"id": "nayara_intro_3", "character": "Nayara", "text": "Rema con calma. El agua es oscura como el té por las hojas que se deshacen; no es sucia. Respétala."},
+    {"id": "nayara_intro_4", "character": "Nayara", "text": "La curiara está en el embarcadero. Cuando llegues a Isla Ratón, sigue el sendero al mirador. Mi abuelo te espera."},
+    {"id": "abuelo_1", "character": "Abuelo Ramón", "text": "Así que tú eres el hijo de Ernesto. Tienes sus ojos… y su terquedad."},
+    {"id": "abuelo_2", "character": "Abuelo Ramón", "text": "Para nosotros el tepuy es la casa de los mawari. No se sube sin permiso, no se toma nada sin pedir."},
+    {"id": "abuelo_3", "character": "Abuelo Ramón", "text": "Tu padre dejó tres piedras que guardan la luz. Gíralas para que el sol viaje de una a otra hasta el altar."},
+    {"id": "abuelo_4", "character": "Abuelo Ramón", "text": "Cuando la luz llegue, Kerepakupai Vená te mostrará lo que él vio. Lo que hagas con eso… es tu decisión."},
+    {"id": "enigma_ok_sander", "character": "Sander", "text": "La luz… cruza la niebla. Un arcoíris sobre el salto."},
+    {"id": "enigma_ok_abuelo", "character": "Abuelo Ramón", "text": "El agua cae casi mil metros y nunca toca el suelo entera: se vuelve nube. Así también el dolor, hijo."},
+    {"id": "montiel_radio_1", "character": "Dra. Montiel", "text": "Sander, ¿me copias? Soy Clara, de la estación. Nayara me dijo que ibas río arriba."},
+    {"id": "montiel_radio_2", "character": "Dra. Montiel", "text": "Ese color es de taninos y ácidos húmicos: hojas que se deshacen. Si ves el agua gris o lechosa, es mercurio de las balsas. Avísame."},
+    {"id": "final_mineros", "character": "???", "text": "¡Ahí está el hijo de Ernesto! ¡Agárrenlo antes de que apague esa luz!"},
+    {"id": "final_criatura_voz", "character": "Voz entre las nubes", "text": "¿Quién despierta al guardián del Wazacá?"}
+  ]
+}
