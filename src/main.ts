@@ -833,6 +833,60 @@ touch.onContext = (kind, down) => {
 
 // ---------- Menús ----------
 const showScreen = (id: string, v: boolean) => { $(id).hidden = !v; };
+const INTRO_LINES: { at: number; html: string }[] = [
+  { at: 0, html: '<b>Sanderverse: Aventuras Monte Roraima</b>' },
+  { at: 8, html: 'A terra pemón se escuta. Não se espreme.<i>La tierra pemón se escucha. No se aprieta.</i>' },
+  { at: 16, html: 'Kerepakupai Vená cai na névoa da Laguna de Canaima.<i>Cae en la niebla de la laguna.</i>' },
+  { at: 26, html: 'Dois meninos saíram para ver a água e não voltaram.<i>Dos niños salieron a ver el agua y no volvieron.</i>' },
+  { at: 34, html: 'Sander, a busca é sua.<i>Sander, la búsqueda es tuya.</i>' },
+];
+const INTRO_DUR = 40;
+let introClock = -1;
+function introPaths() {
+  const L = LAGUNA;
+  return {
+    cams: [
+      new THREE.Vector3(210, 250, -30),
+      new THREE.Vector3(fx + 58, 100, wallZ + 170),
+      new THREE.Vector3(L.x + 78, 34, L.z + 55),
+      new THREE.Vector3(POI.start.x + 7, 4.4, POI.start.z + 10),
+    ],
+    looks: [
+      new THREE.Vector3(60, 150, -390),
+      new THREE.Vector3(fx, Math.max(18, fallTop * 0.42), wallZ),
+      new THREE.Vector3(L.x, 2, L.z - 30),
+      new THREE.Vector3(POI.start.x, 1.6, POI.start.z),
+    ],
+  };
+}
+function showIntroLine(elapsed: number) {
+  const card = $('#intro-card');
+  let html = INTRO_LINES[0].html;
+  for (const line of INTRO_LINES) if (elapsed >= line.at) html = line.html;
+  card.hidden = false;
+  const kick = card.querySelector('.kicker')!;
+  kick.textContent = elapsed < 8 ? '' : 'Sanderverse: Aventuras Monte Roraima';
+  card.querySelector('.line')!.innerHTML = html;
+}
+function playIntro(done: () => void) {
+  const path = introPaths();
+  showScreen('#menu', false);
+  hud.show(false);
+  touch.show(false);
+  $('#pc-keys-bar').hidden = true;
+  $('#cine-bars').hidden = false;
+  introClock = 0;
+  showIntroLine(0);
+  audio.start();
+  audio.cueMoment('intro');
+  mode = 'cine';
+  rig.playRail(path.cams, path.looks, params.has('fast') ? 0.35 : INTRO_DUR, () => {
+    introClock = -1;
+    $('#intro-card').hidden = true;
+    $('#cine-bars').hidden = true;
+    done();
+  });
+}
 function startGame(fresh: boolean) {
   if (fresh) {
     clearSave(); save = newSave(); updateDiaryButtons(); collectibles.forEach(c => (c.grp.visible = true)); canteen.visible = true;
@@ -854,13 +908,13 @@ function startGame(fresh: boolean) {
   showScreen('#menu', false);
   audio.start(); audio.setVolume(Number(($('#vol') as HTMLInputElement).value));
   refreshQuest();
-  if (params.has('cine')) {
-    mode = 'cine'; $('#cine-bars').hidden = false;
-    const L = LAGUNA;
-    rig.playRail(
-      [new THREE.Vector3(L.x + 120, 90, L.z + 140), new THREE.Vector3(L.x + 30, 60, L.z - 40), new THREE.Vector3(fx - 40, 70, wallZ + 260), new THREE.Vector3(POI.start.x - 6, 6, POI.start.z + 10)],
-      [new THREE.Vector3(L.x, 0, L.z), new THREE.Vector3(fx, 80, wallZ), new THREE.Vector3(fx, fallTop * 0.7, wallZ), new THREE.Vector3(POI.start.x + 4, 2, POI.start.z - 10)],
-      params.has('fast') ? 0.1 : 11, () => beginPlay());
+  const skipIntro = params.has('autostart') || params.has('fast') || params.has('shot');
+  const firstIntro = fresh && !skipIntro;
+  if (params.has('cine') || firstIntro) {
+    playIntro(() => {
+      if (!save.seen.includes('intro-vista')) { save.seen.push('intro-vista'); persist(); }
+      beginPlay();
+    });
   } else beginPlay();
 }
 function restorePosition() {
@@ -886,6 +940,15 @@ function beginPlay() {
   if (save.seen.length !== before) persist();
 }
 $('#btn-start').onclick = () => startGame(true);
+$('#btn-intro').onclick = () => {
+  audio.start();
+  playIntro(() => {
+    mode = 'menu';
+    hud.show(false);
+    touch.show(false);
+    showScreen('#menu', true);
+  });
+};
 $('#btn-continue').hidden = !loadSave();
 $('#btn-continue').onclick = () => startGame(false);
 $('#btn-travel-diary').onclick = () => { showScreen('#menu', false); openPanel('diario', 'menu'); };
@@ -926,6 +989,13 @@ const mBtn = $('#btn-music');
 const musicPref = localStorage.getItem('sanderverse:musica') !== 'no';
 audio.setMusic(musicPref); mBtn.textContent = `Música: ${musicPref ? 'Sí' : 'No'}`;
 mBtn.onclick = () => { const on = !audio.musicOn; audio.setMusic(on); localStorage.setItem('sanderverse:musica', on ? 'si' : 'no'); mBtn.textContent = `Música: ${on ? 'Sí' : 'No'}`; };
+const musicVol = $('#music-vol') as HTMLInputElement;
+try {
+  const savedVol = localStorage.getItem('sanderverse:musica-vol');
+  if (savedVol !== null) musicVol.value = savedVol;
+} catch { /* */ }
+audio.setMusicVolume(Number(musicVol.value));
+musicVol.oninput = () => audio.setMusicVolume(Number(musicVol.value));
 const hBtn = $('#btn-hints');
 const syncHints = () => { hBtn.textContent = `Dicas: ${hintsOn() ? 'Sim' : 'Não'}`; };
 syncHints();
@@ -994,7 +1064,9 @@ function tick() {
     else if (mode === 'panel') closePanel();
     else if (mode === 'foto') exitPhotoMode();
   }
+  if (introClock >= 0) { introClock += dt; showIntroLine(introClock); }
   if (mode === 'cine' && (input.hit('Space') || input.hit('Enter') || input.hit('Escape'))) rig.skipRail();
+  audio.duckEpic(hud.dialogueOpen || hud.offerOpen);
   if (mode === 'dialogue' && hud.choiceOpen) { for (let k = 0; k < 3; k++) if (input.hit('Digit' + (k + 1)) || input.hit('Numpad' + (k + 1))) hud.pick(k); }
   else if (mode === 'dialogue' && (input.hit('KeyE') || input.hit('Space') || input.hit('Enter'))) hud.advance();
   if ((mode === 'play' || mode === 'panel') && (input.hit('Tab') || input.hit('KeyI'))) {
@@ -1052,6 +1124,7 @@ function tick() {
           niebla: summitNow ? '🌫️ La niebla se traga la cima: busca el haz de luz.' : '🌫️ Baja la neblina entre los tepuyes.',
           lluvia: crystalStorm ? '⛈️ ¡Tormenta! El cristal atrae los rayos.' : '🌧️ Comienza una lluvia sobre la selva.',
         };
+        if (next === 'lluvia') audio.cueMoment('storm');
         hud.toast(msgs[next], 3200);
       },
       onLightning: (intense) => {
@@ -1072,6 +1145,20 @@ function tick() {
   if (mode === 'play') {
     const seenBefore = save.seen.length;
     tickAttractions(player, canoeState.inside, dt, save.seen, html => hud.toast(html, 5200), hintsOn());
+    for (const id of ['angel', 'roraima', 'auyan']) {
+      if (save.seen.includes('lm:' + id) && !save.seen.includes('music:' + id)) {
+        save.seen.push('music:' + id);
+        audio.cueMoment('landmark');
+      }
+    }
+    if (save.flags.boysEnd && !save.seen.includes('music:boys')) {
+      save.seen.push('music:boys');
+      audio.cueMoment('boys');
+    }
+    if (save.flags.chapterEnd && !save.seen.includes('music:end')) {
+      save.seen.push('music:end');
+      audio.cueMoment('ending');
+    }
     if (save.seen.length !== seenBefore) persist();
     player.ovals = canoeState.inside ? [] : [{ x: canoeState.x, z: canoeState.z, yaw: canoeState.yaw, rx: 1.5, rz: 4.2 }];
     if (canoeState.inside) {
@@ -1167,6 +1254,7 @@ function tick() {
     if (weather.state === 'lluvia' && !save.flags.esperou && !save.flags.cheia && distToRiver(player.pos.x, player.pos.z) < 18) {
       save.flags.cheia = true;
       hazards.startFlood(18);
+      audio.cueMoment('storm');
       hud.toast('A chuva que ninguém esperou enche o rio mais cedo.', 4200);
       persist();
     }
@@ -1500,6 +1588,17 @@ window.__sv = {
   toggleClothes,
   refreshQuest,
   talk: (id: string) => sayPerson(id),
+  poseIntro: (u: number) => {
+    const path = introPaths();
+    showScreen('#menu', false);
+    hud.show(false);
+    touch.show(false);
+    $('#pc-keys-bar').hidden = true;
+    $('#cine-bars').hidden = false;
+    showIntroLine(u * INTRO_DUR);
+    rig.holdRail(path.cams, path.looks, u);
+    mode = 'cine';
+  },
   setMood: (id: string, mood: 'happy' | 'worried' | 'angry' | 'tired' | 'sad') => { debugSetMood(save, id, mood); refreshQuest(); },
   advanceArc: (id: string) => { debugAdvance(save, id); refreshQuest(); },
   freePose: (kind: 'hold' | 'fish' | 'traveler' | 'sit') => roam.pose(kind, player),

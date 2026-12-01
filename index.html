@@ -27,6 +27,7 @@
       <p class="tagline">Una travesía por los tepuyes de Venezuela — la morada de los dioses.</p>
       <div class="menu-buttons">
         <button id="btn-start" class="primary">Comenzar travesía</button>
+        <button id="btn-intro">Ver introdução</button>
         <button id="btn-continue" hidden>Continuar</button>
         <button id="btn-travel-diary">Diario de Viaje</button>
         <button id="btn-anime-gallery">Postales Anime</button>
@@ -123,6 +124,7 @@
       <button id="btn-pause-install" data-install-app hidden>📲 Instalar App</button>
       <label class="row">Sensibilidad <input id="sens" type="range" min="0.001" max="0.006" step="0.0005" value="0.0025" /></label>
       <label class="row">Volumen <input id="vol" type="range" min="0" max="1" step="0.05" value="0.6" /></label>
+      <label class="row">Música épica <input id="music-vol" type="range" min="0" max="1" step="0.05" value="0.25" /></label>
       <button id="btn-music">Música: Sí</button>
       <button id="btn-hints">Dicas: Sim</button>
       <button id="btn-quality">Gráficos</button>
@@ -147,6 +149,11 @@
   <div id="photo-ui" hidden></div>
   <div id="hurt"></div>
   <div id="cine-bars" hidden><div></div><div></div></div>
+  <div id="intro-card" hidden>
+    <div class="kicker"></div>
+    <div class="line"></div>
+    <div class="skip">Toque para pular</div>
+  </div>
   <div id="title-card" hidden></div>
   <div id="rotate" class="screen">
     <div class="loading-text">
