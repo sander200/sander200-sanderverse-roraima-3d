@@ -1,0 +1,6 @@
+{
+  "name": "Sanderverse: Aventuras Monte Roraima",
+  "description": "Aventura narrativa 3D em terceira pessoa pelos tepuis da Venezuela (Canaima, Salto Ángel, Gran Sabana, Monte Roraima).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

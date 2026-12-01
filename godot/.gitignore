@@ -1,0 +1,8 @@
+# cache do editor/importador do Godot (é recriado ao abrir o projeto)
+.godot/
+*.import.tmp
+# prévias do gerador de personagem
+*_preview.npz
+# exportações locais
+/build-android/
+/build-web/

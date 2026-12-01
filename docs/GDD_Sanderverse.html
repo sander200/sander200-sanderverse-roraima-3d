@@ -1,0 +1,1488 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><style>
+@page { size: A4; margin: 18mm 16mm; }
+body { font-family: Montserrat, Arial, sans-serif; font-size: 10.2pt; line-height: 1.5; color: #231510; }
+h1, h2, h3 { font-family: Cinzel, Georgia, serif; color: #7a3324; }
+h2 { border-bottom: 2px solid #e8c27a; padding-bottom: 4px; margin-top: 26px; page-break-after: avoid; }
+h3 { page-break-after: avoid; }
+table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 8.8pt; page-break-inside: auto; }
+tr { page-break-inside: avoid; }
+th { background: #3a1712; color: #f6e6c4; text-align: left; }
+th, td { border: 1px solid #d9c3a0; padding: 4px 6px; vertical-align: top; }
+tr:nth-child(even) td { background: #fbf4e8; }
+blockquote { border-left: 4px solid #e8c27a; margin: 10px 0; padding: 6px 12px; background: #fbf4e8; }
+img { max-width: 100%; border-radius: 6px; margin: 6px 0; page-break-inside: avoid; }
+code { background: #f3e9d8; padding: 1px 4px; border-radius: 3px; }
+.cover { height: 255mm; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: #120a07; color: #f6e6c4; margin: -18mm -16mm 0; padding: 0 20mm; page-break-after: always; }
+.cover img { width: 120mm; }
+.cover h1 { color: #f3d79a; font-size: 22pt; letter-spacing: 3px; margin: 8mm 0 2mm; }
+.cover p { font-size: 11pt; opacity: .9; }
+</style></head><body>
+<div class="cover"><img src="file:///workspace/sanderverse/logo/sanderverse-logo.svg"/><h1>Documento de Diseño de Juego</h1><p>Versión 0.1 · noviembre de 2026</p><p>Protagonista: Sander · Prototipo: Capítulo III, Kerepakupai Vená</p></div>
+<p><strong>Documento de Diseño de Juego (GDD), versión 0.1, noviembre de 2026</strong></p>
+<blockquote>
+<p><strong>Resumo em português.</strong> <em>Sanderverse: Aventuras Monte Roraima</em> é um jogo de aventura em terceira pessoa, focado em história, ambientado nos tepuis da Venezuela: Canaima, Salto Ángel, Gran Sabana, Roraima, Kukenán, Chimantá e Sarisariñama. O protagonista é o Sander, um engenheiro de segurança do trabalho venezuelano que mora no Brasil e volta pra casa depois da morte do pai. A jornada mistura sobrevivência, escalada, canoa (curiara), enigmas com luz, cristais, rios e petróglifos, uma galeria de achados (&quot;leve só fotos&quot;) e roupas com atributos. Os pemón aparecem como personagens respeitados, com consultoria cultural prevista. Os vilões humanos são mineiros ilegais. Este documento traz a história em atos, os personagens, a fauna e a flora reais, o mapa, as cenas 3D, as câmeras, os recursos, as habilidades, as missões, os enigmas, a dificuldade, as roupas, a galeria, a interface, o áudio, a arte e as referências. O protótipo jogável (Three.js) cobre o Capítulo III: da Laguna de Canaima até o Salto Ángel.</p>
+</blockquote>
+<hr>
+<h2>1. Visión general</h2>
+<table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Definición</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Título</strong></td>
+<td>Sanderverse: Aventuras Monte Roraima</td>
+</tr>
+<tr>
+<td><strong>Género</strong></td>
+<td>Aventura narrativa en tercera persona con exploración, supervivencia ligera, escalada, navegación y acertijos ambientales</td>
+</tr>
+<tr>
+<td><strong>Plataformas</strong></td>
+<td>Prototipo web (navegador, Google AI Studio). Producción: PC (Steam), PlayStation 5, Xbox Series y, más adelante, una versión reducida para móviles</td>
+</tr>
+<tr>
+<td><strong>Público</strong></td>
+<td>Mayores de 13 años (PEGI 12/16 según la violencia final). Jugadores de aventuras cinematográficas, amantes de la naturaleza y la diáspora venezolana</td>
+</tr>
+<tr>
+<td><strong>Duración</strong></td>
+<td>14–18 h en la historia principal y 25–30 h al 100 %</td>
+</tr>
+<tr>
+<td><strong>Idiomas</strong></td>
+<td>Español venezolano (voces originales), portugués de Brasil, inglés. Frases y cantos en lengua pemón con subtítulos</td>
+</tr>
+<tr>
+<td><strong>Motor</strong></td>
+<td>Prototipo en Three.js; producción en Unreal Engine 5 (ver «Motores»)</td>
+</tr>
+<tr>
+<td><strong>Logo</strong></td>
+<td>La silueta del Monte Roraima: meseta plana, paredes verticales con estratos, nubes en la base y un hilo de cascada. Es un diseño original e inspirado, no una copia de ninguna marca</td>
+</tr>
+</tbody></table>
+<h3>Logline</h3>
+<blockquote>
+<p>Un ingeniero venezolano vuelve a la tierra de los tepuyes para cumplir la última ruta de su padre, y descubre que el mapa que todos persiguen no lleva a un tesoro: lleva a la última selva intacta del planeta, la que él tendrá que decidir si revela o protege.</p>
+</blockquote>
+<h3>Pilares de diseño</h3>
+<ol>
+<li><strong>La travesía es la historia.</strong> Cada región cambia cómo te mueves: a pie en la sabana, en curiara por los ríos, con cuerda en las paredes, con linterna en las cuevas y con helicóptero y rapel en las simas.</li>
+<li><strong>Asombro y respeto.</strong> La naturaleza es la protagonista. El jugador aprende datos reales, pero no saquea: <em>llévate solo fotos</em>.</li>
+<li><strong>Vínculos humanos.</strong> Hay relaciones con peso emocional: Sander y su sobrina Luna, Sander y la memoria de su padre, Sander y la comunidad pemón.</li>
+<li><strong>Misterio sin certezas.</strong> Lo místico (los mawari, Kanaima, la voz del tepuy) nunca se explica del todo. El juego deja la duda al jugador.</li>
+<li><strong>Supervivencia honesta.</strong> Hay lluvia, frío en las cimas, ríos crecidos y cansancio. Nada es injusto, pero todo exige planificación.</li>
+</ol>
+<h3>Referencias de juegos (solo como inspiración)</h3>
+<table>
+<thead>
+<tr>
+<th>Juego</th>
+<th>Qué tomamos como referencia (sin copiar nombres, personajes ni assets)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>The Last of Us (Partes I y II)</td>
+<td>Vínculo adulto–adolescente, narrativa íntima, decisiones morales grises y silencios que cuentan</td>
+</tr>
+<tr>
+<td>Uncharted 4</td>
+<td>Ritmo cinematográfico, escalada fluida, escenarios verticales y banter entre personajes</td>
+</tr>
+<tr>
+<td>Rise / Shadow of the Tomb Raider</td>
+<td>Supervivencia, campamentos, tumbas opcionales con acertijos y cuerdas</td>
+</tr>
+<tr>
+<td>Horizon Zero Dawn / Forbidden West</td>
+<td>Mundo natural espectacular, escáner (aquí, la cámara de fotos) y modo foto</td>
+</tr>
+<tr>
+<td>Journey</td>
+<td>Lo místico sin palabras, los ascensos como ritual y la música que guía</td>
+</tr>
+<tr>
+<td>A Plague Tale</td>
+<td>Hermandad protectora y amenaza ambiental que se mueve como una marea</td>
+</tr>
+<tr>
+<td>Firewatch</td>
+<td>Diálogos por radio y soledad en la naturaleza</td>
+</tr>
+<tr>
+<td>Raft / Subnautica</td>
+<td>Gestión de recursos ligera y respeto por un ecosistema que no es tuyo</td>
+</tr>
+<tr>
+<td>Death Stranding</td>
+<td>Planificación de rutas, peso de la carga y terreno como enemigo</td>
+</tr>
+<tr>
+<td>Ghost of Tsushima</td>
+<td>Viento guía y estética pictórica</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>2. Historia</h2>
+<h3>2.1 Premisa</h3>
+<p><strong>Sander Feliciano</strong> (38 años) es ingeniero en Seguridad y Salud en el Trabajo. Nació en Venezuela y vive en Brasil, donde revalidó su título y trabaja con normas de seguridad en máquinas. Una madrugada recibe la noticia: su padre, <strong>Ernesto Feliciano</strong>, piloto de avioneta y antiguo baqueano de geólogos en la Guayana, murió en un accidente «extraño» cerca de Canaima. Entre sus cosas aparece un <strong>diario de campo</strong> con rutas, croquis de tepuyes, frases en pemón y un <strong>colgante de cuarzo rosado</strong>.</p>
+<p>En Santa Elena de Uairén vive <strong>Luna</strong> (15), la hija de la hermana fallecida de Sander. Él casi no la conoce. Ernesto la crió en sus últimos años. Ella se niega a quedarse atrás.</p>
+<p>Una red de <strong>minería ilegal</strong> que contamina el Caroní con mercurio también busca el diario. Lo dirige <strong>Dámaso «El Caimán» Rojas</strong>, un exsocio de Ernesto. Creen que el diario conduce a una «veta madre» de oro y diamantes bajo el Sarisariñama.</p>
+<h3>2.2 Estructura en actos</h3>
+<p><strong>Prólogo: «La frontera»</strong> (Boa Vista → Santa Elena de Uairén, Troncal 10)</p>
+<ul>
+<li>Sander cruza de Brasil a Venezuela por Pacaraima–Santa Elena. Es un tutorial de movimiento en la ciudad fronteriza: mercado, gasolinera, cambio de moneda.</li>
+<li>Conoce a Luna en la casa del abuelo. Hay tensión: «Tú nunca viniste».</li>
+<li><strong>Ritmo emocional:</strong> culpa, extrañeza y una tierra que reconoce pero que ya no es la misma.</li>
+</ul>
+<p><strong>Acto I: «La Gran Sabana»</strong> (Sector Oriental)</p>
+<ul>
+<li><strong>Cap. I, «Kako Parú»:</strong> la Quebrada de Jaspe enseña a cruzar ríos sobre el lecho de jaspe rojo. Es el primer acertijo, de piedras pasaderas.</li>
+<li><strong>Saltos Kama y Yuruaní:</strong> escalada básica, campamento y primera noche de tormenta. Luna cuenta cómo el abuelo les hablaba de Makunaima.</li>
+<li><strong>Paraitepuy:</strong> la comunidad pemón. Sander pide permiso para subir al Roraima y conoce a <strong>Nayara</strong>, guía y piloto de curiara de Kamarata, que está de visita con su familia.</li>
+<li><strong>Ritmo emocional:</strong> el viaje empieza como trámite y se vuelve un duelo compartido.</li>
+</ul>
+<p><strong>Acto II: «La morada de los dioses»</strong> (Monte Roraima y Kukenán)</p>
+<ul>
+<li><strong>Cap. II, «Valle de los Cristales»:</strong> un trekking de varios días. Hay hipotermia, neblina y los jardines de piedra. En la cima, el acertijo de refracción de luz en el Valle de los Cristales abre el compartimento secreto del diario.</li>
+<li><strong>Momento clave, el tabú del Kukenán:</strong> Luna quiere seguir la ruta del diario hacia el Kukenán. Nayara se niega: es un lugar sagrado y tabú. El jugador <strong>no puede</strong> subirlo. Si lo intenta, la niebla y la voz del tepuy lo devuelven. Respetarlo da la habilidad <strong>«Bendición del tepuy»</strong>.</li>
+<li>Los mineros aparecen: un helicóptero ilegal sobrevuela la cima. Hay que huir por la «Rampa» con lluvia torrencial.</li>
+<li><strong>Ritmo emocional:</strong> Sander se descubre protegiendo a Luna como lo hacía su padre.</li>
+</ul>
+<p><strong>Acto III: «Kerepakupai Vená»</strong> (Sector Occidental, Canaima). <em>Este es el capítulo del prototipo.</em></p>
+<ul>
+<li><strong>Cap. III:</strong> vuelo en avioneta a Canaima, que es un homenaje al oficio de Ernesto. Laguna de Canaima, curiara por el río Carrao, Cañón del Diablo por el Churún, Isla Ratón y mirador Laime.</li>
+<li><strong>Acertijo de las Piedras de Mawari:</strong> la luz cruza la niebla del salto, nace un arcoíris y aparecen las coordenadas del Sarisariñama.</li>
+<li><strong>Emboscada:</strong> El Caimán captura a Luna y obliga a Sander a entregarle la página clave. Persecución en curiara río abajo con los rápidos crecidos.</li>
+<li><strong>Cap. IV, «Corazón de Cuarcita»</strong> (Macizo Chimantá): Sander y Nayara entran en las cuevas de cuarcita (inspiradas en la Cueva Charles Brewer) para llegar antes que los mineros. Hay oscuridad, ríos subterráneos, guácharos y los hongos y biopelículas de la cueva.</li>
+<li><strong>Giro (<em>twist</em>):</strong> en la cueva, Sander encuentra el campamento abandonado de su padre y unas grabaciones. Ernesto fue quien guió a El Caimán a la región años atrás, por dinero, y descubrió demasiado tarde el daño del mercurio. Pasó sus últimos años escondiendo pistas falsas para desviarlos. <strong>Su muerte no fue un accidente.</strong></li>
+<li><strong>Ritmo emocional:</strong> la imagen idealizada del padre se rompe. Sander duda si seguir.</li>
+</ul>
+<p><strong>Acto IV: «La montaña con el agujero»</strong> (Parque Nacional Jaua-Sarisariñama)</p>
+<ul>
+<li><strong>Cap. V, «Sima Humboldt»:</strong> robar el helicóptero de los mineros (un desafío técnico para un ingeniero de seguridad: inspección de la aeronave antes de volar) y descender en rapel 314 m a la sima, una selva aislada con especies únicas como la rana <em>Stefania riae</em>.</li>
+<li><strong>Cap. VI, «Sima Martel»:</strong> rescate de Luna. El clímax es un enfrentamiento en el borde de las simas durante una tormenta eléctrica. El Caimán quiere dinamitar la pared.</li>
+<li><strong>La verdad:</strong> no hay veta madre. Lo que Ernesto protegía era el <strong>ecosistema intacto</strong> y un manantial que alimenta la cuenca. El «tesoro» es la vida misma.</li>
+<li><strong>Decisión final (dos finales):</strong><ul>
+<li><strong>«Guardián»:</strong> destruir el diario. El lugar queda secreto. Luna se queda con Nayara a aprender, y Sander vuelve a Brasil con un vacío en paz.</li>
+<li><strong>«Testigo»:</strong> entregar el diario a científicos y a la comunidad pemón para pedir protección legal. Hay más visibilidad y más riesgo. Sander se queda en Venezuela.</li>
+<li>En los dos, El Caimán cae, sin violencia gratuita: lo arrastra la propia sima, de forma ambigua y mística.</li>
+</ul>
+</li>
+</ul>
+<p><strong>Epílogo:</strong> Sander y Luna en la cima del Roraima, al amanecer, sobre un mar de nubes. Ella le pregunta: «¿Volverás?». El logo de Roraima se forma con las nubes.</p>
+<h3>2.3 Temas</h3>
+<ul>
+<li>Duelo y reconciliación con un padre imperfecto.</li>
+<li>Pertenencia: ser venezolano en la diáspora.</li>
+<li>Extractivismo frente a protección: el costo humano y ambiental de la minería ilegal.</li>
+<li>Respeto por los saberes indígenas sin apropiarse de ellos.</li>
+</ul>
+<hr>
+<h2>3. Personajes</h2>
+<h3>3.1 Protagonista: Sander Feliciano (avatar del jugador)</h3>
+<ul>
+<li><strong>Edad:</strong> 38. <strong>Origen:</strong> Venezuela; vive en Brasil.</li>
+<li><strong>Profesión:</strong> ingeniero en Seguridad y Salud en el Trabajo. Su lado técnico es una mecánica: <strong>inspecciona</strong> anclajes, cuerdas, puentes colgantes y equipos antes de usarlos (minijuego de chequeo, normas y bloqueos), lo que reduce el riesgo de caída. Trata cada travesía como un análisis de riesgo.</li>
+<li><strong>Personalidad:</strong> metódico, irónico y protector. Habla portuñol cuando se estresa, en un guiño humorístico a la diáspora.</li>
+<li><strong>Arco:</strong> de la culpa y la distancia a hacerse responsable de Luna y aceptar la imperfección del padre.</li>
+<li><strong>Apariencia:</strong> barba corta, sombrero de ala ancha y mochila de expedición. <strong>Avatar:</strong> se crea desde una foto del usuario (ver la cadena de assets).</li>
+</ul>
+<h3>3.2 Compañeros</h3>
+<table>
+<thead>
+<tr>
+<th>Personaje</th>
+<th>Rol</th>
+<th>Descripción</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Luna Feliciano</strong> (15)</td>
+<td>Compañera principal</td>
+<td>Sobrina de Sander. Rebelde, brillante con los mapas y dibujante. Lleva una cámara analógica del abuelo y es la «fotógrafa» de la galería. Siente que todos se van. Mecánica: llega a lugares estrechos, lee petroglifos dibujándolos y distrae a la fauna</td>
+</tr>
+<tr>
+<td><strong>Nayara Pérez</strong> (29)</td>
+<td>Guía y piloto de curiara</td>
+<td>Pemón de la región de Kamarata. Pragmática, con humor seco y conocimiento profundo del río. Corrige los errores turísticos de Sander. Tiene sus propias metas: que su comunidad decida sobre su tierra. Nunca es la «guía mística»: es una profesional</td>
+</tr>
+<tr>
+<td><strong>Abuelo Ramón</strong> (70+)</td>
+<td>Mentor</td>
+<td>Anciano pemón, abuelo de Nayara. Cuenta las historias de Makunaima y de los mawari. Habla en pemón y en español</td>
+</tr>
+<tr>
+<td><strong>Dra. Clara Montiel</strong> (45)</td>
+<td>Aliada por radio</td>
+<td>Bióloga de una estación científica. Habla con Sander por radio, al estilo de Firewatch. Aporta los datos de especies y alerta sobre el mercurio</td>
+</tr>
+<tr>
+<td><strong>Kai</strong></td>
+<td>Perro mestizo</td>
+<td>Perro callejero de Santa Elena que adopta a Luna. Encuentra rastros y avisa de peligros</td>
+</tr>
+</tbody></table>
+<h3>3.3 Antagonistas</h3>
+<table>
+<thead>
+<tr>
+<th>Personaje</th>
+<th>Descripción</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Dámaso «El Caimán» Rojas</strong></td>
+<td>Exsocio de Ernesto y jefe de una red de minería ilegal. Carismático y paternalista: «yo le doy trabajo a esta gente». Es un espejo oscuro de lo que Ernesto fue</td>
+</tr>
+<tr>
+<td><strong>Los «Balseros»</strong></td>
+<td>Mineros armados y operadores de balsas de dragado. Muchos son pobres y fueron reclutados por necesidad. El juego permite evitar el combate y desactivar dragas en sigilo</td>
+</tr>
+<tr>
+<td><strong>Presencia mística</strong></td>
+<td>Una sombra en la niebla que algunos llaman <strong>Kanaima</strong>. En la tradición pemón es un ser o una fuerza ligada a la venganza y la muerte. El juego <strong>nunca</strong> lo muestra como monstruo de terror genérico: es ambiguo, aparece cuando se rompe el equilibrio y castiga la codicia</td>
+</tr>
+</tbody></table>
+<h3>3.4 Representación pemón y consultoría cultural</h3>
+<ul>
+<li>Los <strong>pemón</strong> (subgrupos arekuna, kamarakoto y taurepán) son los habitantes originarios de la Gran Sabana y Canaima. En el juego son guías, pilotos, maestros, comerciantes y jóvenes con celular: <strong>personas contemporáneas</strong>, no decorado exótico.</li>
+<li><strong>Elementos culturales con respeto:</strong><ul>
+<li>El tepuy como morada de espíritus (<strong>mawari</strong>).</li>
+<li><strong>Makunaima</strong> y sus hermanos, hijos del Sol, en el origen del paisaje y del Roraima.</li>
+<li>El <strong>tabú del Kukenán</strong>.</li>
+<li>El <strong>pedir permiso</strong> antes de entrar en un lugar.</li>
+<li>La <strong>curiara</strong> y la pesca.</li>
+<li>Los cantos tradicionales, solo con permiso y con crédito.</li>
+</ul>
+</li>
+<li><strong>Lo que se evita:</strong><ul>
+<li>Estereotipos de «salvaje noble».</li>
+<li>Rituales inventados presentados como reales.</li>
+<li>Lenguaje inventado que se haga pasar por pemón.</li>
+<li>Usar a Kanaima como monstruo comercial.</li>
+</ul>
+</li>
+<li><strong>Proceso obligatorio en producción:</strong><ol>
+<li>Contratar a consultores pemón con remuneración y crédito en pantalla.</li>
+<li>Revisar el guion, los nombres, la vestimenta y la música.</li>
+<li>Grabar las voces pemón con actores pemón.</li>
+<li>Pedir el consentimiento libre, previo e informado para usar relatos tradicionales.</li>
+<li>Destinar parte de los ingresos a proyectos educativos o de guardería ambiental elegidos por las comunidades.</li>
+</ol>
+</li>
+<li><strong>Nota:</strong> los nombres de personajes del prototipo son provisionales y se validarán con los consultores.</li>
+</ul>
+<hr>
+<h2>4. Mundo</h2>
+<h3>4.1 Mapa general (regiones y capítulos)</h3>
+<table>
+<thead>
+<tr>
+<th>Región</th>
+<th>Capítulo</th>
+<th>Paisaje</th>
+<th>Movilidad dominante</th>
+<th>Época del año en el juego</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Boa Vista → Santa Elena de Uairén (Troncal 10)</td>
+<td>Prólogo</td>
+<td>Ciudad fronteriza, carretera, moriches</td>
+<td>A pie y en camioneta 4x4</td>
+<td>Seca</td>
+</tr>
+<tr>
+<td>Gran Sabana: Kako Parú (Quebrada de Jaspe), saltos Kama y Yuruaní, Paraitepuy</td>
+<td>I</td>
+<td>Sabana dorada, ríos color té y lecho de jaspe rojo</td>
+<td>A pie, 4x4 y vadeo</td>
+<td>Seca (diciembre–abril)</td>
+</tr>
+<tr>
+<td>Monte Roraima (2.810 m) y vista del Kukenán (2.680 m, Salto Kukenán de 674 m) e Ilú–Tramen</td>
+<td>II</td>
+<td>Pared, «Rampa», jardines de piedra, Valle de los Cristales, punto triple Venezuela–Brasil–Guyana</td>
+<td>Trekking y escalada</td>
+<td>Seca con niebla</td>
+</tr>
+<tr>
+<td>Canaima: laguna, río Carrao, río Churún, Cañón del Diablo, Isla Ratón, mirador Laime, Auyantepuy (2.535 m) y Salto Ángel (979 m)</td>
+<td>III</td>
+<td>Selva de galería, aguas negras y el salto más alto del mundo</td>
+<td>Curiara y a pie</td>
+<td>Lluvias (junio–noviembre)</td>
+</tr>
+<tr>
+<td>Macizo Chimantá (11 tepuyes, unos 2.550 m) y cuevas de cuarcita (Cueva Charles Brewer)</td>
+<td>IV</td>
+<td>Cuevas, ríos subterráneos, guácharos y biopelículas</td>
+<td>Linterna, cuerda y natación</td>
+<td>Lluvias</td>
+</tr>
+<tr>
+<td>Jaua-Sarisariñama: Sima Humboldt (352 m de boca, 502 m de fondo, 314 m de profundidad) y Sima Martel</td>
+<td>V–VI</td>
+<td>Selva aislada en la cima y dentro de la sima</td>
+<td>Helicóptero y rapel</td>
+<td>Tormentas</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p><strong>Nota de autenticidad:</strong> en la vida real, la Sima Humboldt está cerrada al turismo y solo se accede en expediciones científicas en helicóptero. El juego lo muestra y lo explica en la galería, sin promover visitas no autorizadas. Parte de la geografía está <strong>comprimida</strong> para la jugabilidad: por ejemplo, el Salto Ángel mide 175 m en el prototipo, frente a los 979 m reales.</p>
+</blockquote>
+<h3>4.2 Lista de escenas 3D</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Escena</th>
+<th>Hora del día</th>
+<th>Clima</th>
+<th>Iluminación y atmósfera</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Puesto fronterizo de Pacaraima–Santa Elena</td>
+<td>Madrugada</td>
+<td>Despejado</td>
+<td>Luces de sodio, neblina baja y bruma de camiones</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Casa del abuelo en Santa Elena</td>
+<td>Mañana</td>
+<td>Calor</td>
+<td>Interiores con polvo en suspensión y fotos antiguas</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Troncal 10 y sabana con moriches</td>
+<td>Mediodía</td>
+<td>Viento</td>
+<td>Sol duro, nubes altas y sombras de nubes sobre la sabana</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Quebrada de Jaspe (Kako Parú)</td>
+<td>Tarde</td>
+<td>Despejado</td>
+<td>Agua cristalina sobre jaspe rojo, cáusticas en el lecho</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Salto Kama</td>
+<td>Atardecer</td>
+<td>Brisa</td>
+<td>Contraluz dorado y arcoíris en el spray</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Campamento en el río Tek / Kukenán</td>
+<td>Noche</td>
+<td>Tormenta</td>
+<td>Relámpagos, linterna y fogata, con niveles del río subiendo</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Paraitepuy</td>
+<td>Amanecer</td>
+<td>Niebla</td>
+<td>Humo de cocina, gallos, el Roraima recortado al fondo</td>
+</tr>
+<tr>
+<td>8</td>
+<td>La «Rampa» del Roraima</td>
+<td>Mañana</td>
+<td>Llovizna</td>
+<td>Paredes con cascadas efímeras y musgo brillante</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Cima del Roraima: jardines de piedra</td>
+<td>Mediodía</td>
+<td>Niebla densa</td>
+<td>Visibilidad de 20 m, siluetas surrealistas y piscinas negras («jacuzzis»)</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Valle de los Cristales</td>
+<td>Cenital</td>
+<td>Despejado</td>
+<td>Cuarzo transparente y rosado con refracciones, el escenario del acertijo</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Mirador del Kukenán (tabú)</td>
+<td>Atardecer</td>
+<td>Niebla que avanza</td>
+<td>Salto Kukenán con bruma, susurros y tono místico</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Avioneta a Canaima</td>
+<td>Tarde</td>
+<td>Cúmulos</td>
+<td>Interior de la cabina y vista aérea del Auyantepuy</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Laguna de Canaima (prototipo)</td>
+<td>Tarde dorada</td>
+<td>Variable</td>
+<td>Playa rosada, saltos Hacha y Ucaima al fondo, agua color té</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Río Carrao y Churún (prototipo)</td>
+<td>Tarde</td>
+<td>Chubascos</td>
+<td>Selva de galería, rápidos y reflejos oscuros</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Cañón del Diablo</td>
+<td>Tarde</td>
+<td>Lluvia</td>
+<td>Paredes verticales con hilos de agua y eco</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Isla Ratón y mirador Laime (prototipo)</td>
+<td>Atardecer</td>
+<td>Spray</td>
+<td>Salto Ángel monumental, niebla y arcoíris</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Persecución en curiara</td>
+<td>Crepúsculo</td>
+<td>Tormenta</td>
+<td>Rápidos, linternas de los mineros y relámpagos</td>
+</tr>
+<tr>
+<td>18</td>
+<td>Cuevas del Chimantá</td>
+<td>Sin luz</td>
+<td>Húmedo</td>
+<td>Solo linterna, cuarcita brillante, ríos subterráneos y guácharos</td>
+</tr>
+<tr>
+<td>19</td>
+<td>Campamento abandonado de Ernesto</td>
+<td>Sin luz</td>
+<td>Goteo</td>
+<td>Lámpara de queroseno, grabadora y fotos</td>
+</tr>
+<tr>
+<td>20</td>
+<td>Vuelo al Sarisariñama</td>
+<td>Mañana</td>
+<td>Cumulonimbos</td>
+<td>Turbulencia, vista de las simas como ojos en la selva</td>
+</tr>
+<tr>
+<td>21</td>
+<td>Descenso a la Sima Humboldt</td>
+<td>Mediodía</td>
+<td>Calor húmedo</td>
+<td>Columna de luz vertical y selva en el fondo</td>
+</tr>
+<tr>
+<td>22</td>
+<td>Fondo de la sima</td>
+<td>Luz difusa</td>
+<td>Niebla</td>
+<td>Bioluminiscencia, especies endémicas y ruinas de un campamento científico</td>
+</tr>
+<tr>
+<td>23</td>
+<td>Borde de la Sima Martel (clímax)</td>
+<td>Noche</td>
+<td>Tormenta eléctrica</td>
+<td>Relámpagos que revelan la sima y la lluvia horizontal</td>
+</tr>
+<tr>
+<td>24</td>
+<td>Epílogo en la cima del Roraima</td>
+<td>Amanecer</td>
+<td>Mar de nubes</td>
+<td>Luz rosa y el logo formado por las nubes</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>5. Cámaras</h2>
+<table>
+<thead>
+<tr>
+<th>Cámara</th>
+<th>Uso</th>
+<th>Parámetros (producción / prototipo)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Sobre el hombro</strong> (por defecto)</td>
+<td>Exploración a pie</td>
+<td>Desplazada 0,65 m a la derecha, a 1,65 m de altura y 4,2 m de distancia. FOV de 60°. Colisión con el terreno. Cambio de hombro con la tecla C (producción)</td>
+</tr>
+<tr>
+<td><strong>Apuntado y foto</strong></td>
+<td>Cámara de Luna y prismáticos</td>
+<td>FOV de 30–45°, sensibilidad reducida y profundidad de campo</td>
+</tr>
+<tr>
+<td><strong>Escalada</strong></td>
+<td>Paredes y cornisas</td>
+<td>Se aleja a 6–8 m y se abre lateralmente para leer la ruta. Se inclina hacia arriba al buscar el siguiente agarre</td>
+</tr>
+<tr>
+<td><strong>Curiara</strong></td>
+<td>Navegación</td>
+<td>A 9 m detrás y 2,6 m de altura. Sigue la proa con retraso y añade bamboleo según la corriente</td>
+</tr>
+<tr>
+<td><strong>Rieles cinemáticos</strong></td>
+<td>Revelaciones (el salto, las simas)</td>
+<td>Splines Catmull-Rom con <em>ease in/out</em>, barras de cine (letterbox) y <em>skip</em> con Espacio</td>
+</tr>
+<tr>
+<td><strong>Rapel</strong></td>
+<td>Simas</td>
+<td>Vista cenital-lateral con el vacío visible y ligero vértigo (FOV dinámico)</td>
+</tr>
+<tr>
+<td><strong>Cuevas</strong></td>
+<td>Chimantá</td>
+<td>Más cercana (3 m) con viñeta y luz de linterna</td>
+</tr>
+<tr>
+<td><strong>Modo foto</strong></td>
+<td>En cualquier momento</td>
+<td>Cámara libre a 60 m del jugador. En producción: filtros, hora del día, poses de Sander y Luna, logo y marca de agua opcional</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>6. Sistemas de juego</h2>
+<h3>6.1 Movimiento</h3>
+<ul>
+<li><strong>A pie:</strong> caminar, correr (con resistencia), saltar, agacharse y vadear agua poco profunda. El agua profunda requiere curiara o nadar (producción).</li>
+<li><strong>Escalada:</strong><ul>
+<li>Agarres marcados de forma natural (vetas de cuarcita más claras).</li>
+<li>Pitones y cuerda.</li>
+<li>Péndulos.</li>
+<li>Saltos de agarre con resistencia.</li>
+</ul>
+</li>
+<li><strong>Curiara:</strong> remo o motor. La corriente depende de la estación. Hay rápidos, troncos y bancos de arena.</li>
+<li><strong>Rapel y tirolesa:</strong> en las simas y los cañones.</li>
+<li><strong>4x4:</strong> solo en el prólogo y el Acto I, por caminos de tierra.</li>
+</ul>
+<h3>6.2 Supervivencia</h3>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Qué la afecta</th>
+<th>Consecuencia</th>
+<th>Cómo se maneja</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Resistencia</strong></td>
+<td>Correr, escalar, cargar peso o la lluvia</td>
+<td>Se baja el ritmo y aumenta el riesgo de caída</td>
+<td>Beber agua, comer casabe, descansar y llevar la ropa adecuada</td>
+</tr>
+<tr>
+<td><strong>Temperatura</strong></td>
+<td>La altura (cimas de 2.500–2.800 m), el viento, estar mojado o la noche</td>
+<td><strong>Hipotermia:</strong> temblor, visión borrosa y menor precisión</td>
+<td>Fogata, ropa térmica, refugio bajo roca y té caliente</td>
+</tr>
+<tr>
+<td><strong>Humedad</strong></td>
+<td>La lluvia o los ríos</td>
+<td>Ropa más pesada, cerillas mojadas</td>
+<td>Poncho, bolsa estanca y secado en el campamento</td>
+</tr>
+<tr>
+<td><strong>Hidratación</strong></td>
+<td>El calor de la sabana</td>
+<td>Fatiga</td>
+<td>Cantimplora y pastillas potabilizadoras</td>
+</tr>
+<tr>
+<td><strong>Lesiones</strong></td>
+<td>Caídas o mordeduras</td>
+<td>Cojera y sangrado</td>
+<td>Botiquín y vendajes. Sander puede «inspeccionar» y prevenir caídas</td>
+</tr>
+<tr>
+<td><strong>Nivel del río</strong></td>
+<td>La lluvia en la cima</td>
+<td>Cruces imposibles o rutas nuevas</td>
+<td>Esperar, leer las nubes sobre el tepuy y planificar</td>
+</tr>
+</tbody></table>
+<h3>6.3 Ciclo día/noche y estaciones</h3>
+<ul>
+<li>El ciclo dura unos 40 minutos reales. De noche aparecen otras especies (guácharos, ranas), las cuevas se vuelven más peligrosas y hay estrellas sobre la sabana.</li>
+<li><strong>Estación seca:</strong> permite cruzar ríos a pie y hacer trekking, pero no navegar hasta el Salto Ángel.</li>
+<li><strong>Estación de lluvias:</strong> permite navegar el Carrao y el Churún, pero trae riesgo de crecidas y saltos espectaculares.</li>
+</ul>
+<h3>6.4 Recursos y fabricación</h3>
+<table>
+<thead>
+<tr>
+<th>Recurso</th>
+<th>Dónde se obtiene</th>
+<th>Para qué sirve</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Fibra de moriche</td>
+<td>Palmas moriche en la sabana</td>
+<td>Cuerda básica y cestas</td>
+</tr>
+<tr>
+<td>Resina</td>
+<td>Árboles de selva</td>
+<td>Antorchas y sellar la curiara</td>
+</tr>
+<tr>
+<td>Leña seca</td>
+<td>Bajo rocas, en la estación seca</td>
+<td>Fogatas</td>
+</tr>
+<tr>
+<td>Casabe</td>
+<td>Comercio en comunidades</td>
+<td>Comida que da mucha resistencia</td>
+</tr>
+<tr>
+<td>Agua</td>
+<td>Ríos (potabilizada)</td>
+<td>Hidratación</td>
+</tr>
+<tr>
+<td>Pilas</td>
+<td>Comercio o campamentos de mineros</td>
+<td>Linterna</td>
+</tr>
+<tr>
+<td>Piezas de metal</td>
+<td>Dragas desactivadas</td>
+<td>Mejoras de equipo</td>
+</tr>
+<tr>
+<td>Medicinas</td>
+<td>Botiquines</td>
+<td>Curar lesiones</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p><strong>Regla ética:</strong> nunca se recolectan cristales, orquídeas, Heliamphora ni animales. Esos elementos solo se <strong>fotografían</strong> para la galería. La artesanía usa materiales comprados o permitidos.</p>
+</blockquote>
+<p><strong>Recetas de ejemplo:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Receta</th>
+<th>Ingredientes</th>
+<th>Efecto</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Cuerda trenzada</td>
+<td>3 fibras de moriche</td>
+<td>Rapel corto</td>
+</tr>
+<tr>
+<td>Antorcha</td>
+<td>Leña y resina</td>
+<td>Luz y ahuyenta murciélagos</td>
+</tr>
+<tr>
+<td>Poncho improvisado</td>
+<td>Lona y resina</td>
+<td>Protección parcial contra la lluvia</td>
+</tr>
+<tr>
+<td>Parche de curiara</td>
+<td>Resina y tela</td>
+<td>Repara daños</td>
+</tr>
+<tr>
+<td>Té de hierbas</td>
+<td>Agua y hojas compradas</td>
+<td>Calor corporal</td>
+</tr>
+</tbody></table>
+<h3>6.5 Árbol de habilidades</h3>
+<p>Hay tres ramas y se gana un punto por capítulo, por cada meta de galería y por cada misión secundaria.</p>
+<table>
+<thead>
+<tr>
+<th>Rama <strong>Baqueano</strong> (exploración)</th>
+<th>Rama <strong>Ingeniero</strong> (seguridad y técnica)</th>
+<th>Rama <strong>Mawari</strong> (conexión y misterio)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Paso firme: −20 % de resistencia en pendientes</td>
+<td>Inspección: revela agarres y anclajes peligrosos</td>
+<td>Escuchar el tepuy: pulso que indica coleccionables cercanos</td>
+</tr>
+<tr>
+<td>Lector del río: ves corrientes y rápidos</td>
+<td>Nudos seguros: rapel más rápido y sin fallo</td>
+<td>Bendición del tepuy: se gana al respetar el Kukenán; más calor y menos niebla</td>
+</tr>
+<tr>
+<td>Pulmones de sabana: +25 % de resistencia</td>
+<td>Bloqueo y etiquetado: desactivar dragas sin ruido</td>
+<td>Paso silencioso: los animales no huyen; mejores fotos</td>
+</tr>
+<tr>
+<td>Baqueano nocturno: mejor visión de noche</td>
+<td>Reparador: arreglar curiara, linterna y radio con menos piezas</td>
+<td>Memoria de Makunaima: lee petroglifos más rápido; pistas extra</td>
+</tr>
+<tr>
+<td>Corredor de cornisas: salto de agarre extendido</td>
+<td>Plan de rescate: Luna se recupera más rápido</td>
+<td>Equilibrio: menos hipotermia y más resistencia al miedo en las cuevas</td>
+</tr>
+</tbody></table>
+<h3>6.6 Combate y sigilo (bajo y opcional)</h3>
+<ul>
+<li>Se prioriza <strong>evitar, distraer y desactivar</strong>. Sander no es un soldado: tiene machete (herramienta), honda y bengalas.</li>
+<li>Hay <strong>sigilo</strong> en la vegetación alta, distracción con piedras y desactivación de motores de dragas, que da recompensa ambiental.</li>
+<li>Los enfrentamientos son inevitables solo en dos momentos de la historia y se resuelven con el entorno: cortar una cuerda, derrumbar una draga.</li>
+</ul>
+<hr>
+<h2>7. Misiones</h2>
+<h3>7.1 Principales (por capítulo)</h3>
+<table>
+<thead>
+<tr>
+<th>Capítulo</th>
+<th>Misión</th>
+<th>Objetivos</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Prólogo</td>
+<td>«La frontera»</td>
+<td>Cruzar la aduana, encontrar la casa, hablar con Luna y recuperar el diario</td>
+</tr>
+<tr>
+<td>I</td>
+<td>«Kako Parú»</td>
+<td>Cruzar la Quebrada de Jaspe, llegar al Kama, acampar en la tormenta y pedir permiso en Paraitepuy</td>
+</tr>
+<tr>
+<td>II</td>
+<td>«La morada de los dioses»</td>
+<td>Subir la Rampa, sobrevivir a la noche en la cima, resolver el Valle de los Cristales, respetar el Kukenán y escapar del helicóptero</td>
+</tr>
+<tr>
+<td>III</td>
+<td>«Kerepakupai Vená» <em>(prototipo)</em></td>
+<td>Hablar con Nayara, subir a la curiara, remontar el Carrao y el Churún hasta Isla Ratón, caminar al mirador Laime, hablar con el abuelo Ramón, resolver las Piedras de Mawari y contemplar el salto</td>
+</tr>
+<tr>
+<td>III-b</td>
+<td>«Río abajo»</td>
+<td>Perseguir la lancha de El Caimán por los rápidos del Carrao</td>
+</tr>
+<tr>
+<td>IV</td>
+<td>«Corazón de Cuarcita»</td>
+<td>Entrar al Chimantá, restablecer la luz, seguir a los guácharos y encontrar el campamento de Ernesto</td>
+</tr>
+<tr>
+<td>V</td>
+<td>«Sima Humboldt»</td>
+<td>Robar e inspeccionar el helicóptero, descender en rapel, documentar la especie y orientarse en el fondo</td>
+</tr>
+<tr>
+<td>VI</td>
+<td>«Sima Martel»</td>
+<td>Rescatar a Luna, impedir la voladura y tomar la decisión final</td>
+</tr>
+</tbody></table>
+<h3>7.2 Secundarias</h3>
+<table>
+<thead>
+<tr>
+<th>Misión</th>
+<th>Región</th>
+<th>Descripción</th>
+<th>Recompensa</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>El último vuelo</strong></td>
+<td>Canaima</td>
+<td>Reunir las piezas de la avioneta de Ernesto en el campamento</td>
+<td>Vestimenta «Chaqueta de piloto»</td>
+</tr>
+<tr>
+<td><strong>Aguas limpias</strong></td>
+<td>Carrao</td>
+<td>Desactivar tres dragas ilegales y medir el mercurio con la Dra. Montiel</td>
+<td>Habilidad y punto de Ingeniero</td>
+</tr>
+<tr>
+<td><strong>Cuaderno de Luna</strong></td>
+<td>Todo el mapa</td>
+<td>Ayudar a Luna a dibujar 12 vistas</td>
+<td>Página final del diario y escena especial</td>
+</tr>
+<tr>
+<td><strong>Las voces del río</strong></td>
+<td>Kamarata</td>
+<td>Grabar historias de ancianos, con su permiso</td>
+<td>Pistas extra de Mawari</td>
+</tr>
+<tr>
+<td><strong>Moriches y guacamayas</strong></td>
+<td>Gran Sabana</td>
+<td>Fotografiar las guacamayas en los moriches al amanecer</td>
+<td>Mejora de la cámara</td>
+</tr>
+<tr>
+<td><strong>Guácharos</strong></td>
+<td>Chimantá</td>
+<td>Seguir el canto de los guácharos para salir de la cueva</td>
+<td>Atajo</td>
+</tr>
+<tr>
+<td><strong>Ranas negras</strong></td>
+<td>Roraima</td>
+<td>Fotografiar cinco <em>Oreophrynella</em> sin molestarlas</td>
+<td>Habilidad «Paso silencioso»</td>
+</tr>
+<tr>
+<td><strong>Rescate en el Yuruaní</strong></td>
+<td>Gran Sabana</td>
+<td>Ayudar a turistas atrapados por una crecida, como ingeniero de seguridad</td>
+<td>Equipo «Arnés certificado»</td>
+</tr>
+</tbody></table>
+<h3>7.3 Metas y logros</h3>
+<ul>
+<li><strong>Galería completa:</strong> 120 hallazgos (60 de flora y fauna, 25 culturales, 20 geológicos y 15 de historia familiar).</li>
+<li><strong>Llévate solo fotos:</strong> terminar el juego sin dañar ni extraer nada (se rastrea de forma oculta).</li>
+<li><strong>Respeto:</strong> no intentar escalar el Kukenán.</li>
+<li><strong>Guardián o Testigo:</strong> los dos finales.</li>
+<li><strong>Sin rastro:</strong> desactivar todas las dragas sin ser visto.</li>
+<li><strong>Ingeniero prevenido:</strong> inspeccionar el 100 % de los anclajes.</li>
+</ul>
+<hr>
+<h2>8. Acertijos</h2>
+<ol>
+<li><strong>Piedras pasaderas de jaspe (Kako Parú).</strong> Las losas rojas del lecho brillan distinto según su textura. Solo las vetas continuas son firmes. Sander las inspecciona con agua, porque el jaspe húmedo revela las grietas. El patrón sigue la forma de una constelación que Luna recuerda del abuelo. Si te equivocas, resbalas a una poza: no hay muerte, solo vuelves al inicio.</li>
+<li><strong>Refracción en el Valle de los Cristales (Roraima).</strong> A mediodía, un rayo entra por una grieta. Hay que orientar espejos naturales de cuarzo <strong>sin arrancarlos</strong>: se gira la cámara o una lámina de mica del equipo para redirigir la luz, o se desplazan piedras móviles que proyectan sombras. La luz, descompuesta en colores, debe tocar tres petroglifos en el orden del canto de Makunaima. La versión del prototipo son las «Piedras de Mawari».</li>
+<li><strong>Las Piedras de Mawari (Canaima, prototipo).</strong> Tres prismas tallados en pivotes giran en pasos de 45°. El sol sale de la Piedra del Sol y hay que encadenar Sol → Prisma 1 → Prisma 2 → Prisma 3 → Altar. Cada prisma alineado se ilumina. Al completarlo, nace un arcoíris en la niebla del salto y aparecen las coordenadas grabadas en el altar.</li>
+<li><strong>El reloj del río (Carrao y Churún).</strong> El nivel del agua sube después de cada aguacero en la cima del Auyantepuy, con un retraso de unos minutos. Para pasar el Cañón del Diablo hay que leer las nubes y elegir cuándo entrar: con agua alta se cruzan las rocas, con agua baja se descubre la entrada a una cueva.</li>
+<li><strong>Petroglifos de Makunaima (varias regiones).</strong> Hay espirales, figuras humanas y animales. Luna los calca en su cuaderno. Juntando tres, se forma una frase visual (sol, agua y montaña) que abre rutas. Se usa el <strong>orden</strong> de un relato, no símbolos inventados que se presenten como reales.</li>
+<li><strong>Descenso a la Sima Humboldt.</strong> Es un acertijo de rutas: se eligen los puntos de anclaje en la pared, inspeccionando la roca (tiene un sistema de riesgo), con cuerda limitada (314 m más la reserva). Hay que gestionar el peso, el viento y la lluvia, y además el péndulo para alcanzar cornisas con vegetación.</li>
+<li><strong>Laberinto de cuarcita (Chimantá).</strong> Las corrientes de aire y el canto de los guácharos indican la salida. La linterna tiene batería limitada: hay que apagarla para ver los hongos y las biopelículas que brillan levemente (estilizado).</li>
+<li><strong>Las luces del helicóptero.</strong> Es una lista de chequeo antes del vuelo: un minijuego de seguridad donde se ordenan las inspecciones. Un error causa turbulencia, pero no muerte.</li>
+</ol>
+<hr>
+<h2>9. Dificultad</h2>
+<table>
+<thead>
+<tr>
+<th>Modo</th>
+<th>Para quién</th>
+<th>Ajustes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Historia («Turista»)</strong></td>
+<td>Para disfrutar la narrativa</td>
+<td>Supervivencia desactivada, acertijos con pistas automáticas y combate saltable</td>
+</tr>
+<tr>
+<td><strong>Normal («Baqueano»)</strong></td>
+<td>Equilibrado</td>
+<td>Supervivencia ligera, pistas a demanda y checkpoints frecuentes</td>
+</tr>
+<tr>
+<td><strong>Difícil («Expedición»)</strong></td>
+<td>Veteranos</td>
+<td>Hipotermia real, recursos escasos, sin marcadores en el HUD y menos checkpoints</td>
+</tr>
+<tr>
+<td><strong>Realista («Tepuy»)</strong></td>
+<td>Desafío</td>
+<td>Muerte permanente por capítulo, sin mapa (solo el diario), clima severo y la cámara solo en el modo foto</td>
+</tr>
+</tbody></table>
+<p><strong>Accesibilidad:</strong></p>
+<ul>
+<li>Subtítulos grandes con nombre y color.</li>
+<li>Modos para daltonismo (los rayos del acertijo con patrones además de colores).</li>
+<li>Remapeo completo de controles y control con una sola mano.</li>
+<li>Saltar los acertijos tras tres intentos.</li>
+<li>Desactivar el balanceo de la cámara (para evitar mareos).</li>
+<li>Narración de menús.</li>
+</ul>
+<hr>
+<h2>10. Vestimentas (con atributos)</h2>
+<table>
+<thead>
+<tr>
+<th>Vestimenta</th>
+<th>Estilo</th>
+<th>Resistencia</th>
+<th>Recuperación</th>
+<th>Lluvia</th>
+<th>Frío</th>
+<th>Velocidad</th>
+<th>Cómo se obtiene</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Camisa de campo <em>(prototipo)</em></td>
+<td>Algodón, sombrero de ala ancha</td>
+<td>100</td>
+<td>×1,0</td>
+<td>0 %</td>
+<td>0 %</td>
+<td>×1,0</td>
+<td>Inicio</td>
+</tr>
+<tr>
+<td>Chaqueta impermeable Churún <em>(prototipo)</em></td>
+<td>Azul petróleo</td>
+<td>100</td>
+<td>×0,95</td>
+<td>80 %</td>
+<td>20 %</td>
+<td>×0,97</td>
+<td>Inicio (prototipo) / tienda de Canaima</td>
+</tr>
+<tr>
+<td>Equipo de trekking Roraima <em>(prototipo)</em></td>
+<td>Capas técnicas</td>
+<td>130</td>
+<td>×1,1</td>
+<td>40 %</td>
+<td>70 %</td>
+<td>×1,0</td>
+<td>Inicio (prototipo) / Paraitepuy</td>
+</tr>
+<tr>
+<td>Franela Vinotinto <em>(prototipo)</em></td>
+<td>Camiseta de la selección</td>
+<td>110</td>
+<td>×1,2</td>
+<td>0 %</td>
+<td>0 %</td>
+<td>×1,06</td>
+<td>4 hallazgos en la galería</td>
+</tr>
+<tr>
+<td>Chaqueta de piloto de Ernesto</td>
+<td>Cuero gastado</td>
+<td>110</td>
+<td>×1,0</td>
+<td>30 %</td>
+<td>50 %</td>
+<td>×1,0</td>
+<td>Misión «El último vuelo»</td>
+</tr>
+<tr>
+<td>Poncho de lluvia</td>
+<td>Lona amarilla</td>
+<td>100</td>
+<td>×1,0</td>
+<td>95 %</td>
+<td>10 %</td>
+<td>×0,95</td>
+<td>Comercio</td>
+</tr>
+<tr>
+<td>Traje de espeleología</td>
+<td>Overol y casco con luz</td>
+<td>100</td>
+<td>×1,0</td>
+<td>50 %</td>
+<td>40 %</td>
+<td>×0,9</td>
+<td>Chimantá; linterna extra</td>
+</tr>
+<tr>
+<td>Arnés certificado</td>
+<td>Equipo de altura</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>Misión «Rescate en el Yuruaní»; cuerda +20 %</td>
+</tr>
+<tr>
+<td>Ropa de Brasil</td>
+<td>Camiseta verde y amarilla, guiño a su vida en Brasil</td>
+<td>105</td>
+<td>×1,1</td>
+<td>0 %</td>
+<td>0 %</td>
+<td>×1,03</td>
+<td>Prólogo</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>Los atributos se aplican en el prototipo. Las prendas no son solo cosméticas: cambian cómo planificas cada región.</p>
+</blockquote>
+<hr>
+<h2>11. Galería de hallazgos («Llévate solo fotos»)</h2>
+<p>Cada hallazgo es una foto con una ficha: nombre, tipo, un texto narrativo y un <strong>dato real</strong>. La galería es la enciclopedia del juego.</p>
+<p><strong>Ejemplos (los seis primeros están en el prototipo):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Hallazgo</th>
+<th>Tipo</th>
+<th>Dato real</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Página del diario de Ernesto</td>
+<td>Historia</td>
+<td>— (narrativa)</td>
+</tr>
+<tr>
+<td>Orquídea de sabana (<em>Epidendrum</em>)</td>
+<td>Flora</td>
+<td>Venezuela tiene más de 1.500 especies de orquídeas</td>
+</tr>
+<tr>
+<td>Petroglifo de Makunaima</td>
+<td>Cultura</td>
+<td>Los sitios sagrados no se tocan, no se marcan y no se mueven</td>
+</tr>
+<tr>
+<td>Gallito de las rocas (<em>Rupicola rupicola</em>)</td>
+<td>Fauna</td>
+<td>Anida en paredes rocosas del Escudo Guayanés</td>
+</tr>
+<tr>
+<td>Heliamphora</td>
+<td>Flora</td>
+<td>Casi todas las especies son endémicas de los tepuyes</td>
+</tr>
+<tr>
+<td>Ranita negra (<em>Oreophrynella</em>)</td>
+<td>Fauna</td>
+<td>Camina en lugar de saltar y rueda como bolita si se asusta</td>
+</tr>
+<tr>
+<td>Cuarzo del Valle de los Cristales</td>
+<td>Geología</td>
+<td>Su extracción está prohibida por ley</td>
+</tr>
+<tr>
+<td>Lecho de jaspe de Kako Parú</td>
+<td>Geología</td>
+<td>El jaspe es una variedad de sílice. No se raspa</td>
+</tr>
+<tr>
+<td><em>Stefania riae</em></td>
+<td>Fauna</td>
+<td>Rana endémica del Sarisariñama</td>
+</tr>
+<tr>
+<td>Guácharo (<em>Steatornis caripensis</em>)</td>
+<td>Fauna</td>
+<td>Ave nocturna que se orienta por ecolocalización</td>
+</tr>
+<tr>
+<td>Formación Roraima</td>
+<td>Geología</td>
+<td>Areniscas y cuarcitas precámbricas de 1.500 a 3.000 millones de años</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>12. Herramientas y piezas que ayudan</h2>
+<table>
+<thead>
+<tr>
+<th>Herramienta</th>
+<th>Función</th>
+<th>Mejora</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Diario de Ernesto</td>
+<td>Mapa, pistas y lore. En el prototipo activa el minimapa</td>
+<td>Páginas recuperadas</td>
+</tr>
+<tr>
+<td>Cámara analógica (Luna)</td>
+<td>Fotografiar para la galería</td>
+<td>Zoom y estabilizador</td>
+</tr>
+<tr>
+<td>Machete</td>
+<td>Abrir trocha y cortar lianas</td>
+<td>Filo</td>
+</tr>
+<tr>
+<td>Cuerda y arnés</td>
+<td>Rapel, péndulo y anclajes</td>
+<td>Longitud y certificación</td>
+</tr>
+<tr>
+<td>Linterna frontal</td>
+<td>Cuevas y noche</td>
+<td>Batería y haz</td>
+</tr>
+<tr>
+<td>Cantimplora <em>(prototipo)</em></td>
+<td>Recupera resistencia; se rellena en el río</td>
+<td>Capacidad y filtro</td>
+</tr>
+<tr>
+<td>Botiquín</td>
+<td>Curar lesiones</td>
+<td>Capacidad</td>
+</tr>
+<tr>
+<td>Radio</td>
+<td>Contacto con la Dra. Montiel</td>
+<td>Alcance</td>
+</tr>
+<tr>
+<td>Brújula</td>
+<td>Orientarse en la niebla</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Prismáticos</td>
+<td>Ver rutas y fauna lejana</td>
+<td>Zoom</td>
+</tr>
+<tr>
+<td>Bengalas</td>
+<td>Señales y ahuyentar</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Bolsa estanca</td>
+<td>Protege objetos de la lluvia</td>
+<td>—</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>13. Amenazas</h2>
+<ul>
+<li><strong>Naturaleza:</strong><ul>
+<li>Crecidas súbitas, rayos en las cimas e hipotermia.</li>
+<li>Desprendimientos en las paredes y niebla que desorienta.</li>
+<li>Rápidos y remolinos.</li>
+</ul>
+</li>
+<li><strong>Fauna:</strong> jaguar (encuentros tensos, se evita y nunca se mata), anaconda en caños, serpientes como la mapanare, raya de río y avispas.</li>
+<li><strong>Mineros ilegales:</strong> dragas, balsas, patrullas y helicóptero. Hay mercurio en el agua (se muestran efectos ambientales).</li>
+<li><strong>Presencia mística:</strong> sombras en la niebla y susurros. Aparece si el jugador actúa con codicia: intentar extraer algo, profanar un sitio o escalar el Kukenán.</li>
+</ul>
+<hr>
+<h2>14. Flora y fauna (especies reales)</h2>
+<p><strong>Flora:</strong></p>
+<ul>
+<li><em>Heliamphora</em> (plantas jarra del sol).</li>
+<li><em>Drosera</em> (rocío del sol).</li>
+<li><em>Utricularia</em> (utricularias, algunas con flores grandes que viven en bromelias).</li>
+<li><em>Brocchinia</em> (bromelia carnívora).</li>
+<li>Bromelias terrestres y epífitas.</li>
+<li>Orquídeas (<em>Epidendrum</em>; <em>Cattleya mossiae</em>, la flor nacional, como guiño).</li>
+<li><em>Stegolepis</em>.</li>
+<li>Moriche (<em>Mauritia flexuosa</em>).</li>
+<li>Helechos arborescentes.</li>
+<li>Selva de galería.</li>
+<li><em>Sloanea</em> en el Sarisariñama.</li>
+</ul>
+<p><strong>Fauna:</strong></p>
+<ul>
+<li>Ranas <em>Oreophrynella</em> y <em>Stefania riae</em>.</li>
+<li>Jaguar, puma, danta (tapir), oso hormiguero y chigüire.</li>
+<li>Anaconda y caimán del Orinoco (mención).</li>
+<li>Gallito de las rocas, águila arpía, guacamayas, tucanes, colibríes y guácharos.</li>
+<li>Nutria gigante (perro de agua) y delfín de río en el Caroní (mención).</li>
+<li>Peces de aguas negras y mariposas <em>Morpho</em>.</li>
+</ul>
+<blockquote>
+<p>Comportamientos IA: animales con rutinas (alimentarse, huir, curiosidad). La cámara con «Paso silencioso» permite fotos raras. Nunca se recompensa dañar animales.</p>
+</blockquote>
+<hr>
+<h2>15. Interfaz (UI/HUD)</h2>
+<ul>
+<li><strong>Filosofía:</strong> HUD mínimo y contextual, que se desvanece al explorar.</li>
+<li><strong>Objetivo actual:</strong> arriba a la izquierda, con el título de la misión y la meta de galería.</li>
+<li><strong>Resistencia:</strong> abajo a la izquierda, con una barra verde que pasa a naranja cuando baja. Al lado, iconos de estado: lluvia, frío y agua.</li>
+<li><strong>Minimapa circular</strong> (el diario de Ernesto): arriba a la derecha, con un marcador dorado para el objetivo. Se oculta con M. En el modo Expedición no existe.</li>
+<li><strong>Indicador de interacción:</strong> «E Fotografiar…» en el centro, abajo.</li>
+<li><strong>Avisos:</strong> abajo a la derecha (hallazgos, objetivos y clima).</li>
+<li><strong>Nombre del lugar:</strong> aparece en grande en tipografía Cinzel al entrar en una zona.</li>
+<li><strong>Menú de mochila</strong> (Tab o I), con pestañas:<ul>
+<li>Galería.</li>
+<li>Mochila (herramientas).</li>
+<li>Vestimentas, con atributos.</li>
+<li>Mapa.</li>
+<li>Controles.</li>
+</ul>
+</li>
+<li><strong>Menú principal:</strong><ul>
+<li>Logo del Roraima con una órbita de cámara sobre el Auyantepuy de fondo.</li>
+<li>Comenzar, Continuar, Controles y Créditos.</li>
+</ul>
+</li>
+<li><strong>Pausa:</strong> sensibilidad, volumen, reiniciar el progreso y volver al menú.</li>
+<li><strong>Tipografía:</strong> Cinzel para títulos (de inspiración pétrea) y Montserrat para el texto.</li>
+<li><strong>Paleta:</strong><ul>
+<li>Dorado (#F3D79A).</li>
+<li>Arena (#F6E6C4).</li>
+<li>Té oscuro (#3A1712).</li>
+<li>Arenisca (#C46A4A).</li>
+<li>Verde selva (#2F5A2A).</li>
+</ul>
+</li>
+</ul>
+<h2>16. Audio</h2>
+<ul>
+<li><strong>Música:</strong> orquesta pequeña con cuerdas, cuatro venezolano, maracas, flautas de caña y percusión de agua. Los temas se asocian a lugares: un tema de sabana abierta y otro de cueva grave. Los coros pemón se graban solo con permiso y crédito.</li>
+<li><strong>Ambiente:</strong> un rumor del salto que cambia con la distancia, río, lluvia en las hojas, guácharos, ranas nocturnas y viento en las cimas.</li>
+<li><strong>Voces:</strong> español venezolano natural, con regionalismos de Bolívar y portuñol en Sander. Las líneas en pemón las graban hablantes nativos.</li>
+<li><strong>Prototipo:</strong> audio procedural en WebAudio. Hay ruido filtrado para el salto y el río, y trinos sintéticos. No usa archivos externos.</li>
+</ul>
+<h2>17. Dirección de arte</h2>
+<ul>
+<li><strong>Estilo:</strong> realismo pictórico, con iluminación cinematográfica y saturación controlada. Los tepuyes con estratos de arenisca rosada y negra, y musgo verde intenso.</li>
+<li><strong>Formas clave:</strong> horizontales (mesetas) contra verticales (saltos y paredes). Los tepuyes siempre tienen nubes que cortan la pared.</li>
+<li><strong>Agua:</strong> ríos color té con reflejos cobrizos y espuma blanca en los rápidos, en contraste con el agua cristalina sobre jaspe.</li>
+<li><strong>Iluminación por región:</strong><ul>
+<li>Sabana: dorada y dura.</li>
+<li>Cimas: niebla fría y difusa.</li>
+<li>Canaima: tarde dorada con spray.</li>
+<li>Cuevas: linterna cálida contra la cuarcita fría.</li>
+<li>Simas: una columna de luz cenital.</li>
+</ul>
+</li>
+<li><strong>Personajes:</strong> ropa funcional y real de expedición. Los pemón visten ropa contemporánea, con detalles tradicionales solo donde los consultores lo validen.</li>
+<li><strong>Prototipo:</strong> low-poly estilizado, con terreno procedural, shader de estratos en las paredes, agua color té con fresnel, salto con shader, niebla de partículas, nubes en las cimas y lluvia.</li>
+</ul>
+<hr>
+<h2>18. Prototipo jugable (vertical slice): «Capítulo III — Kerepakupai Vená»</h2>
+<p><strong>Qué incluye</strong> (la carpeta <code>game/</code> dentro del zip):</p>
+<ul>
+<li>Un mundo de unos 1 km² con un terreno procedural:<ul>
+<li>La <strong>Laguna de Canaima</strong>, con playa rosada.</li>
+<li>El <strong>río Carrao → Churún</strong>, navegable.</li>
+<li><strong>Isla Ratón</strong>, con su embarcadero.</li>
+<li>La colina del <strong>mirador Laime</strong>.</li>
+<li>El <strong>Auyantepuy</strong>, con pared de estratos y el <strong>Salto Ángel</strong> hecho con shader, niebla y arcoíris.</li>
+<li>Los tepuyes Kurún, Kusarí y Nonoy al fondo.</li>
+</ul>
+</li>
+<li><strong>Sander</strong> en tercera persona, con modelo provisional low-poly animado. Carga automáticamente <code>public/models/sander.glb</code> si existe.</li>
+<li><strong>Curiara</strong> jugable, con cámara propia. También permite fotografiar desde la curiara.</li>
+<li><strong>Misión principal</strong> de 7 objetivos con diálogos de Nayara y del abuelo Ramón.</li>
+<li><strong>Acertijo</strong> de las Piedras de Mawari, con rayos de luz.</li>
+<li><strong>Galería</strong> de 6 hallazgos, con meta de 4 que desbloquea la Franela Vinotinto.</li>
+<li><strong>4 vestimentas</strong> con atributos reales en el juego.</li>
+<li>Cantimplora con rellenado en el río, resistencia y chubascos que afectan la recuperación.</li>
+<li>Minimapa, modo foto, intro cinemática con rieles, menú principal con logo, pausa y guardado en <code>localStorage</code>.</li>
+</ul>
+<p><strong>Capturas del prototipo funcionando (Chrome headless, WebGL por software):</strong></p>
+<p><img src="file:///workspace/sanderverse/shots/00-heroe-mirador.png" alt="Sander en el mirador Laime frente a Kerepakupai Vená"></p>
+<p><img src="file:///workspace/sanderverse/shots/09-dialogo-nayara.png" alt="Laguna de Canaima y diálogo con Nayara"></p>
+<p><img src="file:///workspace/sanderverse/shots/08-curiara-3ra-persona.png" alt="Curiara en el río Carrao"></p>
+<p><img src="file:///workspace/sanderverse/shots/05-enigma-piedras.png" alt="Enigma de las Piedras de Mawari"></p>
+<p><img src="file:///workspace/sanderverse/shots/10-galeria.png" alt="Galería de hallazgos"></p>
+<p><strong>Cómo se juega:</strong> <code>npm install</code>, después <code>npm run dev</code> y se abre <code>http://localhost:5173</code>. El flujo de la misión es este:</p>
+<ol>
+<li>Hablar con Nayara.</li>
+<li>Subir a la curiara.</li>
+<li>Remar río arriba hasta la bandera amarilla de Isla Ratón y bajar con E.</li>
+<li>Subir al mirador.</li>
+<li>Hablar con el abuelo.</li>
+<li>Girar los tres prismas con E hasta que la luz llegue al altar.</li>
+</ol>
+<hr>
+<h2>19. Motores y cadena de producción</h2>
+<h3>19.1 Ruta recomendada</h3>
+<table>
+<thead>
+<tr>
+<th>Etapa</th>
+<th>Motor o herramienta</th>
+<th>Por qué</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>1. Prototipo y pitch</strong> (ahora)</td>
+<td><strong>Three.js + Vite + TypeScript</strong> (web)</td>
+<td>Corre en el navegador y se puede mostrar y editar en Google AI Studio sin instalar nada. Se itera rápido</td>
+</tr>
+<tr>
+<td><strong>2. Producción principal</strong></td>
+<td><strong>Unreal Engine 5.x</strong></td>
+<td>Nanite para los millones de polígonos de las paredes de los tepuyes y Lumen para la iluminación global en cuevas y simas. Tiene sistema de agua, cielos volumétricos, MetaHuman para el avatar de Sander y Quixel Megascans para rocas y vegetación. Es el estándar de las aventuras cinematográficas</td>
+</tr>
+<tr>
+<td>Alternativa A</td>
+<td><strong>Unity 6</strong> (HDRP o URP)</td>
+<td>C#, muchos tutoriales, buen soporte móvil y consolas. Tiene buen ecosistema de assets (Asset Store)</td>
+</tr>
+<tr>
+<td>Alternativa B</td>
+<td><strong>Godot 4.x</strong></td>
+<td>Es libre (MIT), ligero y sin regalías. Sirve para un equipo pequeño y un estilo estilizado, aunque es menos potente en iluminación fotorrealista</td>
+</tr>
+</tbody></table>
+<p><strong>Recomendación:</strong> prototipar en la web (ya está hecho) y producir en <strong>Unreal Engine 5</strong> si el objetivo es una aventura cinematográfica como las de referencia. Unity es la opción si el foco es móvil o un equipo con experiencia en C#.</p>
+<h3>19.2 Cadena de assets</h3>
+<ol>
+<li><strong>Avatar de Sander desde una foto:</strong><ul>
+<li>Una foto frontal y otra de perfil con buena luz.</li>
+<li>Se genera la cabeza con <strong>Mesh to MetaHuman</strong> (UE5), <strong>Character Creator 4 Headshot</strong> o <strong>Avaturn</strong>.</li>
+<li>Se ajusta en <strong>Blender</strong>: pelo, barba y sombrero.</li>
+<li>Se le hace rig y animaciones en <strong>Mixamo</strong> (gratis), o con el rig de MetaHuman.</li>
+<li>Se exporta a <strong>GLB</strong> para la web (<code>public/models/sander.glb</code>) o a FBX para UE5 y Unity.</li>
+</ul>
+</li>
+<li><strong>Terreno:</strong> <strong>Gaea</strong> o <strong>World Machine</strong> para tepuyes erosionados, más datos de elevación reales como referencia (SRTM/Copernicus DEM, unos 30 m). Las paredes se esculpen en ZBrush o Blender.</li>
+<li><strong>Vegetación:</strong> Quixel Megascans, SpeedTree (moriche, selva) y modelos propios de Heliamphora y bromelias en Blender.</li>
+<li><strong>Texturas:</strong> Substance 3D Painter y Designer para las areniscas y cuarcitas con estratos.</li>
+<li><strong>Animación facial y captura:</strong> MetaHuman Animator (iPhone) o Rokoko para la captura corporal.</li>
+<li><strong>Audio:</strong> Reaper o Audacity, grabaciones de campo en Canaima (con permisos) y FMOD o Wwise en producción.</li>
+<li><strong>Control de versiones:</strong> Git + Git LFS (o Perforce en UE5), sin subir nada a un repositorio sin autorización del dueño.</li>
+<li><strong>Gestión:</strong> Notion o Trello para el backlog, y Figma para la UI.</li>
+</ol>
+<h3>19.3 Herramientas recomendadas</h3>
+<table>
+<thead>
+<tr>
+<th>Herramienta</th>
+<th>Uso</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Blender</td>
+<td>Modelado, rig, UV y exportación GLB y FBX</td>
+</tr>
+<tr>
+<td>Mixamo</td>
+<td>Rig y animaciones gratuitas</td>
+</tr>
+<tr>
+<td>Quixel Megascans y Fab</td>
+<td>Rocas, vegetación y superficies</td>
+</tr>
+<tr>
+<td>Substance 3D</td>
+<td>Texturizado</td>
+</tr>
+<tr>
+<td>Gaea o World Machine</td>
+<td>Terreno</td>
+</tr>
+<tr>
+<td>Krita o Photoshop</td>
+<td>Concept art</td>
+</tr>
+<tr>
+<td>Figma</td>
+<td>UI y HUD</td>
+</tr>
+<tr>
+<td>FMOD o Wwise</td>
+<td>Audio interactivo</td>
+</tr>
+<tr>
+<td>Google AI Studio (Gemini)</td>
+<td>Prototipar código, generar variantes y probar ideas</td>
+</tr>
+<tr>
+<td>Three.js, Vite y TypeScript</td>
+<td>Prototipo web</td>
+</tr>
+<tr>
+<td>Rapier (opcional)</td>
+<td>Física web para ragdolls, curiara y rocas, en una fase 2</td>
+</tr>
+</tbody></table>
+<h3>19.4 Hoja de ruta sugerida</h3>
+<table>
+<thead>
+<tr>
+<th>Fase</th>
+<th>Duración</th>
+<th>Entregable</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0. Prototipo web</td>
+<td>Hecho</td>
+<td>Vertical slice del Capítulo III</td>
+</tr>
+<tr>
+<td>1. Pre-producción</td>
+<td>3–4 meses</td>
+<td>Guion completo, consultoría pemón, <em>greybox</em> en UE5 de 2 regiones y pruebas de escalada y curiara</td>
+</tr>
+<tr>
+<td>2. Vertical slice en UE5</td>
+<td>6 meses</td>
+<td>Capítulo III con calidad final, para buscar inversión o publisher</td>
+</tr>
+<tr>
+<td>3. Producción</td>
+<td>18–24 meses</td>
+<td>Todos los capítulos</td>
+</tr>
+<tr>
+<td>4. Pulido y lanzamiento</td>
+<td>4–6 meses</td>
+<td>QA, localización, accesibilidad y marketing</td>
+</tr>
+</tbody></table>
+<p><strong>Equipo mínimo para la fase 2:</strong></p>
+<ul>
+<li>1 director o diseñador (Sander).</li>
+<li>2 programadores (gameplay y herramientas).</li>
+<li>2 artistas 3D (entorno y personajes).</li>
+<li>1 animador.</li>
+<li>1 diseñador de audio.</li>
+<li>1 guionista.</li>
+<li>2 consultores culturales pemón.</li>
+<li>1 biólogo asesor (a tiempo parcial).</li>
+</ul>
+<hr>
+<h2>20. Riesgos y notas legales</h2>
+<ul>
+<li><strong>Marcas y referencias:</strong> los juegos citados son solo inspiración. No se usan nombres, personajes, música ni assets de terceros.</li>
+<li><strong>Logo:</strong> es una silueta original del Monte Roraima. No reproduce el arte de perfiles de redes sociales como @monteroraima. Antes de comercializarlo, conviene registrar la marca «Sanderverse».</li>
+<li><strong>Cultura:</strong> el contenido pemón requiere consultoría y consentimiento (sección 3.4).</li>
+<li><strong>Datos geográficos:</strong> la escala está comprimida para la jugabilidad. La galería aclara los datos reales.</li>
+<li><strong>Mensaje ambiental:</strong> el juego no idealiza la extracción. La minería ilegal es un problema real con impacto humano. Se trata con seriedad y sin estigmatizar a los trabajadores pobres.</li>
+</ul>
+<h2>21. Fuentes de referencia geográfica</h2>
+<ul>
+<li>Parque Nacional Canaima (UNESCO, Patrimonio de la Humanidad desde 1994).</li>
+<li>Wikipedia en español: «Parque nacional Canaima», «Salto Ángel», «Monte Roraima», «Tepuy Kukenán», «Sarisariñama», «Sima Humboldt» y «Macizo del Chimantá».</li>
+<li>Datos aportados por Sander: tepuyes, altitudes, Formación Roraima, rutas de acceso y estaciones.</li>
+</ul>
+</body></html>

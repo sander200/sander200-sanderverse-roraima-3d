@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#120a07" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Sanderverse" />
+  <title>Sanderverse: Aventuras Monte Roraima</title>
+  <meta name="description" content="Aventura narrativa 3D em terceira pessoa pelos tepuis da Venezuela (Canaima, Salto Ángel, Gran Sabana, Monte Roraima)." />
+  <meta property="og:title" content="Sanderverse: Aventuras Monte Roraima" />
+  <meta property="og:description" content="Aventura narrativa 3D em terceira pessoa pelos tepuis da Venezuela (Canaima, Salto Ángel, Gran Sabana, Monte Roraima)." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="./logo.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="menu" class="screen">
+    <img class="menu-bg-art" src="/src/assets/images/salto_angel_anime_1795920461389.jpg" alt="Salto Ángel estilo anime" referrerpolicy="no-referrer" />
+    <div class="menu-inner">
+      <img src="./logo.svg" alt="Sanderverse: Aventuras Monte Roraima" class="logo" referrerpolicy="no-referrer" />
+      <p class="tagline">Una travesía por los tepuyes de Venezuela — la morada de los dioses.</p>
+      <div class="menu-buttons">
+        <button id="btn-start" class="primary">Comenzar travesía</button>
+        <button id="btn-continue" hidden>Continuar</button>
+        <button id="btn-travel-diary">Diario de Viaje</button>
+        <button id="btn-anime-gallery">Postales Anime</button>
+        <button id="btn-install-app" data-install-app hidden>📲 Instalar App</button>
+        <button id="btn-controls">Controles</button>
+        <button id="btn-credits">Créditos</button>
+      </div>
+      <p class="chapter">Capítulo III — Kerepakupai Vená (Salto Ángel) · 100% 3D</p>
+    </div>
+  </div>
+
+  <div id="hud" hidden>
+    <div id="objectives">
+      <div class="mission-title"></div><span class="mission-dist"></span>
+      <div class="mission-obj"></div>
+      <div class="mission-side"></div>
+    </div>
+    <div id="trial-hud" hidden></div>
+    <div id="offline-badge" hidden>📡 Sin conexión · Guardado local</div>
+    <div id="vitals">
+      <div class="bar"><div id="stamina-fill"></div></div>
+      <div id="status-icons"></div>
+    </div>
+    <canvas id="minimap" width="170" height="170"></canvas>
+    <div id="achievement-banners"></div>
+    <div id="ka-comments"></div>
+    <div id="prompt" hidden></div>
+    <div id="toasts"></div>
+    <div id="location"></div>
+    <div id="pc-keys-bar" hidden>
+      <button type="button" id="pc-keys-toggle" title="Mostrar u ocultar atajos">⌨️</button>
+      <div class="pc-keys-list">
+        <span><b>WASD</b> Mover</span>
+        <span><b>Shift</b> Correr</span>
+        <span><b>Espacio</b> Saltar</span>
+        <span><b>E</b> Acción</span>
+        <span><b>Q</b> Pulso</span>
+        <span><b>1</b> Agua</span>
+        <span><b>J</b> Diario</span>
+        <span><b>P</b> Foto</span>
+        <span><b>T</b> Cielo</span>
+        <span><b>Tab</b> Panel</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="dialogue" hidden>
+    <div class="who"></div><div class="text"></div><div class="hint">E / Espacio / clic para continuar</div>
+  </div>
+
+  <div id="panel" class="screen" hidden>
+    <div class="panel-inner">
+      <div class="tabs">
+        <button data-tab="galeria" class="active">Galería</button>
+        <button data-tab="diario">Diario de Viaje</button>
+        <button data-tab="logros">Logros</button>
+        <button data-tab="mochila">Mochila</button>
+        <button data-tab="vestimentas">Vestimentas</button>
+        <button data-tab="mapa">Mapa</button>
+        <button data-tab="controles">Controles</button>
+        <button id="panel-close" class="close">✕</button>
+      </div>
+      <div id="tab-content"></div>
+    </div>
+  </div>
+
+  <div id="photo-lightbox" class="screen" hidden></div>
+
+  <div id="pause" class="screen" hidden>
+    <div class="menu-inner small">
+      <h2>Pausa</h2>
+      <button id="btn-resume" class="primary">Continuar</button>
+      <button id="btn-pause-diary">Diario de Viaje</button>
+      <button id="btn-panel">Galería y mochila</button>
+      <button id="btn-time-cycle">Ciclo atmosférico: Mañana ↻</button>
+      <button id="btn-ctrl-mode">Controles: Automático</button>
+      <button id="btn-pause-install" data-install-app hidden>📲 Instalar App</button>
+      <label class="row">Sensibilidad <input id="sens" type="range" min="0.001" max="0.006" step="0.0005" value="0.0025" /></label>
+      <label class="row">Volumen <input id="vol" type="range" min="0" max="1" step="0.05" value="0.6" /></label>
+      <button id="btn-music">Música: Sí</button>
+      <button id="btn-quality">Gráficos</button>
+      <button id="btn-reset">Reiniciar progreso</button>
+      <button id="btn-menu">Menú principal</button>
+    </div>
+  </div>
+
+  <div id="ios-install-modal" class="screen" hidden>
+    <div class="menu-inner small ios-guide">
+      <h2>Juega como App en iPhone</h2>
+      <p>En iOS, Safari permite instalar <b>Sanderverse</b> en tu pantalla de inicio a pantalla completa y con guardado sin conexión:</p>
+      <ol class="ios-steps">
+        <li>Toca el botón <b>Compartir</b> (icono de cuadrado con flecha arriba) en la barra inferior de Safari.</li>
+        <li>Desliza hacia abajo y elige <b>«Añadir a pantalla de inicio»</b>.</li>
+        <li>Pulsa <b>Añadir</b> y abre el icono de <b>Sanderverse</b> para jugar sin barras del navegador.</li>
+      </ol>
+      <button id="ios-install-close" class="primary">Entendido</button>
+    </div>
+  </div>
+
+  <div id="photo-ui" hidden></div>
+  <div id="cine-bars" hidden><div></div><div></div></div>
+  <div id="title-card" hidden></div>
+  <div id="rotate" class="screen">
+    <div class="loading-text">
+      Gira el teléfono 📱↻<br>
+      <small>Sanderverse se disfruta mejor en horizontal</small>
+      <div style="margin-top:16px"><button id="btn-portrait-ok" type="button">Jugar así de todas formas</button></div>
+    </div>
+  </div>
+  <div id="loading" class="screen"><div class="loading-text">Levantando los tepuyes…</div></div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
