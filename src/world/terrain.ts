@@ -161,9 +161,9 @@ export function slopeAt(x: number, z: number, e = 0.8): number {
 
 const C = (hex: number) => new THREE.Color(hex);
 const COL = {
-  sandstone: C(0x9a6656), sandstoneDark: C(0x3e3330), quartz: C(0xc9b3a8),
-  topRock: C(0x3f4142), topGreen: C(0x4a6638), jungle: C(0x2f7a32), jungle2: C(0x46913a),
-  savanna: C(0xc4b04a), savanna2: C(0x7fae3c), beach: C(0xf0c49a), riverbed: C(0x3a2416), trail: C(0xb8613a), jasper: C(0xc0452a), algae: C(0x141414),
+  sandstone: C(0xc48962), sandstoneDark: C(0x6a4038), quartz: C(0xd2c2b4),
+  topRock: C(0x5c564e), topGreen: C(0x5a7340), jungle: C(0x2f7a32), jungle2: C(0x4e9a40),
+  savanna: C(0xd2b15a), savanna2: C(0x8fba48), beach: C(0xe7c49a), riverbed: C(0x4a2c22), trail: C(0xc46a3a), jasper: C(0xc0452a), algae: C(0x1a2420),
 };
 
 export function buildTerrain(segments = 320): THREE.Mesh {

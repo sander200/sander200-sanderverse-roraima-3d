@@ -242,6 +242,23 @@ uniform vec4 uWake;`)
   }
   boulders.count = b; group.add(boulders);
 
+  // torre de arenisca (como os monólitos do topo do Roraima)
+  const hoodooMat = toon(0x8a5640);
+  const capMat = toon(0x4a433c);
+  for (const [hx, hz, scale] of [[-92, 470, 1], [150, 455, 0.75], [-40, 250, 1.15]] as [number, number, number][]) {
+    const rock = new THREE.Group();
+    const slices: [number, number, number][] = [[0.85, 1.5, 0], [1.25, 0.55, 1.35], [0.62, 0.85, 1.9], [1.45, 0.42, 2.7]];
+    for (const [rad, hgt, y] of slices) {
+      const disk = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.92, rad, hgt, 8), y > 2 ? capMat : hoodooMat);
+      disk.position.y = y * scale; disk.scale.setScalar(scale); rock.add(disk);
+    }
+    const py = heightAt(hx, hz);
+    if (py < 0.4 || py > 40) continue;
+    rock.position.set(hx, py, hz);
+    group.add(rock);
+    blockers.push({ x: hx, z: hz, r: 1.3 * scale });
+  }
+
   // ---------- aldea pemón con churuatas (cerca de la laguna) ----------
   const village = new THREE.Group();
   const thatch = toon(0xc9a24a, { rim: 0.25 }), wood = toon(0x7a5032), mud = toon(0xd8b48a);
@@ -282,8 +299,8 @@ uniform vec4 uWake;`)
 
   // ---------- tepuyes lejanos en el horizonte ----------
   const far = new THREE.Group();
-  const farMat = new THREE.MeshBasicMaterial({ color: 0x8fa6c8, fog: false });
-  const farMat2 = new THREE.MeshBasicMaterial({ color: 0xa9bdd8, fog: false });
+  const farMat = new THREE.MeshBasicMaterial({ color: 0xb08968, fog: false });
+  const farMat2 = new THREE.MeshBasicMaterial({ color: 0x9aafc4, fog: false });
   for (let k = 0; k < 14; k++) {
     const a = k / 14 * 6.28 + rnd() * 0.3, dist = 1500 + rnd() * 700;
     const w = 140 + rnd() * 260, h = 120 + rnd() * 160;

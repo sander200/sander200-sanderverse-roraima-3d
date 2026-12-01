@@ -47,9 +47,13 @@
     <div id="trial-hud" hidden></div>
     <div id="offline-badge" hidden>📡 Sin conexión · Guardado local</div>
     <div id="vitals">
-      <div class="bar"><div id="stamina-fill"></div></div>
+      <div class="bars">
+        <div class="bar hp" title="Vida"><div id="health-fill"></div></div>
+        <div class="bar sta" title="Fôlego"><div id="stamina-fill"></div></div>
+      </div>
       <div id="status-icons"></div>
     </div>
+    <div id="challenge" hidden></div>
     <canvas id="minimap" width="170" height="170"></canvas>
     <div id="achievement-banners"></div>
     <div id="ka-comments"></div>
@@ -61,20 +65,21 @@
       <div class="pc-keys-list">
         <span><b>WASD</b> Mover</span>
         <span><b>Shift</b> Correr</span>
-        <span><b>Espacio</b> Saltar</span>
-        <span><b>E</b> Acción</span>
+        <span><b>Espaço</b> Pular</span>
+        <span><b>F</b> Ataque</span>
+        <span><b>R</b> Defesa</span>
+        <span><b>C</b> Rolê</span>
+        <span><b>E</b> Ação</span>
         <span><b>Q</b> Pulso</span>
-        <span><b>1</b> Agua</span>
-        <span><b>J</b> Diario</span>
-        <span><b>P</b> Foto</span>
-        <span><b>T</b> Cielo</span>
-        <span><b>Tab</b> Panel</span>
+        <span><b>K</b> Kai</span>
+        <span><b>1</b> Água</span>
+        <span><b>J</b> Diário</span>
       </div>
     </div>
   </div>
 
   <div id="dialogue" hidden>
-    <div class="who"></div><div class="text"></div><div class="hint">E / Espacio / clic para continuar</div>
+    <div class="who"></div><div class="text"></div><div class="hint">Toque para pular · fecha sozinho</div>
   </div>
 
   <div id="panel" class="screen" hidden>
@@ -127,6 +132,7 @@
   </div>
 
   <div id="photo-ui" hidden></div>
+  <div id="hurt"></div>
   <div id="cine-bars" hidden><div></div><div></div></div>
   <div id="title-card" hidden></div>
   <div id="rotate" class="screen">

@@ -11,6 +11,7 @@ export class HUD {
   showMap = true;
   private dlgQueue: { who: string; text: string }[] = [];
   private dlgDone: (() => void) | null = null;
+  private dlgTimer = 0;
   dialogueOpen = false;
   panelOpen = false;
   private tab = 'galeria';
@@ -49,11 +50,24 @@ export class HUD {
     el.textContent = m === null ? '' : m < 8 ? 'Aquí' : `${Math.round(m)} m`;
   }
 
-  vitals(stamina: number, max: number, icons: string[]) {
+  vitals(stamina: number, max: number, icons: string[], health = 100, healthMax = 100) {
     const f = $('#stamina-fill');
     f.style.width = `${(stamina / max) * 100}%`;
     f.classList.toggle('low', stamina / max < 0.25);
+    const h = $('#health-fill');
+    if (h) {
+      h.style.width = `${(health / healthMax) * 100}%`;
+      h.classList.toggle('low', health / healthMax < 0.3);
+    }
     $('#status-icons').textContent = icons.join('   ');
+  }
+
+  challenge(text: string | null) {
+    const el = $('#challenge');
+    if (!el) return;
+    if (!text) { el.hidden = true; return; }
+    el.hidden = false;
+    el.textContent = text;
   }
 
   prompt(text: string | null) {
@@ -69,12 +83,13 @@ export class HUD {
     setTimeout(() => el.remove(), ms);
   }
 
-  kaComment(text: string, ms = 5400) {
+  kaComment(text: string, ms = 3800) {
     const host = $('#ka-comments');
-    while (host.children.length >= 2) host.firstElementChild?.remove();
+    while (host.children.length >= 1) host.firstElementChild?.remove();
     const el = document.createElement('div');
     el.className = 'ka-comment';
-    el.innerHTML = `<div class="ka-who">💬 Ka</div><div class="ka-text">«${text}»</div>`;
+    el.innerHTML = `<span class="ka-badge">KA</span><span class="ka-text">${text}</span>`;
+    el.addEventListener('click', () => el.remove());
     host.appendChild(el);
     setTimeout(() => el.remove(), ms);
   }
@@ -125,10 +140,15 @@ export class HUD {
     ctx.restore();
   }
 
+  private clearDlgTimer() {
+    if (this.dlgTimer) { clearTimeout(this.dlgTimer); this.dlgTimer = 0; }
+  }
   dialogue(lines: { who: string; text: string }[], done?: () => void) {
+    this.clearDlgTimer();
     this.dlgQueue = [...lines];
     this.dlgDone = done ?? null;
     this.dialogueOpen = true;
+    document.body.classList.add('dlg-open');
     $('#dialogue').hidden = false;
     this.advance();
   }
@@ -136,7 +156,9 @@ export class HUD {
   private choiceCb: ((i: number) => void) | null = null;
   /** decisión: varias opciones; el resultado cambia la historia */
   choice(who: string, prompt: string, options: string[], cb: (i: number) => void) {
+    this.clearDlgTimer();
     this.choiceOpen = true; this.dialogueOpen = true; this.choiceCb = cb;
+    document.body.classList.add('dlg-open');
     const dlg = $('#dialogue'); dlg.hidden = false; dlg.classList.add('choosing');
     $('#dialogue .who').textContent = who;
     $('#dialogue .text').textContent = prompt;
@@ -152,19 +174,23 @@ export class HUD {
   pick(i: number) {
     if (!this.choiceOpen) return;
     const cb = this.choiceCb; this.choiceOpen = false; this.choiceCb = null; this.dialogueOpen = false;
+    document.body.classList.remove('dlg-open');
     const dlg = $('#dialogue'); dlg.classList.remove('choosing'); dlg.hidden = true;
     const box = dlg.querySelector('.choices'); if (box) box.innerHTML = '';
     cb?.(i);
   }
   advance() {
+    this.clearDlgTimer();
     const next = this.dlgQueue.shift();
     if (!next) {
       $('#dialogue').hidden = true; this.dialogueOpen = false;
+      document.body.classList.remove('dlg-open');
       const d = this.dlgDone; this.dlgDone = null; d?.();
       return;
     }
     $('#dialogue .who').textContent = next.who;
     $('#dialogue .text').textContent = next.text;
+    if (!this.choiceOpen) this.dlgTimer = window.setTimeout(() => this.advance(), 4200);
   }
 
   private lastSave: SaveData | null = null;

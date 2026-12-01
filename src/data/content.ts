@@ -92,8 +92,10 @@ export interface Outfit {
 }
 
 export const OUTFITS: Outfit[] = [
-  { id: 'campo', name: 'Polo de Sander', desc: 'La de siempre: polo blanca de cuello azul marino, bermuda beige y cholas.',
+  { id: 'campo', name: 'Polo de Sander', desc: 'La de siempre: polo blanca de cuello azul marino, bermuda cargo beige y cholas negras.',
     colors: { shirt: 0xf6f6f2, pants: 0xcdb58c, hat: 0x1f2d55 }, stats: { staminaMax: 100, regen: 1, rain: 0, speed: 1 } },
+  { id: 'neblina', name: 'Franela da neblina', desc: 'Camiseta preta com estampa, dog tag, bermuda cargo, tênis e relógio. O mesmo corpo da polo.',
+    colors: { shirt: 0x141416, pants: 0xcbb892, hat: 0x111111 }, stats: { staminaMax: 105, regen: 1.05, rain: 0.15, speed: 1.02 } },
   { id: 'impermeable', name: 'Chaqueta impermeable Churún', desc: 'Resiste la lluvia de selva. Un poco más pesada.',
     colors: { shirt: 0x1f6f8b, pants: 0x3a3a3a, hat: 0x1f4f5f }, stats: { staminaMax: 100, regen: 0.95, rain: 0.8, speed: 0.97 } },
   { id: 'trekking', name: 'Equipo de trekking Roraima', desc: 'Capas técnicas para el frío de las cimas. Más resistencia.',
@@ -546,14 +548,17 @@ export const PHOTO_FILTERS: PhotoFilterDef[] = [
 ];
 
 export const CONTROLS: [string, string][] = [
-  ['W A S D / flechas', 'Moverse / remar'], ['Ratón / rueda', 'Cámara (clic para capturar) / acercar-alejar'], ['Shift', 'Correr (gasta resistencia)'],
-  ['Espacio', 'Saltar'], ['E', 'Interactuar / pistas / pruebas / curiara'], ['Q', 'Pulso de Ernesto (detecta pistas, pruebas y objetivos)'],
+  ['W A S D / flechas', 'Moverse / remar'], ['Ratón / rueda', 'Cámara (clic para capturar) / acercar-alejar'], ['Shift', 'Correr o nadar rápido (gasta resistencia)'],
+  ['Espacio', 'Saltar'], ['F', 'Atacar'], ['R', 'Defender (mantén)'], ['C', 'Rolamento'],
+  ['E', 'Interactuar / curiara / pistas'], ['Q', 'Pulso de Ernesto'], ['K', 'Chamar o Kai'],
   ['1', 'Beber de la cantimplora'], ['J', 'Abrir Diario de Viaje directamente'],
   ['Tab o I', 'Galería, Diario de Viaje, logros, mochila, vestimentas, mapa'], ['M', 'Minimapa'], ['P', 'Modo foto (bokeh, filtros y captura)'], ['T', 'Avanzar ciclo atmosférico (amanecer → atardecer)'], ['Esc', 'Pausa'],
 ];
 
 export const TOUCH_HELP: [string, string][] = [
-  ['Izquierda', 'Arrastra para moverte o remar'], ['Derecha', 'Arrastra para mirar'], ['✋', 'Acción contextual: hablar, pistas, pruebas, foto, curiara'],
-  ['⤒', 'Saltar'], ['🏃', 'Correr (activar/desactivar)'], ['🧭', 'Pulso de Ernesto (rastrea pistas y pruebas)'],
-  ['💧', 'Beber de la cantimplora'], ['📖', 'Diario de Viaje'], ['🎒', 'Galería, logros y mochila'], ['📷', 'Modo foto'], ['🌅', 'Ciclo atmosférico'], ['❚❚', 'Pausa'],
+  ['Joystick (abajo izquierda)', 'Caminar o remar. Inclínalo al fondo para correr'], ['Centro', 'Arrastra para mirar'],
+  ['⚔️', 'Atacar'], ['🛡️', 'Defender'], ['💫', 'Rolamento'], ['⤒', 'Saltar'], ['✋', 'Acción: hablar, pista, foto, curiara'],
+  ['🧭', 'Pulso de Ernesto'], ['💧', 'Cantimplora'], ['🐕', 'Chamar o Kai'],
+  ['Embarcar / Escalar / Nadar', 'Botones que aparecen cuando puedes usarlos'],
+  ['📖', 'Diario'], ['🎒', 'Mochila'], ['📷', 'Foto'], ['🌅', 'Cielo'], ['❚❚', 'Pausa'],
 ];

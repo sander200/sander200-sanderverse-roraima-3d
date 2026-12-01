@@ -9,6 +9,8 @@ import { buildTerrain, buildMapImage, heightAt, distToRiver, mesaInfo, RAMP, ram
 import { buildSummit, SUMMIT, inChasm } from './world/summit';
 import { buildSabana } from './world/sabana';
 import { buildWater } from './world/water';
+import { HazardDirector } from './game/hazards';
+import { CD } from './player/controller';
 import { makeSplash } from './world/splash';
 import { buildSky, buildClouds, buildWallMist, animateClouds , buildGroundFog, makeHeightTexture } from './world/sky';
 import { buildBirds } from './world/birds';
@@ -77,7 +79,7 @@ scene.add(hemi);
 
 const sky = buildSky(sunDir); scene.add(sky.mesh);
 const terrain = buildTerrain(Q.terrainSeg); scene.add(terrain);
-const water = buildWater(); scene.add(water.mesh);
+const water = buildWater(QUALITY === 'alta' ? 72 : 40); scene.add(water.mesh);
 water.uniforms.uSunDir.value.copy(sunDir);
 water.uniforms.uH.value = makeHeightTexture(heightAt, WORLD_SIZE);
 const vegetation = buildVegetation(7, Q.vegetation); scene.add(vegetation.group);
@@ -120,9 +122,9 @@ const touch = new TouchControls(input);
 touch.show(false);
 touch.onFirstTouch = () => { audio.start(); audio.resume(); };
 initPWA((msg, ms) => hud.toast(msg, ms));
-$('#dialogue .hint').textContent = touchActive ? 'Toca aquí o ✋ para continuar' : 'E / Espacio / clic para continuar';
+$('#dialogue .hint').textContent = 'Toque para pular · fecha sozinho';
 const syncControlUI = () => {
-  $('#dialogue .hint').textContent = touchActive ? 'Toca aquí o ✋ para continuar' : 'E / Espacio / clic para continuar';
+  $('#dialogue .hint').textContent = 'Toque para pular · fecha sozinho';
   $('#pc-keys-bar').hidden = touchActive || mode !== 'play';
   touch.show(touchActive && mode === 'play');
 };
@@ -150,11 +152,54 @@ const placeAt = (o: THREE.Object3D, x: number, z: number, faceX?: number, faceZ?
   o.position.set(x, heightAt(x, z), z);
   if (faceX !== undefined && faceZ !== undefined) o.rotation.y = Math.atan2(faceX - x, faceZ - z);
 };
-const nayara = buildNPC({ shirt: 0xe8a93a, pants: 0x2f3b5a, female: true, trim: 0xc0392b }); placeAt(nayara, POI.nayara.x, POI.nayara.z, POI.start.x, POI.start.z); scene.add(nayara);
-const abuelo = buildNPC({ shirt: 0xe9e2d0, pants: 0x5a4a3a, hair: 0xcfcfcf, elder: true }); placeAt(abuelo, POI.abuelo.x, POI.abuelo.z, fx, wallZ); scene.add(abuelo);
+const nayara = buildNPC({ shirt: 0x6e7d45, pants: 0xc6b48a, female: true, hair: 0x1a120e, skin: 0xa56b45, hairStyle: 'trenza', belly: 0.86, backpack: true, shoes: 0x3d2c22 }); placeAt(nayara, POI.nayara.x, POI.nayara.z, POI.start.x, POI.start.z); scene.add(nayara);
+const abuelo = buildNPC({ shirt: 0xf4efe2, pants: 0xcbb892, hair: 0xd5d0c8, elder: true, skin: 0xc49a74, hairStyle: 'canoso', belly: 0.8, staff: true, height: 0.98, shoes: 0x4a3428 }); placeAt(abuelo, POI.abuelo.x, POI.abuelo.z, fx, wallZ); scene.add(abuelo);
+
+const campCast: { root: THREE.Object3D; line: string; name: string }[] = [
+  { name: 'Luna', line: 'Eu anoto tudo, Sander. Se a neblina fechar, o diário lembra o caminho.', root: buildNPC({ shirt: 0x6a4c9a, pants: 0x3a4d6e, female: true, hairStyle: 'rizado', hood: true, backpack: true, belly: 0.9, skin: 0xb0724e, shoes: 0x2a2a2e }) },
+  { name: 'Montiel', line: 'Dra. Montiel na escuta. O rádio pega melhor longe da parede do tepui.', root: buildNPC({ shirt: 0xd8c4a4, pants: 0x6b5a42, female: true, hairStyle: 'moño', vest: 0x2c4c7a, radio: true, belly: 0.88, skin: 0xc48a62, shoes: 0x2e2a28 }) },
+  { name: 'Ernesto', line: 'Ernesto aqui. O pulso aponta o que ainda não fotografamos.', root: buildNPC({ shirt: 0x6b4128, pants: 0xcbb892, hairStyle: 'corto', jacket: true, sunglasses: true, belly: 1.12, skin: 0xb67a52, shoes: 0x2a241c }) },
+  { name: 'Caimán', line: 'Caimán não corre, mas também não deixa ninguém para trás.', root: buildNPC({ shirt: 0x1f6b4a, pants: 0x1c1c1c, bald: true, hairStyle: 'canoso', sunglasses: true, hawaiian: true, belly: 1.38, height: 1.02, skin: 0xa86a48, shoes: 0x111111 }) },
+  { name: 'Krim', line: 'Krim quer ver a cachoeira de perto. Sem correr na borda!', root: buildNPC({ shirt: 0xb7b7b7, pants: 0x3a3a3a, child: true, hairStyle: 'corto', shorts: true, height: 0.64, belly: 0.75, skin: 0xc48458, shoes: 0x222222 }) },
+  { name: 'Lucha', line: 'Lucha diz que o tepui escuta. Pede licença antes de subir.', root: buildNPC({ shirt: 0xf3e6c8, pants: 0xf3e6c8, female: true, hairStyle: 'largo', headdress: true, dress: true, height: 0.78, belly: 0.8, skin: 0xb06e48, shoes: 0x3a2a20 }) },
+];
+campCast.forEach((c, i) => {
+  const x = -48 + (i % 3) * 8;
+  const z = 450 + Math.floor(i / 3) * 7;
+  placeAt(c.root, x, z, POI.start.x, POI.start.z);
+  scene.add(c.root);
+});
 
 const canoe = buildCuriara(); scene.add(canoe);
-const canoeState = { x: POI.canoeStart.x, z: POI.canoeStart.z, yaw: Math.atan2(LAGUNA.x - POI.canoeStart.x, LAGUNA.z - POI.canoeStart.z), speed: 0, inside: false };
+/** Empurra a curiara para água funda o bastante para flutuar, perto da margem. */
+function floatCanoeNear(x: number, z: number) {
+  const dirx = LAGUNA.x - x, dirz = LAGUNA.z - z;
+  const len = Math.hypot(dirx, dirz) || 1;
+  let best = { x, z };
+  // recua da água funda até a curiara ficar logo depois da margem
+  for (let s = 0; s <= 24; s += 0.7) {
+    const px = x - (dirx / len) * s, pz = z - (dirz / len) * s;
+    const h = heightAt(px, pz);
+    if (h < -1.05 && h > -1.7) best = { x: px, z: pz };
+    if (h > -0.4) break;
+  }
+  return best;
+}
+function nearCanoe(x: number, z: number) {
+  return hullEllipse(x, z) < 3.4 || Math.hypot(x - canoeState.x, z - canoeState.z) < 9.5;
+}
+const canoeSpawn = floatCanoeNear(POI.canoeStart.x, POI.canoeStart.z);
+const canoeState = { x: canoeSpawn.x, z: canoeSpawn.z, yaw: Math.atan2(LAGUNA.x - canoeSpawn.x, LAGUNA.z - canoeSpawn.z), speed: 0, inside: false };
+{
+  const pier = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: 0x8a5a32, roughness: 0.8 });
+  const len = Math.max(4, Math.hypot(POI.canoeStart.x - canoeState.x, POI.canoeStart.z - canoeState.z));
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.1, len), wood);
+  deck.position.set((POI.canoeStart.x + canoeState.x) / 2, 0.28, (POI.canoeStart.z + canoeState.z) / 2);
+  deck.rotation.y = Math.atan2(canoeState.x - POI.canoeStart.x, canoeState.z - POI.canoeStart.z);
+  pier.add(deck);
+  scene.add(pier);
+}
 const dockMarks = [
   { name: 'Embarcadero — Laguna de Canaima', x: POI.canoeStart.x, z: POI.canoeStart.z + 8, land: { x: POI.start.x + 10, z: POI.start.z - 4 } },
   { name: 'Embarcadero — Isla Ratón', x: POI.isla.x, z: POI.isla.z, land: POI.islaLand },
@@ -194,13 +239,43 @@ beaconBeam.position.y = 30;
 const beaconGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.6, 0), new THREE.MeshBasicMaterial({ color: 0xf3d79a }));
 beaconGem.position.y = 3.2;
 beacon.add(beaconBeam, beaconGem); scene.add(beacon);
+const hazards = new HazardDirector(QUALITY, (msg, ms) => hud.toast(msg, ms ?? 3200));
+scene.add(hazards.group);
+let itemCd = 0;
+let abilityCd = 0;
+
+function hullEllipse(x: number, z: number) {
+  const dx = x - canoeState.x, dz = z - canoeState.z;
+  const fx = Math.sin(canoeState.yaw), fz = Math.cos(canoeState.yaw);
+  const rx = Math.cos(canoeState.yaw), rz = -Math.sin(canoeState.yaw);
+  const localF = dx * fx + dz * fz;
+  const localR = dx * rx + dz * rz;
+  return (localR * localR) / (1.45 * 1.45) + (localF * localF) / (4.15 * 4.15);
+}
+function nearestShore(x: number, z: number) {
+  let best: { x: number; z: number } | null = null;
+  let bd = 18;
+  for (let a = 0; a < 16; a++) {
+    const ang = (a / 16) * Math.PI * 2;
+    for (const r of [4, 7, 11, 15]) {
+      const lx = x + Math.sin(ang) * r, lz = z + Math.cos(ang) * r;
+      const h = heightAt(lx, lz);
+      if (h > 0.35 && h < 5 && r < bd) { best = { x: lx, z: lz }; bd = r; }
+    }
+  }
+  for (const d of dockMarks) {
+    const dd = Math.hypot(d.x - x, d.z - z);
+    if (dd < bd + 4) { best = d.land; bd = dd; }
+  }
+  return best;
+}
 
 // ---------- Estado de juego ----------
 type Mode = 'menu' | 'cine' | 'play' | 'pause' | 'panel' | 'dialogue' | 'foto' | 'fin';
 let mode: Mode = 'menu';
 let panelReturnMode: Mode = 'play';
 let elapsed = 0;
-let safePos = new THREE.Vector3(); let safeTimer = 0; let creatureTimer = 45; let creatureOff = 0;
+let safePos = new THREE.Vector3(POI.start.x, heightAt(POI.start.x, POI.start.z), POI.start.z); let safeTimer = 0; let creatureTimer = 45; let creatureOff = 0;
 let sens = 0.0025;
 let lastLoc = '';
 let saveTimer = 0;
@@ -469,8 +544,12 @@ const interactables: Interactable[] = [
     act: () => { const p = SUMMIT.rampTop; player.pos.set(p.x, heightAt(p.x, p.z), p.z); player.vel.set(0, 0, 0); hud.toast('Subes por la escalera de cuerda hasta la cima.'); } },
   { label: () => 'Bajar por la <b>escalera de cuerda</b>', shortLabel: () => 'Bajar', pos: () => new THREE.Vector3(SUMMIT.ladderTop.x, heightAt(SUMMIT.ladderTop.x, SUMMIT.ladderTop.z), SUMMIT.ladderTop.z), r: 3, ok: () => !!F('escalera'),
     act: () => { const p = summit.ladderBottom; player.pos.set(p.x, heightAt(p.x, p.z), p.z); player.vel.set(0, 0, 0); hud.toast('Bajas por la escalera de cuerda.'); } },
-  { label: () => 'Subir a la <b>curiara</b>', shortLabel: () => 'Curiara', pos: () => canoe.position, r: 9, ok: () => !canoeState.inside && save.objective >= 1,
+  { label: () => 'Subir a la <b>curiara</b>', shortLabel: () => 'Embarcar', pos: () => canoe.position, r: 11, ok: () => !canoeState.inside && nearCanoe(player.pos.x, player.pos.z),
     act: () => enterCanoe() },
+  ...campCast.map(c => ({
+    label: () => `Hablar con <b>${c.name}</b>`, shortLabel: () => c.name, pos: () => c.root.position, r: 2.6, ok: () => !canoeState.inside,
+    act: () => { mode = 'dialogue'; input.unlock(); hud.dialogue([{ who: c.name, text: c.line }], () => { mode = 'play'; }); },
+  })),
   { label: () => 'Recoger <b>cantimplora</b>', shortLabel: () => 'Agua', pos: () => canteen.position, r: 2.2, ok: () => !save.inventory.cantimplora,
     act: () => { save.inventory.cantimplora = 1; save.inventory.agua = canteenMax(); canteen.visible = false; persist(); hud.toast(touchActive ? 'Cantimplora en la mochila. Pulsa <b>💧</b> para beber.' : 'Cantimplora en la mochila. Tecla <b>1</b> para beber.'); } },
   ...puzzle.crystals.map((c, i) => ({
@@ -559,19 +638,32 @@ function triggerExplorerPulse() {
 }
 
 function enterCanoe() {
+  if (canoeState.inside) return;
+  if (!nearCanoe(player.pos.x, player.pos.z)) {
+    hud.toast('Chegue mais perto da curiara para embarcar.');
+    return;
+  }
   canoeState.inside = true; rig.mode = 'curiara'; rig.yaw = canoeState.yaw;
+  player.vel.set(0, 0, 0);
   advanceObjective('subir_curiara');
   touch.setCanoe(true);
-  hud.toast(touchActive ? 'En la curiara: <b>joystick</b> para remar y girar, <b>✋</b> para bajar en un embarcadero.' : 'En la curiara: <b>W</b> avanza, <b>A/D</b> gira, <b>E</b> baja cerca de un embarcadero.');
+  hud.toast(touchActive ? 'Na curiara: <b>joystick</b> rema, <b>Descer</b> na margem.' : 'Na curiara: <b>W</b> rema, <b>A/D</b> gira, <b>E</b> desce na margem.');
 }
 function exitCanoe() {
-  const near = dockMarks.find(d => Math.hypot(d.x - canoeState.x, d.z - canoeState.z) < 22);
-  if (!near) { hud.toast('Acércate a un embarcadero (bandera amarilla) para bajar.'); return; }
+  const land = nearestShore(canoeState.x, canoeState.z);
+  if (!land) { hud.toast('Aproxima a curiara da margem para descer.'); return; }
+  const isla = Math.hypot(canoeState.x - POI.isla.x, canoeState.z - POI.isla.z) < 22;
   canoeState.inside = false; canoeState.speed = 0; rig.mode = 'hombro'; touch.setCanoe(false);
-  player.pos.set(near.land.x, heightAt(near.land.x, near.land.z), near.land.z);
+  player.pos.set(land.x, heightAt(land.x, land.z), land.z);
   player.vel.set(0, 0, 0);
-  if (near.name.includes('Isla')) { hud.location('Isla Ratón'); recordJournal('poi_isla'); advanceObjective('navegar'); talk('isla'); }
+  if (isla) { hud.location('Isla Ratón'); recordJournal('poi_isla'); advanceObjective('navegar'); talk('isla'); }
 }
+touch.onContext = (kind, down) => {
+  if (kind === 'board' && down) enterCanoe();
+  else if (kind === 'disembark' && down) exitCanoe();
+  else if (kind === 'climb') player.forceClimb = down;
+  else if (kind === 'swim') input.hold('ShiftLeft', down);
+};
 
 // ---------- Menús ----------
 const showScreen = (id: string, v: boolean) => { $(id).hidden = !v; };
@@ -581,7 +673,8 @@ function startGame(fresh: boolean) {
     expedition.cancelTrial(); expedition.syncFound(save.relics, save.trials);
     puzzle.reset(); fall.rainbow.visible = false; fall.rainbowMat.uniforms.uA.value = 0;
     player.pos.set(POI.start.x, heightAt(POI.start.x, POI.start.z), POI.start.z);
-    Object.assign(canoeState, { x: POI.canoeStart.x, z: POI.canoeStart.z, yaw: Math.atan2(LAGUNA.x - POI.canoeStart.x, LAGUNA.z - POI.canoeStart.z), speed: 0, inside: false });
+    const spawned = floatCanoeNear(POI.canoeStart.x, POI.canoeStart.z);
+    Object.assign(canoeState, { x: spawned.x, z: spawned.z, yaw: Math.atan2(LAGUNA.x - spawned.x, LAGUNA.z - spawned.z), speed: 0, inside: false });
   } else restorePosition();
   expedition.syncFound(save.relics, save.trials);
   applyOutfit();
@@ -622,7 +715,7 @@ function beginPlay() {
   recordJournal('inicio', true);
   if (save.objective === 0 && !save.seen.includes('tutorial')) {
     save.seen.push('tutorial');
-    setTimeout(() => hud.toast(touchActive ? 'Izquierda: caminar/remar · Derecha: mirar · <b>✋</b> acción · <b>🧭</b> Pulso de Ernesto.' : '<b>WASD</b> caminar · <b>Ratón</b> mirar · <b>E</b> acción · <b>Q</b> Pulso de Ernesto.', 7000), 1200);
+    setTimeout(() => hud.toast(touchActive ? 'Joystick à esquerda. À direita: ataque, defesa, rolê, pulo, ação e Kai.' : '<b>WASD</b> mover · <b>F</b> ataque · <b>R</b> defesa · <b>C</b> rolê · <b>E</b> ação · <b>K</b> Kai.', 7000), 1200);
     setTimeout(() => hud.toast('Sigue la <b>columna dorada</b> o busca <b>pistas y Pruebas de Luz</b> por la sabana.', 6000), 4200);
   } else if (save.objective > 0) setTimeout(() => talk('bienvenida_vuelta'), 600);
 }
@@ -738,7 +831,7 @@ function tick() {
   if ((mode === 'play' || mode === 'panel') && input.hit('KeyJ')) {
     if (mode === 'panel') closePanel(); else openPanel('diario');
   }
-  if (mode === 'play' && input.hit('KeyQ')) triggerExplorerPulse();
+  if (mode === 'play' && input.hit('KeyQ') && abilityCd <= 0) { abilityCd = CD.ability; triggerExplorerPulse(); }
   if (mode === 'play' && input.hit('KeyM')) hud.showMap = !hud.showMap;
   if (mode === 'play' && input.hit('KeyT')) {
     const next = weather.advancePhase();
@@ -822,6 +915,7 @@ function tick() {
         mode = 'play';
       },
     });
+    player.ovals = canoeState.inside ? [] : [{ x: canoeState.x, z: canoeState.z, yaw: canoeState.yaw, rx: 1.5, rz: 4.2 }];
     if (canoeState.inside) {
       const ax = input.axis();
       const f = ax.f > 0 ? ax.f : ax.f * 0.6;
@@ -831,9 +925,10 @@ function tick() {
       canoeState.yaw += turn * dt * 1.1 * Math.min(1, 0.3 + Math.abs(canoeState.speed) / 6);
       const nx = canoeState.x + Math.sin(canoeState.yaw) * canoeState.speed * dt;
       const nz = canoeState.z + Math.cos(canoeState.yaw) * canoeState.speed * dt;
-      const deep = (x: number, z: number) => heightAt(x, z) < -1.2;
-      if (deep(nx, nz) && deep(nx + Math.sin(canoeState.yaw) * 3, nz + Math.cos(canoeState.yaw) * 3)) { canoeState.x = nx; canoeState.z = nz; }
-      else canoeState.speed *= 0.3;
+      const bed = heightAt(nx, nz);
+      const bow = heightAt(nx + Math.sin(canoeState.yaw) * 2.2, nz + Math.cos(canoeState.yaw) * 2.2);
+      if (bed < -0.45 && bow < -0.05) { canoeState.x = nx; canoeState.z = nz; }
+      else canoeState.speed *= 0.22;
       player.pos.set(canoeState.x, WATER_Y, canoeState.z);
       player.yaw = canoeState.yaw; player.speedNow = 0;
       // la cámara sigue suavemente la proa
@@ -848,7 +943,7 @@ function tick() {
     } else {
       player.update(dt, input, rig.yaw, stats, raining);
       rig.followYaw = touchActive && player.speedNow > 1 ? player.yaw : null;
-      if (player.blockedMsg && t > blockedToastAt) {
+      if (player.blockedMsg && player.blockedMsg !== 'orilla' && t > blockedToastAt) {
         blockedToastAt = t + 6;
         hud.toast(player.blockedMsg === 'agua' ? 'El agua es profunda: usa la <b>curiara</b>.' : player.blockedMsg === 'sinfuerza' ? 'Sin fuerzas para escalar: resbalas. Descansa o bebe agua (<b>1</b>).' : 'Pared vertical de arenisca: busca <b>La Rampa</b>.');
       }
@@ -862,10 +957,22 @@ function tick() {
     }
     // beber
     const maxWater = canteenMax();
-    if (input.hit('Digit1')) {
+    if (itemCd > 0) itemCd -= dt;
+    if (abilityCd > 0) abilityCd -= dt;
+    if (input.hit('Digit1') && itemCd <= 0) {
       if (!save.inventory.cantimplora) hud.toast('No tienes cantimplora. Está en el campamento.');
       else if ((save.inventory.agua ?? 0) <= 0) hud.toast('Cantimplora vacía. Rellénala en el río o en el Fogón Pemón.');
-      else { save.inventory.agua--; player.stamina = stats.staminaMax; persist(); hud.toast(`Bebes agua fresca (${save.inventory.agua}/${maxWater}). Resistencia al máximo.`); }
+      else { itemCd = CD.item; save.inventory.agua--; player.stamina = stats.staminaMax; hazards.health = Math.min(hazards.maxHealth, hazards.health + 8); persist(); hud.toast(`Bebes agua fresca (${save.inventory.agua}/${maxWater}). Vida e fôlego sobem.`); }
+    }
+    const hz = hazards.update(dt, t, player, input, weather.state, canoeState.inside);
+    hud.challenge(mode === 'play' ? hz.challenge : null);
+    $('#hurt').classList.toggle('on', hz.hurt);
+    if (hz.dead && !canoeState.inside) {
+      player.falling = false;
+      player.pos.copy(safePos);
+      player.vel.set(0, 0, 0);
+      player.iFrame = 1.6;
+      player.stamina = stats.staminaMax * 0.5;
     }
     // interacción más cercana
     let best: Interactable | null = null, bd = Infinity;
@@ -878,7 +985,7 @@ function tick() {
     // desde la curiara también se puede fotografiar lo que está en la orilla
     const shoreShot = canoeState.inside ? collectibles.find(c => !save.gallery.includes(c.g.id) && c.grp.position.distanceTo(player.pos) < 16) : undefined;
     const K = touchActive ? '✋' : 'E';
-    const nearDock = canoeState.inside && dockMarks.some(d => Math.hypot(d.x - canoeState.x, d.z - canoeState.z) < 22);
+    const nearDock = canoeState.inside && !!nearestShore(canoeState.x, canoeState.z);
     if (shoreShot) {
       hud.prompt(`<b>${K}</b> Fotografiar desde la curiara: <b>${shoreShot.g.name}</b>`);
       touch.setActionHint('Foto');
@@ -956,16 +1063,26 @@ function tick() {
       climateZone: climate.zone,
       windSpeed: climate.windSpeed,
     });
-  } else hud.prompt(null);
+  } else { hud.prompt(null); hud.challenge(null); }
 
   // visuales
-  canoe.position.set(canoeState.x, WATER_Y + Math.sin(t * 1.8) * 0.06 - 0.05, canoeState.z);
+  canoe.position.set(canoeState.x, WATER_Y - 0.32 + Math.sin(t * 1.8) * 0.05, canoeState.z);
   canoe.rotation.set(Math.sin(t * 1.3) * 0.02, canoeState.yaw, Math.sin(t * 1.7) * 0.03);
+  const oar = canoe.getObjectByName('oar');
+  if (oar) oar.rotation.z = Math.sin(t * (canoeState.inside ? 2.4 + Math.abs(canoeState.speed) : 0.6)) * (canoeState.inside ? 0.55 : 0.08);
   sander.root.position.copy(player.pos);
-  if (canoeState.inside) sander.root.position.y = canoe.position.y + 0.35;
-  if (player.swimming && !canoeState.inside) sander.root.position.y = WATER_Y - 0.92 + Math.sin(t * 2.2) * 0.03;
+  if (canoeState.inside) {
+    const seat = 0.2;
+    sander.root.position.set(
+      canoeState.x + Math.sin(canoeState.yaw) * seat,
+      canoe.position.y + 0.38,
+      canoeState.z + Math.cos(canoeState.yaw) * seat,
+    );
+  } else if (player.swimming) {
+    sander.root.position.y = player.pos.y + Math.sin(t * 2.4) * 0.035;
+  }
   sander.drive(dt, {
-    speed: player.speedNow,
+    speed: canoeState.inside ? Math.abs(canoeState.speed) : player.speedNow,
     onGround: player.onGround,
     vy: player.vel.y,
     falling: player.falling,
@@ -975,10 +1092,12 @@ function tick() {
     sitting: canoeState.inside,
     yaw: player.yaw,
     groundY: heightAt(player.pos.x, player.pos.z),
+    action: player.rolling > 0 ? 'roll' : player.attackTimer > 0 ? 'strike' : '',
   });
   if (player.wading && player.speedNow > 0.8 && !canoeState.inside) splash.emit(player.pos, t);
   splash.update(dt);
   animateNPC(nayara, dt, t); animateNPC(abuelo, dt, t);
+  for (const c of campCast) animateNPC(c.root, dt, t);
   nayara.position.y = heightAt(nayara.position.x, nayara.position.z) + Math.sin(t * 2) * 0.01;
   puzzle.update(t);
   fall.update(t);
@@ -1049,8 +1168,22 @@ function tick() {
   if (mode !== 'menu') {
     const maxW = canteenMax();
     const icons = [weather.getTimeBadge(), weather.getBadge(stats.rain), climate.badge, save.inventory.cantimplora ? `💧 ${save.inventory.agua}/${maxW}` : ''].filter(Boolean);
-    hud.vitals(player.stamina, stats.staminaMax, icons);
+    hud.vitals(player.stamina, stats.staminaMax, icons, hazards.health, hazards.maxHealth);
     touch.setDrink(!!save.inventory.cantimplora, save.inventory.agua ?? 0, maxW);
+    touch.setContext({
+      board: mode === 'play' && !canoeState.inside && nearCanoe(player.pos.x, player.pos.z),
+      disembark: mode === 'play' && canoeState.inside && !!nearestShore(canoeState.x, canoeState.z),
+      climb: mode === 'play' && !canoeState.inside && (player.canClimb || player.climbing),
+      swim: mode === 'play' && player.swimming && !canoeState.inside,
+    });
+    touch.setCooldowns({
+      attack: player.attackCd / CD.attack,
+      dash: player.dashCd / CD.dash,
+      item: itemCd / CD.item,
+      ability: abilityCd / CD.ability,
+      kai: Math.max(0, hazards.kaiCd) / CD.kai,
+      defend: player.defending ? 1 : 0,
+    });
     const marks = [] as { x: number; z: number; color: string }[];
     const id = objectiveId(save);
     const objPos: Record<string, { x: number; z: number }> = {
@@ -1111,7 +1244,11 @@ window.__sv = {
   wall: { fx, wallZ, fallTop },
   openPanel: (tab?: string) => { hud.closePanel(); $('#dialogue').hidden = true; hud.dialogueOpen = false; openPanel(tab); },
   aim: (yaw: number, pitch: number) => { rig.yaw = yaw; rig.pitch = pitch; },
-  forcePlay: () => { hud.closePanel(); $('#pause').hidden = true; $('#title-card').hidden = true; $('#cine-bars').hidden = true; rig.mode = canoeState.inside ? 'curiara' : 'hombro'; rig.yaw = canoeState.inside ? canoeState.yaw : rig.yaw; mode = 'play'; hud.show(true); hud.objectives(save); },
+  forcePlay: () => { hud.closePanel(); $('#dialogue').hidden = true; hud.dialogueOpen = false; document.body.classList.remove('dlg-open'); $('#pause').hidden = true; $('#title-card').hidden = true; $('#cine-bars').hidden = true; rig.mode = canoeState.inside ? 'curiara' : 'hombro'; rig.yaw = canoeState.inside ? canoeState.yaw : rig.yaw; mode = 'play'; hud.show(true); hud.objectives(save); syncControlUI(); },
+  hazards,
+  pose: () => { hazards.poseNear(player); hud.dialogue([{ who: 'Nayara', text: 'A onça está na trilha. Ataque, defenda ou chame o Kai — eu seguro a curiara.' }], () => { mode = 'play'; }); mode = 'dialogue'; },
+  enterCanoe: () => enterCanoe(),
+  health: () => hazards.health,
   weather,
   climateZones,
   fauna,

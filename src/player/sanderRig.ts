@@ -54,6 +54,12 @@ export function buildSanderRig() {
     const strap = new THREE.CylinderGeometry(0.085, 0.085, 0.09, 18, 1, true, -Math.PI * 0.55, Math.PI * 1.1); strap.rotateX(Math.PI / 2); strap.rotateZ(Math.PI / 2);
     foot.add(mesh(strap, M.slide, `slide_strap_${L}`, [0, -0.04, 0.08], [1, 0.75, 1], [0, 0, 0]));
     foot.add(mesh(new THREE.BoxGeometry(0.07, 0.012, 0.02), M.logoTxt, `slide_logo_${L}`, [0, 0.025, 0.1]));
+    const sneakerMat = std('sneaker', 0x141414, 0.55);
+    const shoe = mesh(new THREE.BoxGeometry(0.13, 0.07, 0.24), sneakerMat, `sneaker_${L}`, [0, -0.02, 0.07]);
+    shoe.visible = false;
+    const mark = mesh(new THREE.BoxGeometry(0.1, 0.012, 0.045), std('swoosh', 0xf4f4f4, 0.4), `sneaker_mark_${L}`, [0.0, 0.02, 0.12]);
+    mark.visible = false;
+    foot.add(shoe, mark);
   }
 
   // ---------- tronco: polo blanca con barriga ----------
@@ -86,6 +92,12 @@ export function buildSanderRig() {
   sail.computeVertexNormals();
   const logo = mesh(sail, std('logo', K.navy, 0.5, { side: THREE.DoubleSide }), 'polo_logo_sailboat', [0.13, 0.0, 0.262], [1.1, 1.1, 1], [-0.3, 0.42, 0]);
   chest.add(logo);
+  // camiseta da neblina: estampa no peito + dog tag (escondidos na polo)
+  const tee = mesh(new THREE.PlaneGeometry(0.22, 0.26), std('teeGraphic', 0x101014, 0.8), 'tee_graphic', [0, 0.18, 0.25], [1, 1, 1], [-0.32, 0, 0]);
+  tee.visible = false;
+  const art = mesh(new THREE.PlaneGeometry(0.07, 0.15), std('teeArt', 0xf0d78a, 0.45), 'tee_art', [0, 0.19, 0.258], [1, 1, 1], [-0.32, 0, 0]);
+  art.visible = false;
+  spine.add(tee, art);
 
   // ---------- brazos ----------
   for (const side of [1, -1]) {
@@ -113,6 +125,11 @@ export function buildSanderRig() {
   // ---------- cuello y cabeza (grande, ~1/4 de la altura) ----------
   const neck = bone('Neck', [0, 0.13, 0], chest);
   neck.add(mesh(new THREE.CylinderGeometry(0.085, 0.1, 0.1, 18), M.skin, 'neck', [0, 0.02, 0]));
+  const chain = mesh(new THREE.TorusGeometry(0.075, 0.006, 6, 16), std('dogchain', 0xd5dbe2, 0.35, { metalness: 0.65 }), 'dogchain', [0, 0.02, 0.04], [1, 1, 1], [Math.PI / 2.4, 0, 0]);
+  chain.visible = false;
+  const tag = mesh(new THREE.BoxGeometry(0.045, 0.06, 0.008), std('dogtag', 0xe7edf2, 0.28, { metalness: 0.7 }), 'dogtag', [0, -0.04, 0.1]);
+  tag.visible = false;
+  neck.add(chain, tag);
   const head = bone('Head', [0, 0.07, 0.01], neck);
   head.add(mesh(S(0.215, 32), M.skin, 'head_skull', [0, 0.22, 0], [1, 1.04, 0.98]));
   head.add(mesh(S(0.2, 28), M.skin, 'head_jaw', [0, 0.12, 0.025], [1.08, 0.82, 0.98]));
@@ -250,22 +267,54 @@ export function buildSanderClips(): THREE.AnimationClip[] {
     rotTrack('UpperArm_L', [[0, -0.6, 0, 0.5], [0.1, 0.4, 0, 0.5], [0.4, 0.04, 0, AZ]]),
     rotTrack('UpperArm_R', [[0, -0.6, 0, -0.5], [0.1, 0.4, 0, -0.5], [0.4, 0.04, 0, -AZ]]),
   ]));
-  // swim (crol, cuerpo inclinado, cabeza fuera del agua)
-  clips.push(new THREE.AnimationClip('swim', 1.3, [
-    cyclePos('Hips', 1.3, 12, p => [0, H + sin(p * 2) * 0.03, 0]),
-    cycle('Hips', 1.3, 12, p => [1.15, 0, sin(p) * 0.18]),
-    cycle('Spine', 1.3, 12, p => [-0.15, sin(p) * 0.1, 0]),
-    cycle('Neck', 1.3, 4, () => [-0.55, 0, 0]),
-    cycle('Head', 1.3, 12, p => [-0.45, sin(p) * 0.25, 0]),
-    cycle('UpperArm_L', 1.3, 16, p => [-Math.PI + p, 0, 0.35]),
-    cycle('UpperArm_R', 1.3, 16, p => [-Math.PI + ((p + Math.PI) % (Math.PI * 2)), 0, -0.35]),
-    cycle('LowerArm_L', 1.3, 12, p => [-0.3 - Math.max(0, sin(p)) * 0.6, 0, 0]),
-    cycle('LowerArm_R', 1.3, 12, p => [-0.3 - Math.max(0, -sin(p)) * 0.6, 0, 0]),
-    cycle('UpperLeg_L', 1.3, 12, p => [sin(p * 3) * 0.35, 0, 0.05]),
-    cycle('UpperLeg_R', 1.3, 12, p => [-sin(p * 3) * 0.35, 0, -0.05]),
-    cycle('LowerLeg_L', 1.3, 12, p => [0.2 + Math.max(0, sin(p * 3)) * 0.3, 0, 0]),
-    cycle('LowerLeg_R', 1.3, 12, p => [0.2 + Math.max(0, -sin(p * 3)) * 0.3, 0, 0]),
-    cycle('Foot_L', 1.3, 4, () => [0.8, 0, 0]), cycle('Foot_R', 1.3, 4, () => [0.8, 0, 0]),
+  // nado: peito na água, braçada contínua (sem giro rígido) e pernada
+  clips.push(new THREE.AnimationClip('swim', 1.6, [
+    cyclePos('Hips', 1.6, 12, p => [0, H - 0.02 + sin(p * 2) * 0.035, 0]),
+    cycle('Hips', 1.6, 12, p => [0.95 + sin(p) * 0.06, 0, sin(p) * 0.1]),
+    cycle('Spine', 1.6, 12, p => [-0.1, sin(p) * 0.08, sin(p + 0.6) * 0.05]),
+    cycle('Neck', 1.6, 8, () => [-0.72, 0, 0]),
+    cycle('Head', 1.6, 12, p => [-0.28 + sin(p * 2) * 0.06, sin(p) * 0.1, 0]),
+    cycle('UpperArm_L', 1.6, 16, p => [-1.15 - Math.max(0, sin(p)) * 1.05, 0, 0.45 + sin(p) * 0.28]),
+    cycle('UpperArm_R', 1.6, 16, p => [-1.15 - Math.max(0, sin(p + Math.PI)) * 1.05, 0, -0.45 - sin(p + Math.PI) * 0.28]),
+    cycle('LowerArm_L', 1.6, 12, p => [-0.25 - Math.max(0, -sin(p)) * 0.85, 0, 0]),
+    cycle('LowerArm_R', 1.6, 12, p => [-0.25 - Math.max(0, -sin(p + Math.PI)) * 0.85, 0, 0]),
+    cycle('UpperLeg_L', 1.6, 12, p => [0.15 + sin(p * 2) * 0.38, 0, 0.08]),
+    cycle('UpperLeg_R', 1.6, 12, p => [0.15 + sin(p * 2 + Math.PI) * 0.38, 0, -0.08]),
+    cycle('LowerLeg_L', 1.6, 12, p => [0.25 + Math.max(0, sin(p * 2)) * 0.45, 0, 0]),
+    cycle('LowerLeg_R', 1.6, 12, p => [0.25 + Math.max(0, sin(p * 2 + Math.PI)) * 0.45, 0, 0]),
+    cycle('Foot_L', 1.6, 8, p => [0.55 + sin(p * 2) * 0.25, 0, 0]),
+    cycle('Foot_R', 1.6, 8, p => [0.55 + sin(p * 2 + Math.PI) * 0.25, 0, 0]),
+  ]));
+  // sentado na curiara, remando
+  clips.push(new THREE.AnimationClip('paddle', 1.15, [
+    cyclePos('Hips', 1.15, 8, p => [0, H - 0.46 + sin(p) * 0.015, 0.02]),
+    cycle('Spine', 1.15, 12, p => [0.22, sin(p) * 0.14, 0]),
+    cycle('Head', 1.15, 8, p => [-0.05, sin(p) * 0.08, 0]),
+    cycle('UpperLeg_L', 1.15, 4, () => [-1.35, 0.12, 0.08]),
+    cycle('UpperLeg_R', 1.15, 4, () => [-1.35, -0.12, -0.08]),
+    cycle('LowerLeg_L', 1.15, 4, () => [1.4, 0, 0]),
+    cycle('LowerLeg_R', 1.15, 4, () => [1.4, 0, 0]),
+    cycle('UpperArm_L', 1.15, 12, p => [-0.85 + sin(p) * 0.75, 0, 0.28]),
+    cycle('UpperArm_R', 1.15, 12, p => [-0.85 - sin(p) * 0.75, 0, -0.28]),
+    cycle('LowerArm_L', 1.15, 12, p => [-0.45 - Math.max(0, sin(p)) * 0.45, 0, 0]),
+    cycle('LowerArm_R', 1.15, 12, p => [-0.45 - Math.max(0, -sin(p)) * 0.45, 0, 0]),
+  ]));
+  clips.push(new THREE.AnimationClip('strike', 0.4, [
+    rotTrack('Spine', [[0, 0.05, 0, 0], [0.12, 0.1, -0.45, 0], [0.28, 0.05, 0.35, 0], [0.4, 0.02, 0, 0]]),
+    rotTrack('UpperArm_R', [[0, 0.1, 0, -AZ], [0.12, -0.4, 0, -1.1], [0.28, -1.2, 0, -0.2], [0.4, 0.05, 0, -AZ]]),
+    rotTrack('LowerArm_R', [[0, -0.2, 0, 0], [0.12, -1.1, 0, 0], [0.28, -0.3, 0, 0], [0.4, -0.15, 0, 0]]),
+    rotTrack('UpperArm_L', [[0, 0.05, 0, AZ], [0.2, 0.4, 0, 0.4], [0.4, 0.05, 0, AZ]]),
+    rotTrack('Hips', [[0, 0, 0, 0], [0.16, 0, -0.25, 0], [0.4, 0, 0, 0]]),
+  ]));
+  clips.push(new THREE.AnimationClip('roll', 0.45, [
+    posTrack('Hips', [[0, 0, H, 0], [0.12, 0, H - 0.28, 0], [0.32, 0.15, H - 0.22, 0], [0.45, 0, H, 0]]),
+    rotTrack('Spine', [[0, 0.2, 0, 0], [0.15, 0.9, 0, 0.8], [0.32, 0.4, 0, -0.4], [0.45, 0.02, 0, 0]]),
+    rotTrack('UpperLeg_L', [[0, 0, 0, 0], [0.15, -1.3, 0, 0], [0.45, 0, 0, 0]]),
+    rotTrack('UpperLeg_R', [[0, 0, 0, 0], [0.15, -1.3, 0, 0], [0.45, 0, 0, 0]]),
+    rotTrack('LowerLeg_L', [[0, 0.1, 0, 0], [0.15, 1.5, 0, 0], [0.45, 0, 0, 0]]),
+    rotTrack('LowerLeg_R', [[0, 0.1, 0, 0], [0.15, 1.5, 0, 0], [0.45, 0, 0, 0]]),
+    rotTrack('UpperArm_L', [[0, 0, 0, AZ], [0.15, -0.8, 0, 0.8], [0.45, 0.04, 0, AZ]]),
+    rotTrack('UpperArm_R', [[0, 0, 0, -AZ], [0.15, -0.8, 0, -0.8], [0.45, 0.04, 0, -AZ]]),
   ]));
   // climb: brazos alternos hacia arriba, piernas trepando
   clips.push(new THREE.AnimationClip('climb', 1.1, [
@@ -314,8 +363,10 @@ export function applySanderOutfit(root: THREE.Object3D, outfit: SanderOutfit) {
     if (polo) m.visible = outfit === 'polo';
     if (m.name.startsWith('cargo_pocket')) m.visible = outfit !== 'sport';
     if (m.name.startsWith('slide_')) m.visible = outfit === 'polo';
+    const neo = outfit === 'montanha';
+    if (m.name === 'tee_graphic' || m.name === 'tee_art' || m.name === 'dogtag' || m.name === 'dogchain' || m.name.startsWith('sneaker_')) m.visible = neo;
     if (mat?.name === 'shirt') {
-      mat.color.setHex(outfit === 'polo' ? SANDER_COLORS.shirt : outfit === 'sport' ? 0x7d8288 : SANDER_COLORS.skin);
+      mat.color.setHex(outfit === 'polo' ? SANDER_COLORS.shirt : outfit === 'sport' ? 0x7d8288 : 0x141416);
     }
     if (outfit === 'sport' && (m.name.startsWith('upperarm_') || m.name.startsWith('forearm_'))) m.material = (sleeveMat ??= new THREE.MeshStandardMaterial({ color: 0x7d8288, roughness: 0.6, name: 'sleeveLong' }));
     else if ((m.name.startsWith('upperarm_') || m.name.startsWith('forearm_')) && skinMat) m.material = skinMat;
