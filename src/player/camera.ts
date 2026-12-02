@@ -22,11 +22,6 @@ export class CameraRig {
     this.rail = { curve: new THREE.CatmullRomCurve3(points), look: new THREE.CatmullRomCurve3(looks), t: 0, dur, done };
     this.mode = 'cine';
   }
-  /** Congela o riel num ponto (0–1) para a introdução e para capturas. */
-  holdRail(points: THREE.Vector3[], looks: THREE.Vector3[], u: number) {
-    this.playRail(points, looks, 1e9);
-    if (this.rail) this.rail.t = Math.min(0.999, Math.max(0, u));
-  }
   skipRail() { if (this.rail) { const d = this.rail.done; this.rail = null; d?.(); } }
 
   enterPhoto() { this.mode = 'foto'; this.photoPos.copy(this.cam.position); }

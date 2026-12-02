@@ -24,7 +24,7 @@ export function buildWaterfall(x: number, zWall: number, yTop: number, yBottom: 
         float bottom = smoothstep(0.0, 0.18, vUv.y);
         float spread = mix(1.0, 0.6, 1.0 - vUv.y);
         float a = (0.35 + streak * 0.65) * side * uAlpha * spread * mix(0.55, 1.0, bottom);
-        vec3 col = mix(vec3(0.86, 0.90, 0.93), vec3(1.0, 0.98, 0.95), streak);
+        vec3 col = mix(vec3(0.82,0.88,0.92), vec3(1.0), streak);
         gl_FragColor = vec4(col, a);
       }`,
   });
@@ -53,7 +53,7 @@ export function buildWaterfall(x: number, zWall: number, yTop: number, yBottom: 
   const mistGeo = new THREE.BufferGeometry();
   mistGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const mist = new THREE.Points(mistGeo, new THREE.PointsMaterial({
-    map: soft(), size: 18, transparent: true, opacity: 0.48, depthWrite: false, color: 0xf7f4ee, sizeAttenuation: true,
+    map: soft(), size: 16, transparent: true, opacity: 0.35, depthWrite: false, color: 0xf4f8ff, sizeAttenuation: true,
   }));
   group.add(mist);
 

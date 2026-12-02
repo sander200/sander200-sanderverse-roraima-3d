@@ -161,9 +161,9 @@ export function slopeAt(x: number, z: number, e = 0.8): number {
 
 const C = (hex: number) => new THREE.Color(hex);
 const COL = {
-  sandstone: C(0xc48962), sandstoneDark: C(0x6a4038), quartz: C(0xd2c2b4),
-  topRock: C(0x5c564e), topGreen: C(0x5a7340), jungle: C(0x2f7a32), jungle2: C(0x4e9a40),
-  savanna: C(0xc6b04a), savanna2: C(0x6aaa3c), beach: C(0xf0c4a4), riverbed: C(0x6a4038), trail: C(0xc46a3a), jasper: C(0xc0452a), algae: C(0x1a2420),
+  sandstone: C(0x9a6656), sandstoneDark: C(0x3e3330), quartz: C(0xc9b3a8),
+  topRock: C(0x3f4142), topGreen: C(0x4a6638), jungle: C(0x2f7a32), jungle2: C(0x46913a),
+  savanna: C(0xc4b04a), savanna2: C(0x7fae3c), beach: C(0xf0c49a), riverbed: C(0x3a2416), trail: C(0xb8613a), jasper: C(0xc0452a), algae: C(0x141414),
 };
 
 export function buildTerrain(segments = 320): THREE.Mesh {
@@ -223,13 +223,10 @@ export function buildTerrain(segments = 320): THREE.Mesh {
         float bands = 0.5 + 0.5 * sin(vWPos.y * 0.8 + warp + sin(vWPos.y * 0.31) * 1.7);
         float fine = 0.5 + 0.5 * sin(vWPos.y * 4.7 + warp * 2.0);
         float crack = smoothstep(0.93, 1.0, sin((vWPos.x * 0.9 + vWPos.z * 0.7) * 0.42 + sin(vWPos.y * 0.02) * 0.6));
-        float groove = smoothstep(0.78, 0.98, sin(vWPos.x * 2.1 + vWPos.z * 0.55 + sin(vWPos.y * 0.015) * 0.4));
-        float stain = smoothstep(0.62, 1.0, sin(vWPos.x * 0.85 + vWPos.z * 1.15)) * smoothstep(0.2, 0.9, vWPos.y / 160.0);
         vec3 pink = vec3(0.50, 0.32, 0.27);
         vec3 dark = vec3(0.17, 0.14, 0.13);
         vec3 strata = mix(pink, dark, bands * 0.55 + fine * 0.15);
         strata *= 1.0 - crack * 0.5;
-        strata = mix(strata, dark, groove * 0.55 + stain * 0.35);
         strata = mix(strata, vec3(0.20, 0.20, 0.19), smoothstep(0.55, 1.0, sin(vWPos.y * 0.13 + warp * 0.3)) * 0.35);
         // chorreras de algas negras que bajan desde el borde
         float drip = smoothstep(0.55, 1.0, sin(vWPos.x * 0.37 + vWPos.z * 0.31 + sin(vWPos.y * 0.05) * 2.0)) * smoothstep(40.0, 150.0, vWPos.y);

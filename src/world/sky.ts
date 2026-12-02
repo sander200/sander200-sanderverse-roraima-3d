@@ -3,11 +3,11 @@ import * as THREE from 'three';
 export function buildSky(sunDir: THREE.Vector3) {
   const uniforms = {
     uSun: { value: sunDir.clone() },
-    uTop: { value: new THREE.Color(0x3a74c4) },
-    uHorizon: { value: new THREE.Color(0xf3ddc0) },
-    uHorizonGlow: { value: new THREE.Color(0xffc078) },
-    uSunColor: { value: new THREE.Color(0xffe2a0) },
-    uGlowStrength: { value: 0.55 },
+    uTop: { value: new THREE.Color(0x2f7fe0) },
+    uHorizon: { value: new THREE.Color(0xcfe9f5) },
+    uHorizonGlow: { value: new THREE.Color(0xffdbb8) },
+    uSunColor: { value: new THREE.Color(0xffe0a8) },
+    uGlowStrength: { value: 0.35 },
     uRain: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({
@@ -62,7 +62,7 @@ export function buildClouds(anchors: { x: number; z: number; y: number; r: numbe
   for (const a of anchors) {
     const n = 7 + Math.floor(rnd() * 5);
     for (let i = 0; i < n; i++) {
-      const m = new THREE.SpriteMaterial({ map: soft(), color: 0xfff6ea, transparent: true, opacity: 0.62 + rnd() * 0.28, depthWrite: false, fog: true });
+      const m = new THREE.SpriteMaterial({ map: soft(), color: 0xffffff, transparent: true, opacity: 0.55 + rnd() * 0.3, depthWrite: false, fog: true });
       const sp = new THREE.Sprite(m);
       const ang = rnd() * Math.PI * 2, rr = a.r * (0.4 + rnd() * 0.8);
       sp.position.set(a.x + Math.cos(ang) * rr, a.y + rnd() * 25, a.z + Math.sin(ang) * rr);

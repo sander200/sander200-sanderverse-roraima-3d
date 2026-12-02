@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { ToonCharacter, type CharSpec } from './character';
+import { ToonCharacter } from './character';
 import { toon, addOutlines } from './toon';
 import { buildSanderRig, buildSanderClips, applySanderOutfit, type SanderOutfit } from './sanderRig';
 
@@ -8,8 +8,6 @@ import { buildSanderRig, buildSanderClips, applySanderOutfit, type SanderOutfit 
 export interface SanderDrive {
   speed: number; onGround: boolean; vy: number; falling: boolean; climbing: boolean;
   swimming: boolean; wading: boolean; sitting: boolean; yaw: number; groundY: number;
-  /** golpe, rolamento ou vazio */
-  action?: '' | 'strike' | 'roll';
 }
 
 function blobTexture() {
@@ -49,21 +47,17 @@ export class SanderModel {
     this.root.add(this.body);
     this.blob = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, toneMapped: false }));
     this.blob.rotation.x = -Math.PI / 2; this.blob.renderOrder = 2; this.blob.userData.noOutline = true;
-    const wantGlb = new URLSearchParams(location.search).has('glb');
-    this.ready = (wantGlb ? this.tryLoadGLB() : Promise.resolve(false)).then(ok => {
-      if (!ok) this.attach(buildSanderRig(), buildSanderClips());
-      return ok;
-    });
+    this.ready = this.tryLoadGLB().then(ok => { if (!ok) this.attach(buildSanderRig(), buildSanderClips()); return ok; });
   }
 
   private attach(model: THREE.Object3D, clips: THREE.AnimationClip[]) {
     model.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
-    addOutlines(model, 0.004);
+    addOutlines(model, 0.012);
     this.model = model; this.body.add(model);
     this.mixer = new THREE.AnimationMixer(model);
     for (const clip of clips) {
       const a = this.mixer.clipAction(clip);
-      if (['jump', 'land', 'strike', 'roll'].includes(clip.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+      if (['jump', 'land'].includes(clip.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
       this.actions[clip.name.toLowerCase()] = a;
     }
     applySanderOutfit(model, this.outfit);
@@ -80,7 +74,7 @@ export class SanderModel {
   }
 
   setOutfit(colors: { shirt: number; pants: number; hat: number }, id = 'campo') {
-    this.outfit = id === 'montanha' || id === 'neblina' ? 'montanha' : id === 'campo' ? 'polo' : 'sport';
+    this.outfit = id === 'montanha' ? 'montanha' : id === 'campo' ? 'polo' : 'sport';
     if (!this.model) return;
     applySanderOutfit(this.model, this.outfit);
     if (this.outfit === 'sport' && id !== 'underarmour') {
@@ -122,9 +116,7 @@ export class SanderModel {
     this.wasAir = air;
     this.landT -= dt; this.jumpT -= dt; this.emoteT -= dt;
     let clip = 'idle';
-    if (s.action === 'roll') clip = 'roll';
-    else if (s.action === 'strike') clip = 'strike';
-    else if (s.sitting) clip = 'paddle';
+    if (s.sitting) clip = 'idle';
     else if (s.swimming) clip = 'swim';
     else if (s.climbing) clip = 'climb';
     else if (s.falling || (air && this.jumpT <= 0)) clip = 'fall';
@@ -137,7 +129,7 @@ export class SanderModel {
     if (this.debugClip) { this.play(this.debugClip, 0); const da = this.actions[this.debugClip]; if (da) { da.time = this.debugTime; da.timeScale = 0; } this.mixer?.update(0); this.blob.visible = !s.swimming; this.blob.position.set(this.root.position.x, s.groundY + 0.04, this.root.position.z); return; }
     this.play(clip, clip === 'land' || clip === 'jump' ? 0.1 : 0.25);
     const a = this.actions[this.current];
-    if (a) a.timeScale = clip === 'walk' ? THREE.MathUtils.clamp(s.speed / 2.6, 0.6, 1.6) : clip === 'run' ? THREE.MathUtils.clamp(s.speed / 7, 0.8, 1.3) : clip === 'climb' ? (s.speed > 0.1 ? 1 : 0.15) : clip === 'swim' ? THREE.MathUtils.clamp(0.55 + s.speed * 0.22, 0.45, 1.35) : clip === 'paddle' ? THREE.MathUtils.clamp(0.35 + s.speed * 0.12, 0.35, 1.4) : 1;
+    if (a) a.timeScale = clip === 'walk' ? THREE.MathUtils.clamp(s.speed / 2.6, 0.6, 1.6) : clip === 'run' ? THREE.MathUtils.clamp(s.speed / 7, 0.8, 1.3) : clip === 'climb' ? (s.speed > 0.1 ? 1 : 0.15) : 1;
     this.mixer?.update(dt);
 
     // sombra de contacto bajo los pies
@@ -155,34 +147,10 @@ export class SanderModel {
 }
 
 /** Personaje no jugable (pemón u otros): estilizado, con ropa propia y sin estereotipos. */
-export function buildNPC(colors: Partial<CharSpec> & { shirt: number; pants: number; elder?: boolean; female?: boolean }) {
+export function buildNPC(colors: { shirt: number; pants: number; skin?: number; hair?: number; elder?: boolean; female?: boolean; trim?: number }) {
   const c = new ToonCharacter({
-    skin: colors.skin ?? 0xa56b45,
-    hair: colors.hair ?? 0x1a120e,
-    shirt: colors.shirt,
-    trim: colors.trim ?? colors.shirt,
-    lower: colors.lower ?? colors.pants,
-    shoes: colors.shoes ?? 0x3a2a20,
-    hairStyle: colors.hairStyle ?? (colors.elder ? 'canoso' : colors.female ? 'trenza' : 'corto'),
-    belly: colors.belly ?? (colors.elder ? 0.86 : colors.female ? 0.84 : 0.98),
-    staff: colors.staff ?? !!colors.elder,
-    height: colors.height ?? (colors.elder ? 0.97 : 1),
-    shorts: colors.shorts,
-    beard: colors.beard,
-    female: colors.female,
-    watch: colors.watch,
-    polo: colors.polo,
-    bald: colors.bald,
-    backpack: colors.backpack,
-    vest: colors.vest,
-    jacket: colors.jacket,
-    sunglasses: colors.sunglasses,
-    hawaiian: colors.hawaiian,
-    headdress: colors.headdress,
-    radio: colors.radio,
-    hood: colors.hood,
-    dress: colors.dress,
-    child: colors.child,
+    skin: colors.skin ?? 0x9a6440, hair: colors.hair ?? 0x111111, shirt: colors.shirt, trim: colors.trim ?? 0x7a2e1e, lower: colors.pants, shoes: 0x3a2a20,
+    hairStyle: colors.elder ? 'canoso' : colors.female ? 'trenza' : 'rizado', belly: colors.elder ? 0.9 : 0.6, staff: colors.elder, height: colors.elder ? 0.95 : 0.97,
   });
   c.root.userData.char = c;
   return c.root;
@@ -205,17 +173,7 @@ export function buildCuriara() {
   const seat2 = seat.clone(); seat2.position.z = -1.5;
   const motor = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.5, 0.35), new THREE.MeshStandardMaterial({ color: 0x222222 }));
   motor.position.set(0, 0.6, -3.5);
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.08, 4.2), toon(0x6b3a1e));
-  floor.position.set(0, 0.22, 0);
-  const oar = new THREE.Group();
-  oar.name = 'oar';
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.7, 6), toon(0xc4a36a));
-  shaft.rotation.z = Math.PI / 2.6;
-  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.04, 0.42), toon(0x8d6230));
-  blade.position.set(0.85, -0.15, 0);
-  oar.add(shaft, blade);
-  oar.position.set(0.7, 0.55, 0.4);
-  g.add(hull, rim, seat, seat2, motor, floor, oar);
+  g.add(hull, rim, seat, seat2, motor);
   addOutlines(g, 0.02);
   g.traverse(o => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
   return g;

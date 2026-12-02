@@ -4,21 +4,8 @@ import { toon, addOutlines } from './toon';
 // Personajes estilizados y redondeados (sin cubos): cabeza algo grande, ojos expresivos, cel-shading y contorno.
 export interface CharSpec {
   skin: number; hair: number; shirt: number; trim: number; lower: number; shoes: number;
-  hairStyle: 'rizado' | 'trenza' | 'canoso' | 'corto' | 'largo' | 'moño';
+  hairStyle: 'rizado' | 'trenza' | 'canoso';
   shorts?: boolean; beard?: boolean; belly?: number; height?: number; female?: boolean; staff?: boolean; watch?: boolean; logo?: boolean;
-  /** cuello y vivo de polo (Sander). O resto do elenco usa camisa lisa. */
-  polo?: boolean;
-  bald?: boolean;
-  backpack?: boolean;
-  vest?: number;
-  jacket?: boolean;
-  sunglasses?: boolean;
-  hawaiian?: boolean;
-  headdress?: boolean;
-  radio?: boolean;
-  hood?: boolean;
-  dress?: boolean;
-  child?: boolean;
 }
 
 const cap = (r: number, len: number, mat: THREE.Material) => new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 14), mat);
@@ -68,9 +55,8 @@ export class ToonCharacter {
     const torsoMesh = new THREE.Mesh(torsoGeo, M.shirt); torsoMesh.scale.set(1.08, 1, 0.86);
     this.torso.position.y = hipY - 0.12; this.torso.add(torsoMesh);
     const pelvis = sph(0.21 * (0.9 + belly * 0.1), M.lower, 18); pelvis.scale.set(1.05, 0.6, 0.85); pelvis.position.y = 0.02; this.torso.add(pelvis);
-    if (s.polo) {
-      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.028, 8, 20), M.trim); collar.rotation.x = Math.PI / 2 + 0.25; collar.position.set(0, 0.64, 0.01); this.torso.add(collar);
-    }
+    // cuello de polo y logo
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.028, 8, 20), M.trim); collar.rotation.x = Math.PI / 2 + 0.25; collar.position.set(0, 0.64, 0.01); this.torso.add(collar);
     if (s.logo) {
       const sail = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.06, 3), M.trim); sail.position.set(-0.1, 0.48, 0.22); sail.rotation.x = 0.3; sail.userData.noOutline = true;
       const hull = cap(0.012, 0.04, M.trim); hull.rotation.z = Math.PI / 2; hull.position.set(-0.1, 0.445, 0.215); hull.userData.noOutline = true;
@@ -80,9 +66,7 @@ export class ToonCharacter {
     for (const [arm, elbow, x, sgn] of [[this.armL, this.elbowL, -0.29, -1], [this.armR, this.elbowR, 0.29, 1]] as [THREE.Group, THREE.Group, number, number][]) {
       arm.position.set(x * (0.95 + belly * 0.05), 0.56, 0); arm.rotation.z = sgn * 0.12;
       const sleeve = cap(0.085, 0.12, M.shirt); sleeve.position.y = -0.09; arm.add(sleeve);
-      if (s.polo) {
-        const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.083, 0.014, 6, 16), M.trim); stripe.rotation.x = Math.PI / 2; stripe.position.y = -0.17; stripe.userData.noOutline = true; arm.add(stripe);
-      }
+      const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.083, 0.014, 6, 16), M.trim); stripe.rotation.x = Math.PI / 2; stripe.position.y = -0.17; stripe.userData.noOutline = true; arm.add(stripe);
       elbow.position.y = -0.24; arm.add(elbow);
       const fore = cap(0.062, 0.2, M.skin); fore.position.y = -0.12; elbow.add(fore);
       const hand = sph(0.072, M.skin, 14); hand.scale.set(0.9, 1, 0.8); hand.position.y = -0.3; elbow.add(hand);
@@ -138,76 +122,11 @@ export class ToonCharacter {
       const fringe = sph(0.2, M.hair, 18); fringe.scale.set(1.15, 0.35, 0.6); fringe.position.set(0, 0.17, 0.12); this.head.add(fringe);
       for (let k = 0; k < 5; k++) { const b = sph(0.06 - k * 0.006, M.hair, 10); b.position.set(0, -0.12 - k * 0.09, -0.24 - k * 0.015); this.head.add(b); }
       const tie = sph(0.03, toon(0xc0392b), 8); tie.position.set(0, -0.53, -0.3); this.head.add(tie);
-    } else if (s.hairStyle === 'moño' || s.hairStyle === 'largo' || s.hairStyle === 'corto') {
-      const cap0 = sph(s.hairStyle === 'corto' ? 0.24 : 0.26, M.hair, 20);
-      cap0.scale.set(1.02, s.hairStyle === 'corto' ? 0.48 : 0.7, 1);
-      cap0.position.set(0, s.hairStyle === 'corto' ? 0.14 : 0.08, -0.02);
-      this.head.add(cap0);
-      if (s.hairStyle === 'moño') {
-        const bun = sph(0.09, M.hair, 12); bun.position.set(0, 0.12, -0.22); this.head.add(bun);
-      }
-      if (s.hairStyle === 'largo') {
-        for (let k = 0; k < 4; k++) {
-          const lock = sph(0.07 - k * 0.008, M.hair, 10);
-          lock.position.set(0, -0.05 - k * 0.1, -0.2); this.head.add(lock);
-        }
-      }
-    } else if (!s.bald) {
+    } else {
       const cap0 = sph(0.258, M.hair, 22); cap0.scale.set(1.02, 0.5, 1.0); cap0.position.set(0, 0.13, -0.05); this.head.add(cap0);
       for (const x of [-0.2, 0.2]) { const side = sph(0.08, M.hair, 10); side.position.set(x, 0.0, -0.06); this.head.add(side); }
     }
-    if (s.hood) {
-      const hood = sph(0.28, M.shirt, 16); hood.scale.set(1.05, 0.7, 1.05); hood.position.set(0, 0.12, -0.06); this.head.add(hood);
-    }
-    if (s.sunglasses) {
-      for (const x of [-0.09, 0.09]) {
-        const lens = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), new THREE.MeshBasicMaterial({ color: 0x1a1c22 }));
-        lens.scale.set(1.1, 0.7, 0.35); lens.position.set(x, 0.04, 0.22); lens.userData.noOutline = true; this.head.add(lens);
-      }
-    }
-    if (s.headdress) {
-      const band = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.03, 6, 16), toon(0xc0392b));
-      band.rotation.x = Math.PI / 2; band.position.y = 0.16; this.head.add(band);
-      const featherColors = [0xf0c84a, 0xe07a32, 0xc0392b];
-      for (let i = 0; i < 7; i++) {
-        const fth = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.28, 4), toon(featherColors[i % 3]));
-        fth.position.set((i - 3) * 0.05, 0.38, -0.04);
-        fth.rotation.z = (i - 3) * 0.08;
-        this.head.add(fth);
-      }
-    }
     this.torso.add(this.head);
-    if (s.vest) {
-      const vestMat = toon(s.vest);
-      for (const x of [-0.08, 0.08]) {
-        const panel = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.28, 0.06), vestMat);
-        panel.position.set(x, 0.42, 0.16); this.torso.add(panel);
-      }
-    }
-    if (s.jacket) {
-      const shell = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.32, 0.28), M.shirt);
-      shell.position.set(0, 0.4, 0); this.torso.add(shell);
-    }
-    if (s.backpack) {
-      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.12), toon(0x8d6a45));
-      pack.position.set(0, 0.42, -0.22); this.torso.add(pack);
-    }
-    if (s.hawaiian) {
-      const flower = [0xe24b4b, 0xf0c84a, 0x3a8c4a];
-      for (let i = 0; i < 5; i++) {
-        const fl = sph(0.035, toon(flower[i % 3]), 8);
-        fl.position.set(-0.12 + (i % 3) * 0.1, 0.48 - Math.floor(i / 3) * 0.1, 0.22);
-        fl.userData.noOutline = true; this.torso.add(fl);
-      }
-    }
-    if (s.dress) {
-      const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.45, 14), toon(0xf3e6c8));
-      skirt.position.set(0, -0.05, 0); this.torso.add(skirt);
-    }
-    if (s.radio) {
-      const radio = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, 0.03), toon(0x22262c));
-      radio.position.set(0.05, -0.15, 0.08); this.elbowL.add(radio);
-    }
     if (s.staff) {
       const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 1.5, 8), toon(0x6b4a2a)); staff.position.set(0, -0.45, 0.06); this.elbowR.add(staff);
     }
@@ -277,5 +196,5 @@ export class ToonCharacter {
 
 export const SANDER_SPEC: CharSpec = {
   skin: 0xc68a5c, hair: 0x15100d, shirt: 0xf6f6f2, trim: 0x1f2d55, lower: 0xcdb58c, shoes: 0x141414,
-  hairStyle: 'rizado', shorts: true, beard: true, belly: 1.25, watch: true, logo: true, polo: true,
+  hairStyle: 'rizado', shorts: true, beard: true, belly: 1.25, watch: true, logo: true,
 };

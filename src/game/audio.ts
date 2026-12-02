@@ -52,17 +52,6 @@ export class Ambience {
 
   volume = 0.6;
   musicOn = true;
-  /** 0–1. A faixa épica fica baixa: o padrão é ~23%. */
-  musicLevel = 1;
-  effectsLevel = 0.6;
-  private epicGain: GainNode | null = null;
-  private epicBuf: AudioBuffer | null = null;
-  private epicNode: AudioBufferSourceNode | null = null;
-  private epicWant = 0;
-  private epicBase = 0.25;
-  private epicDuck = 1;
-  private epicUntil = 0;
-  private epicLoading = false;
 
   private createPanner(refDist: number, maxDist: number, rolloff = 1.1): PannerNode {
     const p = this.ctx!.createPanner();
@@ -152,11 +141,7 @@ export class Ambience {
   }
 
   start() {
-    try {
-      const e = localStorage.getItem('sanderverse:efeitos');
-      if (e !== null) this.volume = Math.max(0, Math.min(1, Number(e) || 0));
-    } catch { /* */ }
-    if (this.ctx) { this.ctx.resume(); if (this.master) this.master.gain.value = this.volume; return; }
+    if (this.ctx) { this.ctx.resume(); return; }
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!Ctx) return;
     this.ctx = new Ctx();
@@ -214,7 +199,6 @@ export class Ambience {
 
     this.music = this.ctx.createGain();
     this.music.gain.value = this.musicOn ? 0.11 : 0;
-    this.mountEpic();
     const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1450;
     this.music.connect(lp); lp.connect(this.master);
     this.music.connect(this.echoSend);
@@ -328,96 +312,7 @@ export class Ambience {
     }
   }
 
-  setMusic(on: boolean) {
-    this.musicOn = on;
-    const now = this.ctx?.currentTime ?? 0;
-    if (this.music && this.ctx) this.music.gain.setTargetAtTime(on ? 0.11 : 0, now, 0.25);
-    this.pushEpicGain();
-  }
-
-  setMusicVolume(v: number) {
-    this.musicLevel = Math.max(0, Math.min(1, v));
-    try { localStorage.setItem('sanderverse:music-bus', String(this.musicLevel)); } catch { /* */ }
-    this.pushEpicGain();
-  }
-
-  /** Sobe a faixa do dono nos momentos grandes e deixa ela cair sozinha. */
-  cueMoment(kind: 'intro' | 'landmark' | 'ending' | 'boys' | 'storm') {
-    if (!this.ctx) return;
-    const hold = { intro: 46, landmark: 20, ending: 26, boys: 24, storm: 16 }[kind];
-    this.epicBase = kind === 'intro' ? 0.55 : 0.25;
-    this.epicWant = 1;
-    this.epicUntil = this.ctx.currentTime + hold;
-    this.ensureEpic();
-    this.pushEpicGain();
-    if (this.music) this.music.gain.setTargetAtTime(this.musicOn ? 0.02 : 0, this.ctx.currentTime, 0.8);
-  }
-
-  /** Abaixa a faixa enquanto alguém fala. */
-  duckEpic(on: boolean) {
-    this.epicDuck = on ? 0.28 : 1;
-    this.pushEpicGain();
-  }
-
-  private mountEpic() {
-    if (!this.ctx || this.epicGain) return;
-    this.epicGain = this.ctx.createGain();
-    this.epicGain.gain.value = 0;
-    const tone = this.ctx.createBiquadFilter();
-    tone.type = 'highshelf';
-    tone.frequency.value = 3200;
-    tone.gain.value = -2.5;
-    this.epicGain.connect(tone);
-    tone.connect(this.ctx.destination);
-    const send = this.ctx.createGain();
-    send.gain.value = 0.06;
-    this.epicGain.connect(send);
-    send.connect(this.canyonReverbSend);
-    try {
-      const saved = localStorage.getItem('sanderverse:music-bus');
-      if (saved !== null) this.musicLevel = Math.max(0, Math.min(1, Number(saved) || 0));
-    } catch { /* */ }
-    void this.loadEpic();
-  }
-
-  private async loadEpic() {
-    if (this.epicLoading || this.epicBuf || !this.ctx) return;
-    this.epicLoading = true;
-    try {
-      const res = await fetch('./audio/musica-epica.mp3');
-      if (!res.ok) return;
-      const raw = await res.arrayBuffer();
-      this.epicBuf = await this.ctx.decodeAudioData(raw.slice(0));
-      if (this.epicWant > 0) this.ensureEpic();
-    } catch { /* a faixa ainda não está no pacote */ }
-  }
-
-  private ensureEpic() {
-    if (!this.ctx || !this.epicGain || !this.epicBuf || this.epicNode) return;
-    const src = this.ctx.createBufferSource();
-    src.buffer = this.epicBuf;
-    src.loop = true;
-    src.connect(this.epicGain);
-    src.start();
-    this.epicNode = src;
-  }
-
-  private pushEpicGain() {
-    if (!this.epicGain || !this.ctx) return;
-    const now = this.ctx.currentTime;
-    const audible = this.musicOn && this.epicWant > 0 && now < this.epicUntil + 2;
-    const g = audible ? this.musicLevel * this.epicBase * this.epicDuck : 0;
-    this.epicGain.gain.setTargetAtTime(Math.max(0, g), now, audible ? 1.15 : 1.8);
-  }
-
-  private settleEpicClock() {
-    if (!this.ctx || this.epicWant <= 0) return;
-    if (this.ctx.currentTime > this.epicUntil) {
-      this.epicWant = 0;
-      this.pushEpicGain();
-      if (this.music && this.musicOn) this.music.gain.setTargetAtTime(0.11, this.ctx.currentTime, 1.5);
-    }
-  }
+  setMusic(on: boolean) { this.musicOn = on; if (this.music) this.music.gain.value = on ? 0.11 : 0; }
   suspend() { this.ctx?.suspend(); }
   resume() { this.ctx?.resume(); }
 
@@ -480,12 +375,7 @@ export class Ambience {
     return b;
   }
 
-  setVolume(v: number) {
-    this.effectsLevel = Math.max(0, Math.min(1, v));
-    this.volume = this.effectsLevel;
-    if (this.master) this.master.gain.value = this.effectsLevel;
-    try { localStorage.setItem('sanderverse:efeitos', String(this.effectsLevel)); } catch { /* */ }
-  }
+  setVolume(v: number) { this.volume = v; if (this.master) this.master.gain.value = v; }
 
   getState() {
     return {
@@ -506,7 +396,6 @@ export class Ambience {
     spatial: SpatialAudioContext,
   ) {
     if (!this.ctx) return;
-    this.settleEpicClock();
     const now = this.ctx.currentTime;
 
     // 1. Sincroniza ouvinte 3D e fonte espacial da cachoeira

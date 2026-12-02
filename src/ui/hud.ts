@@ -1,10 +1,8 @@
 import { GALLERY, ANIME_ARTWORKS, OUTFITS, MAIN_MISSION, CONTROLS, TOUCH_HELP, JOURNAL_ENTRIES, ACHIEVEMENTS, type AchievementDef } from '../data/content';
-import { speak } from '../game/voices';
 import { STORY_RELICS, MAWARI_TRIALS } from '../world/expedition';
 import type { SaveData } from '../game/state';
 import type { ActiveContextHint } from '../game/hints';
 import { WORLD_SIZE } from '../world/layout';
-import { ATTRACTIONS } from '../world/landmarks';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
@@ -12,9 +10,8 @@ export class HUD {
   private map = $<HTMLCanvasElement>('#minimap');
   private mapImg: HTMLCanvasElement | null = null;
   showMap = true;
-  private dlgQueue: { who: string; text: string; voiceId?: string }[] = [];
+  private dlgQueue: { who: string; text: string }[] = [];
   private dlgDone: (() => void) | null = null;
-  private dlgTimer = 0;
   dialogueOpen = false;
   panelOpen = false;
   private tab = 'galeria';
@@ -25,43 +22,14 @@ export class HUD {
   onDismissHint: () => void = () => {};
   onHintPulse: () => void = () => {};
 
-  offerOpen = false;
-  private offerCb: ((id: string) => void) | null = null;
-  private offerIds: string[] = [];
   constructor() {
     $('#dialogue').addEventListener('click', () => { if (!this.choiceOpen) this.advance(); });
-    $('#quest-fold')?.addEventListener('pointerdown', e => {
-      e.stopPropagation();
-      this.questFolded = !this.questFolded;
-      $('#objectives').classList.toggle('collapsed', this.questFolded);
-      const fold = $('#quest-fold');
-      if (fold) fold.textContent = this.questFolded ? '▸' : '▾';
-    });
     document.querySelectorAll<HTMLButtonElement>('.tabs button[data-tab]').forEach(b =>
       b.addEventListener('click', () => { this.tab = b.dataset.tab!; if (this.lastSave) this.renderPanelTab(this.lastSave); }));
   }
 
   setMapImage(img: HTMLCanvasElement) { this.mapImg = img; }
   show(v: boolean) { $('#hud').hidden = !v; }
-
-  questFolded = false;
-  /** Missão principal, compacta e dobrável. O parque continua andando. */
-  quest(view: { title: string; step: string; detail: string }) {
-    const box = $('#objectives');
-    box.classList.remove('free');
-    box.classList.toggle('collapsed', this.questFolded);
-    $('.mission-title').textContent = view.title;
-    $('.mission-obj').textContent = view.step;
-    $('.mission-side').textContent = view.detail;
-    $('.mission-dist').textContent = '';
-    const fold = $('#quest-fold');
-    if (fold) fold.textContent = this.questFolded ? '▸' : '▾';
-  }
-
-  /** Linha mínima antiga. */
-  explore(line: string) {
-    this.quest({ title: 'Canaima', step: line, detail: '' });
-  }
 
   objectives(save: SaveData) {
     const objs = MAIN_MISSION.objectives;
@@ -126,24 +94,11 @@ export class HUD {
     el.textContent = m === null ? '' : m < 8 ? 'Aquí' : `${Math.round(m)} m`;
   }
 
-  vitals(stamina: number, max: number, icons: string[], health = 100, healthMax = 100) {
+  vitals(stamina: number, max: number, icons: string[]) {
     const f = $('#stamina-fill');
     f.style.width = `${(stamina / max) * 100}%`;
     f.classList.toggle('low', stamina / max < 0.25);
-    const h = $('#health-fill');
-    if (h) {
-      h.style.width = `${(health / healthMax) * 100}%`;
-      h.classList.toggle('low', health / healthMax < 0.3);
-    }
     $('#status-icons').textContent = icons.join('   ');
-  }
-
-  challenge(text: string | null) {
-    const el = $('#challenge');
-    if (!el) return;
-    if (!text) { el.hidden = true; return; }
-    el.hidden = false;
-    el.textContent = text;
   }
 
   prompt(text: string | null) {
@@ -152,58 +107,19 @@ export class HUD {
     p.hidden = false; p.innerHTML = text;
   }
 
-  /** Escolha que não trava o passo. */
-  offer(who: string, text: string, options: { id: string; label: string }[], cb: (id: string) => void) {
-    this.offerCb = cb;
-    this.offerIds = options.slice(0, 3).map(o => o.id);
-    this.offerOpen = true;
-    const card = $('#choice-card');
-    card.hidden = false;
-    card.querySelector('.who')!.textContent = who;
-    card.querySelector('.text')!.textContent = text;
-    const box = card.querySelector('.opts')!;
-    box.innerHTML = '';
-    options.slice(0, 3).forEach((o, i) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = `${i + 1}. ${o.label}`;
-      b.addEventListener('pointerdown', e => {
-        e.stopPropagation();
-        this.pickOffer(o.id);
-      });
-      box.appendChild(b);
-    });
-  }
-
-  pickOfferIndex(i: number) {
-    const id = this.offerIds[i];
-    if (id) this.pickOffer(id);
-  }
-
-  pickOffer(id: string) {
-    if (!this.offerOpen) return;
-    const cb = this.offerCb;
-    this.offerOpen = false;
-    this.offerCb = null;
-    $('#choice-card').hidden = true;
-    cb?.(id);
-  }
-
   toast(text: string, ms = 4200) {
     const el = document.createElement('div');
     el.className = 'toast'; el.innerHTML = text;
-    el.addEventListener('pointerdown', e => { e.stopPropagation(); el.remove(); });
     $('#toasts').appendChild(el);
     setTimeout(() => el.remove(), ms);
   }
 
-  kaComment(text: string, ms = 3800) {
+  kaComment(text: string, ms = 5400) {
     const host = $('#ka-comments');
-    while (host.children.length >= 1) host.firstElementChild?.remove();
+    while (host.children.length >= 2) host.firstElementChild?.remove();
     const el = document.createElement('div');
     el.className = 'ka-comment';
-    el.innerHTML = `<span class="ka-badge">KA</span><span class="ka-text">${text}</span>`;
-    el.addEventListener('click', () => el.remove());
+    el.innerHTML = `<div class="ka-who">💬 Ka</div><div class="ka-text">«${text}»</div>`;
     host.appendChild(el);
     setTimeout(() => el.remove(), ms);
   }
@@ -254,15 +170,10 @@ export class HUD {
     ctx.restore();
   }
 
-  private clearDlgTimer() {
-    if (this.dlgTimer) { clearTimeout(this.dlgTimer); this.dlgTimer = 0; }
-  }
-  dialogue(lines: { who: string; text: string; voiceId?: string }[], done?: () => void) {
-    this.clearDlgTimer();
+  dialogue(lines: { who: string; text: string }[], done?: () => void) {
     this.dlgQueue = [...lines];
     this.dlgDone = done ?? null;
     this.dialogueOpen = true;
-    document.body.classList.add('dlg-open');
     $('#dialogue').hidden = false;
     this.advance();
   }
@@ -270,9 +181,7 @@ export class HUD {
   private choiceCb: ((i: number) => void) | null = null;
   /** decisión: varias opciones; el resultado cambia la historia */
   choice(who: string, prompt: string, options: string[], cb: (i: number) => void) {
-    this.clearDlgTimer();
     this.choiceOpen = true; this.dialogueOpen = true; this.choiceCb = cb;
-    document.body.classList.add('dlg-open');
     const dlg = $('#dialogue'); dlg.hidden = false; dlg.classList.add('choosing');
     $('#dialogue .who').textContent = who;
     $('#dialogue .text').textContent = prompt;
@@ -288,26 +197,19 @@ export class HUD {
   pick(i: number) {
     if (!this.choiceOpen) return;
     const cb = this.choiceCb; this.choiceOpen = false; this.choiceCb = null; this.dialogueOpen = false;
-    document.body.classList.remove('dlg-open');
     const dlg = $('#dialogue'); dlg.classList.remove('choosing'); dlg.hidden = true;
     const box = dlg.querySelector('.choices'); if (box) box.innerHTML = '';
     cb?.(i);
   }
   advance() {
-    this.clearDlgTimer();
     const next = this.dlgQueue.shift();
     if (!next) {
       $('#dialogue').hidden = true; this.dialogueOpen = false;
-      document.body.classList.remove('dlg-open');
       const d = this.dlgDone; this.dlgDone = null; d?.();
       return;
     }
     $('#dialogue .who').textContent = next.who;
     $('#dialogue .text').textContent = next.text;
-    if (next.voiceId) void speak(next.voiceId, next.text);
-    const portrait = $('#dlg-portrait');
-    if (portrait) portrait.hidden = !/sander/i.test(next.who);
-    if (!this.choiceOpen) this.dlgTimer = window.setTimeout(() => this.advance(), 4200);
   }
 
   private lastSave: SaveData | null = null;
@@ -495,25 +397,10 @@ export class HUD {
     } else if (this.tab === 'mapa') {
       c.innerHTML = `<div style="display:flex;gap:20px;flex-wrap:wrap"><canvas id="bigmap" width="420" height="420" style="border-radius:12px;border:1px solid rgba(243,215,154,.4)"></canvas>
         <div style="flex:1;min-width:240px;font-size:14px;line-height:1.7">
-        <b style="color:var(--gold)">Parque Nacional Canaima</b><br>${ATTRACTIONS.map(a => '● ' + a.name).join('<br>')}<br><br>
-        <span style="opacity:.75">Os pontos dourados são lugares. Nada disso é obrigatório: ande, nade ou reme até eles.</span></div></div>`;
+        <b style="color:var(--gold)">Sector Occidental — Canaima</b><br>● Laguna de Canaima (inicio y Carrera de la Sabana)<br>● Aldea Pemón (pista de Krim y Lucha)<br>● Río Carrao → Río Churún<br>● Isla Ratón (pista minera y embarcadero)<br>● Mirador Laime (Fogón Pemón y Senda del Estruendo)<br>● Auyantepuy, La Rampa y Ruinas del Wazacá<br><br>
+        <span style="opacity:.75">Consejo: usa <b>Q</b> (PC) o <b>🧭</b> (móvil/iPhone) para lanzar el Pulso de Ernesto y detectar la pista o prueba más cercana.</span></div></div>`;
       const bm = c.querySelector<HTMLCanvasElement>('#bigmap')!;
-      const bctx = bm.getContext('2d')!;
-      if (this.mapImg) bctx.drawImage(this.mapImg, 0, 0, 420, 420);
-      bctx.font = '11px Montserrat, sans-serif';
-      bctx.textBaseline = 'middle';
-      for (const a of ATTRACTIONS) {
-        const u = ((a.x + WORLD_SIZE / 2) / WORLD_SIZE) * 420;
-        const v = ((a.z + WORLD_SIZE / 2) / WORLD_SIZE) * 420;
-        bctx.fillStyle = '#f3d79a';
-        bctx.beginPath();
-        bctx.arc(u, v, 4, 0, Math.PI * 2);
-        bctx.fill();
-        bctx.strokeStyle = '#1a100c';
-        bctx.stroke();
-        bctx.fillStyle = '#f6e6c4';
-        bctx.fillText(a.name, u + 6, v);
-      }
+      if (this.mapImg) bm.getContext('2d')!.drawImage(this.mapImg, 0, 0, 420, 420);
     } else {
       c.innerHTML = `<div class="section-heading" style="margin-top:0;padding-top:0;border-top:none"><span>Teclado y Ratón (Web / PC)</span></div>
       <table class="keys">${CONTROLS.map(([k, d]) => `<tr><td>${k}</td><td>${d}</td></tr>`).join('')}</table>

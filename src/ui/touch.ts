@@ -1,25 +1,10 @@
 import { Input } from '../game/input';
 
-export interface TouchContext {
-  board: boolean;
-  disembark: boolean;
-  climb: boolean;
-  swim: boolean;
-}
-
-export interface TouchCooldowns {
-  /** 0 = pronto, 1 = recarga cheia */
-  attack: number;
-  dash: number;
-  item: number;
-  ability: number;
-  kai: number;
-  defend: number;
-}
-
 /**
- * Cluster de ações (canto inferior direito) + joystick (canto inferior esquerdo).
- * Toque e teclado disparam os mesmos códigos (F ataque, R defesa, C rolamento, Espaço, E, 1, Q, K).
+ * Controles táctiles optimizados para móvil y iPhone (Safari / PWA pantalla completa):
+ * - Joystick dinámico a la izquierda + cámara fluida a la derecha.
+ * - Arco ergonómico para el pulgar derecho: Acción contextual (con etiqueta), Saltar, Correr, Pulso (Q) y Cantimplora (1).
+ * - Barra compacta superior con Diario, Mochila, Foto, Ciclo del cielo y Pausa respetando safe-area-inset.
  */
 export class TouchControls {
   root: HTMLDivElement;
@@ -35,7 +20,6 @@ export class TouchControls {
   private lookLast = { x: 0, y: 0 };
   sprintOn = false;
   onFirstTouch?: () => void;
-  onContext: (kind: 'board' | 'disembark' | 'climb' | 'swim', down: boolean) => void = () => {};
 
   constructor(private input: Input, lookSens = 1.65) {
     this.root = document.createElement('div');
@@ -43,22 +27,11 @@ export class TouchControls {
     this.root.innerHTML = `
       <div class="t-zone t-left"></div><div class="t-zone t-right"></div>
       <div class="t-stick"><div class="t-knob"></div></div>
-      <div class="t-context">
-        <button class="t-pill" data-ctx="board" hidden>🛶 Embarcar</button>
-        <button class="t-pill" data-ctx="disembark" hidden>⚓ Descer</button>
-        <button class="t-pill" data-ctx="climb" hidden>🧗 Escalar</button>
-        <button class="t-pill" data-ctx="swim" hidden>🏊 Nadar</button>
-      </div>
-      <div class="t-cluster">
-        <button class="t-btn t-kai" data-k="KeyK" aria-label="Chamar Kai">${ring()}<span class="t-ico">🐕</span><span class="t-sub">Kai</span></button>
-        <button class="t-btn t-def" data-k="KeyR" aria-label="Defender">${ring()}<span class="t-ico">🛡️</span><span class="t-sub">Defesa</span></button>
-        <button class="t-btn t-dash" data-k="KeyC" aria-label="Rolamento">${ring()}<span class="t-ico">💫</span><span class="t-sub">Rolê</span></button>
-        <button class="t-btn t-pulse" data-k="KeyQ" aria-label="Pulso de Ernesto">${ring()}<span class="t-ico">🧭</span><span class="t-sub">Pulso</span></button>
-        <button class="t-btn t-jump" data-k="Space" aria-label="Saltar"><span class="t-ico">⤒</span><span class="t-sub">Pulo</span></button>
-        <button class="t-btn t-atk" data-k="KeyF" aria-label="Atacar">${ring()}<span class="t-ico">⚔️</span><span class="t-sub">Ataque</span></button>
-        <button class="t-btn t-drink" data-k="Digit1" aria-label="Item" hidden>${ring()}<span class="t-ico">💧</span><span class="t-sub">0/3</span></button>
-        <button class="t-btn t-act" data-k="KeyE" aria-label="Interagir"><span class="t-ico">✋</span><span class="t-sub">Ação</span></button>
-      </div>
+      <button class="t-btn t-act" data-k="KeyE" aria-label="Acción"><span class="t-ico">✋</span><span class="t-sub">Acción</span></button>
+      <button class="t-btn t-jump" data-k="Space" aria-label="Saltar"><span class="t-ico">⤒</span><span class="t-sub">Saltar</span></button>
+      <button class="t-btn t-run" data-toggle="run" aria-label="Correr"><span class="t-ico">🏃</span><span class="t-sub">Correr</span></button>
+      <button class="t-btn t-pulse" data-k="KeyQ" aria-label="Pulso de Ernesto"><span class="t-ico">🧭</span><span class="t-sub">Pulso</span></button>
+      <button class="t-btn t-drink" data-k="Digit1" aria-label="Beber agua" hidden><span class="t-ico">💧</span><span class="t-sub">0/3</span></button>
       <div class="t-top-bar">
         <button class="t-btn t-small" data-k="KeyJ" aria-label="Diario de Viaje">📖</button>
         <button class="t-btn t-small" data-k="Tab" aria-label="Mochila y Galería">🎒</button>
@@ -89,8 +62,8 @@ export class TouchControls {
       this.stickId = e.pointerId;
       left.setPointerCapture(e.pointerId);
       this.stickOrigin = { x: e.clientX, y: e.clientY };
-      this.stickBase.style.left = `${e.clientX - 52}px`;
-      this.stickBase.style.top = `${e.clientY - 52}px`;
+      this.stickBase.style.left = `${e.clientX - 60}px`;
+      this.stickBase.style.top = `${e.clientY - 60}px`;
       this.stickBase.classList.add('on');
       this.moveStick(e.clientX, e.clientY);
     });
@@ -110,7 +83,6 @@ export class TouchControls {
     right.addEventListener('pointerdown', e => {
       notifyTouch();
       if (this.lookId !== null) return;
-      if ((e.target as HTMLElement).closest('.t-btn, .t-pill, .t-cluster, .t-context')) return;
       this.lookId = e.pointerId;
       right.setPointerCapture(e.pointerId);
       this.lookLast = { x: e.clientX, y: e.clientY };
@@ -120,7 +92,9 @@ export class TouchControls {
       input.look((e.clientX - this.lookLast.x) * lookSens, (e.clientY - this.lookLast.y) * lookSens);
       this.lookLast = { x: e.clientX, y: e.clientY };
     });
-    const endLook = (e: PointerEvent) => { if (e.pointerId === this.lookId) this.lookId = null; };
+    const endLook = (e: PointerEvent) => {
+      if (e.pointerId === this.lookId) this.lookId = null;
+    };
     right.addEventListener('pointerup', endLook);
     right.addEventListener('pointercancel', endLook);
 
@@ -129,33 +103,22 @@ export class TouchControls {
         notifyTouch();
         e.preventDefault();
         e.stopPropagation();
-        const k = b.dataset.k;
-        if (!k) return;
+        if (b.dataset.toggle === 'run') {
+          this.sprintOn = !this.sprintOn;
+          b.classList.toggle('active', this.sprintOn);
+          input.hold('ShiftLeft', this.sprintOn);
+          return;
+        }
+        const k = b.dataset.k!;
         input.hold(k, true);
         b.classList.add('active');
       });
       const up = () => {
         const k = b.dataset.k;
-        if (k) { input.hold(k, false); b.classList.remove('active'); }
-      };
-      b.addEventListener('pointerup', up);
-      b.addEventListener('pointercancel', up);
-      b.addEventListener('pointerleave', up);
-    });
-
-    this.root.querySelectorAll<HTMLButtonElement>('.t-pill').forEach(b => {
-      const kind = b.dataset.ctx as 'board' | 'disembark' | 'climb' | 'swim';
-      b.addEventListener('pointerdown', e => {
-        notifyTouch();
-        e.preventDefault();
-        e.stopPropagation();
-        b.classList.add('active');
-        if (kind === 'board' || kind === 'disembark') this.onContext(kind, true);
-        else this.onContext(kind, true);
-      });
-      const up = () => {
-        b.classList.remove('active');
-        if (kind === 'climb' || kind === 'swim') this.onContext(kind, false);
+        if (k) {
+          input.hold(k, false);
+          b.classList.remove('active');
+        }
       };
       b.addEventListener('pointerup', up);
       b.addEventListener('pointercancel', up);
@@ -165,7 +128,7 @@ export class TouchControls {
 
   private moveStick(x: number, y: number) {
     let dx = x - this.stickOrigin.x, dy = y - this.stickOrigin.y;
-    const r = Math.hypot(dx, dy), max = 44;
+    const r = Math.hypot(dx, dy), max = 50;
     if (r > max) { dx = (dx / r) * max; dy = (dy / r) * max; }
     this.stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
     this.input.stick.x = dx / max;
@@ -174,7 +137,7 @@ export class TouchControls {
 
   setActionHint(label: string | null) {
     this.actBtn.classList.toggle('ready', !!label);
-    this.actSub.textContent = label ?? 'Ação';
+    this.actSub.textContent = label ?? 'Acción';
   }
 
   setDrink(hasCanteen: boolean, current: number, max: number) {
@@ -182,39 +145,6 @@ export class TouchControls {
     this.drinkSub.textContent = `${current}/${max}`;
   }
 
-  setContext(ctx: TouchContext) {
-    const pill = (name: string, on: boolean) => {
-      const el = this.root.querySelector<HTMLButtonElement>(`[data-ctx="${name}"]`);
-      if (el) el.hidden = !on;
-    };
-    pill('board', ctx.board);
-    pill('disembark', ctx.disembark);
-    pill('climb', ctx.climb);
-    pill('swim', ctx.swim);
-  }
-
-  setCooldowns(cd: TouchCooldowns) {
-    this.paintRing('.t-atk', cd.attack);
-    this.paintRing('.t-dash', cd.dash);
-    this.paintRing('.t-drink', cd.item);
-    this.paintRing('.t-pulse', cd.ability);
-    this.paintRing('.t-kai', cd.kai);
-    this.paintRing('.t-def', cd.defend);
-  }
-
-  private paintRing(sel: string, fraction: number) {
-    const btn = this.root.querySelector<HTMLButtonElement>(sel);
-    const circle = btn?.querySelector('circle');
-    if (!btn || !circle) return;
-    const f = Math.max(0, Math.min(1, fraction));
-    circle.style.strokeDashoffset = String(100.5 * (1 - f));
-    btn.classList.toggle('cooling', f > 0.04 && sel !== '.t-def');
-  }
-
   show(v: boolean) { this.root.hidden = !v; }
   setCanoe(on: boolean) { this.root.classList.toggle('canoe', on); }
-}
-
-function ring() {
-  return `<svg class="t-cd" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" /></svg>`;
 }

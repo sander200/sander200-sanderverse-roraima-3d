@@ -52,18 +52,3 @@ Cópias leves (jpg) em `game/public/ref/sander/`.
 As quatro imagens do lote estão atribuídas. Ignorar marcas d'água («Conteúdo gerado por IA», «Generateco», «Remini») e os fundos originais.
 
 No jogo, o Sander agora é um **modelo 3D com esqueleto e animações** (`game/public/models/sander.glb`, ver `docs/ANIMATIONS.md`) baseado na imagem `polo.png`; os trajes «Cumbre» e «Deportiva gris» são variantes de material. O antigo sprite 2D (adesivo) foi removido.
-
----
-
-## Referências visuais oficiais (dezembro de 2026)
-
-Estas imagens são a referência oficial de aparência. Os personagens devem ficar **exatamente assim de bonitos** — mesmo rosto, corpo, roupa e proporções. Ver o índice em [`docs/ref/README.md`](docs/ref/README.md).
-
-| Arquivo | O que é |
-|---|---|
-| [`docs/ref/sprites/sprites-sheet.png`](docs/ref/sprites/sprites-sheet.png) | Folha oficial de sprites (frente / lado esquerdo / costas). Humanos 256×384, Kai 384×256. Ordem: Sander, Nayara, Ramón, Luna, Montiel, Ernesto, Caimán, Krim, Lucha; Kai à direita. |
-| [`docs/ref/sander/polo.png`](docs/ref/sander/polo.png) | Visual oficial do Sander em estúdio (enviado também como `sander-estudio.png`; é o mesmo arquivo). Corpo robusto, cabelo crespo escuro curto, sorriso, cavanhaque, polo branca com gola e punhos azul-marinho e veleiro, bermuda cargo bege, chinelos pretos Rider, relógio/pulseiras. |
-| [`docs/ref/sander/sander-neblina.png`](docs/ref/sander/sander-neblina.png) | Mesmo Sander, segundo visual oficial: camiseta preta com estampa de silhueta na neblina, medalhão/dog tag, bermuda cargo bege, tênis pretos Nike, relógio no pulso esquerdo. |
-| [`docs/ref/paisagens/`](docs/ref/paisagens/) | Referências oficiais de paisagem (tepui, mar de nuvens, Gran Sabana, rochas do cume, Quebrada de Jaspe, travessia do rio). |
-
-O modelo 3D atual (`sander.glb` / `sanderRig.ts`) e as variantes Cumbre / Deportiva gris partem da polo de estúdio. A folha pintada 2D do Godot e o visual «neblina» ainda não seguem esta folha oficial; não se regeneram modelos nem sprites neste PR — só se arquivam as referências.

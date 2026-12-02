@@ -23,48 +23,34 @@
   <div id="menu" class="screen">
     <img class="menu-bg-art" src="/src/assets/images/salto_angel_anime_1795920461389.jpg" alt="Salto Ángel estilo anime" referrerpolicy="no-referrer" />
     <div class="menu-inner">
-      <img src="./brand/logo-sanderverse.jpg" alt="Sanderverse" class="logo logo-mark" />
-      <p class="tagline" data-i18n="ui.tagline">Uma travessia pelos tepuis da Venezuela — a morada dos deuses.</p>
+      <img src="./logo.svg" alt="Sanderverse: Aventuras Monte Roraima" class="logo" referrerpolicy="no-referrer" />
+      <p class="tagline">Una travesía por los tepuyes de Venezuela — la morada de los dioses.</p>
       <div class="menu-buttons">
-        <button id="btn-start" class="primary" data-i18n="ui.start">Começar travessia</button>
-        <button id="btn-intro" data-i18n="ui.introBtn">Ver introdução</button>
-        <button id="btn-continue" hidden data-i18n="ui.continue">Continuar</button>
-        <button id="btn-settings-menu" data-i18n="ui.settings">Configurações</button>
-        <button id="btn-travel-diary" data-i18n="ui.diary">Diário de viagem</button>
-        <button id="btn-anime-gallery" data-i18n="ui.gallery">Postais</button>
+        <button id="btn-start" class="primary">Comenzar travesía</button>
+        <button id="btn-continue" hidden>Continuar</button>
+        <button id="btn-travel-diary">Diario de Viaje</button>
+        <button id="btn-anime-gallery">Postales Anime</button>
         <button id="btn-install-app" data-install-app hidden>📲 Instalar App</button>
         <button id="btn-controls">Controles</button>
         <button id="btn-credits">Créditos</button>
       </div>
-      <p class="chapter" data-i18n="ui.chapter">Capítulo III — Kerepakupai Vená (Salto Ángel)</p>
+      <p class="chapter">Capítulo III — Kerepakupai Vená (Salto Ángel) · 100% 3D</p>
     </div>
   </div>
 
   <div id="hud" hidden>
     <div id="objectives">
-      <button type="button" id="quest-fold" aria-label="Dobrar missão">▾</button>
-      <div class="quest-copy">
-        <div class="mission-title"></div><span class="mission-dist"></span>
-        <div class="mission-obj"></div>
-        <div class="mission-side"></div>
-      </div>
-    </div>
-    <div id="choice-card" hidden>
-      <div class="who"></div>
-      <div class="text"></div>
-      <div class="opts"></div>
+      <div class="mission-title"></div><span class="mission-dist"></span>
+      <div class="mission-obj"></div>
+      <div class="mission-side"></div>
     </div>
     <div id="context-hint" hidden></div>
     <div id="trial-hud" hidden></div>
     <div id="offline-badge" hidden>📡 Sin conexión · Guardado local</div>
     <div id="vitals">
-      <div class="bars">
-        <div class="bar hp" title="Vida"><div id="health-fill"></div></div>
-        <div class="bar sta" title="Fôlego"><div id="stamina-fill"></div></div>
-      </div>
+      <div class="bar"><div id="stamina-fill"></div></div>
       <div id="status-icons"></div>
     </div>
-    <div id="challenge" hidden></div>
     <canvas id="minimap" width="170" height="170"></canvas>
     <div id="achievement-banners"></div>
     <div id="ka-comments"></div>
@@ -76,24 +62,20 @@
       <div class="pc-keys-list">
         <span><b>WASD</b> Mover</span>
         <span><b>Shift</b> Correr</span>
-        <span><b>Espaço</b> Pular</span>
-        <span><b>F</b> Ataque</span>
-        <span><b>R</b> Defesa</span>
-        <span><b>C</b> Rolê</span>
-        <span><b>E</b> Ação</span>
+        <span><b>Espacio</b> Saltar</span>
+        <span><b>E</b> Acción</span>
         <span><b>Q</b> Pulso</span>
-        <span><b>K</b> Kai</span>
-        <span><b>1</b> Água</span>
-        <span><b>J</b> Diário</span>
+        <span><b>1</b> Agua</span>
+        <span><b>J</b> Diario</span>
+        <span><b>P</b> Foto</span>
+        <span><b>T</b> Cielo</span>
+        <span><b>Tab</b> Panel</span>
       </div>
     </div>
   </div>
 
   <div id="dialogue" hidden>
-    <img id="dlg-portrait" alt="Sander" src="./sprites/sander-oficial-polo.png" hidden />
-    <div class="dlg-body">
-      <div class="who"></div><div class="text"></div><div class="hint">Toque para pular · fecha sozinho</div>
-    </div>
+    <div class="who"></div><div class="text"></div><div class="hint">E / Espacio / clic para continuar</div>
   </div>
 
   <div id="panel" class="screen" hidden>
@@ -116,20 +98,16 @@
 
   <div id="pause" class="screen" hidden>
     <div class="menu-inner small">
-      <h2 data-i18n="ui.pause">Pausa</h2>
-      <button id="btn-resume" class="primary" data-i18n="ui.resume">Continuar</button>
-      <button id="btn-settings" data-i18n="ui.settings">Configurações</button>
+      <h2>Pausa</h2>
+      <button id="btn-resume" class="primary">Continuar</button>
       <button id="btn-pause-diary">Diario de Viaje</button>
       <button id="btn-panel">Galería y mochila</button>
       <button id="btn-time-cycle">Ciclo atmosférico: Mañana ↻</button>
       <button id="btn-ctrl-mode">Controles: Automático</button>
       <button id="btn-pause-install" data-install-app hidden>📲 Instalar App</button>
       <label class="row">Sensibilidad <input id="sens" type="range" min="0.001" max="0.006" step="0.0005" value="0.0025" /></label>
-      <label class="row"><span data-i18n="ui.effects">Efeitos</span> <input id="vol" type="range" min="0" max="1" step="0.05" value="0.6" /></label>
-      <label class="row"><span data-i18n="ui.music">Música</span> <input id="music-vol" type="range" min="0" max="1" step="0.05" value="1" /></label>
-      <label class="row"><span data-i18n="ui.voices">Vozes</span> <input id="voice-vol" type="range" min="0" max="1" step="0.05" value="0.85" /></label>
-      <button id="btn-music" data-i18n="ui.music">Música</button>
-      <button id="btn-hints">Dicas: Sim</button>
+      <label class="row">Volumen <input id="vol" type="range" min="0" max="1" step="0.05" value="0.6" /></label>
+      <button id="btn-music">Música: Sí</button>
       <button id="btn-quality">Gráficos</button>
       <button id="btn-reset">Reiniciar progreso</button>
       <button id="btn-menu">Menú principal</button>
@@ -150,26 +128,7 @@
   </div>
 
   <div id="photo-ui" hidden></div>
-  <div id="hurt"></div>
   <div id="cine-bars" hidden><div></div><div></div></div>
-  <div id="logo-reveal" hidden><img src="./brand/logo-sanderverse.jpg" alt="Sanderverse" /></div>
-  <div id="subs" hidden></div>
-  <div id="lang-pick" class="screen" hidden>
-    <div class="menu-inner small">
-      <h2 data-i18n="ui.pickTitle">Escolha o idioma</h2>
-      <p data-i18n="ui.pickSub">Dá para mudar depois em Configurações.</p>
-      <button type="button" data-lang="pt">Português</button>
-      <button type="button" data-lang="es">Español</button>
-      <button type="button" data-lang="en">English</button>
-    </div>
-  </div>
-  <div id="settings" class="screen" hidden></div>
-  <div id="rights" class="screen" hidden></div>
-  <div id="intro-card" hidden>
-    <div class="kicker"></div>
-    <div class="line"></div>
-    <div class="skip">Toque para pular</div>
-  </div>
   <div id="title-card" hidden></div>
   <div id="rotate" class="screen">
     <div class="loading-text">
