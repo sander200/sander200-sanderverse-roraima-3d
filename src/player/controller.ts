@@ -3,11 +3,13 @@ import { heightAt, rampInfo } from '../world/terrain';
 import { Input } from '../game/input';
 
 export interface MoveStats { staminaMax: number; regen: number; rain: number; speed: number; }
+export const CD = { kai: 16 };
 
 /** Controlador en tercera persona sobre el campo de alturas (sin motor de física externo). */
 export class PlayerController {
   pos = new THREE.Vector3();
   vel = new THREE.Vector3();
+  push = new THREE.Vector3();
   yaw = 0;            // orientación del cuerpo
   onGround = true;
   stamina = 100;
@@ -18,6 +20,11 @@ export class PlayerController {
   justJumped = false;
   swimming = false;   // agua profunda: nada con la cabeza fuera
   wading = false;     // agua poco profunda: camina despacio con salpicaduras
+  defending = false;
+  iFrame = 0;
+  attackWindow = 0;
+  rolling = 0;
+  fogMul = 1;
   /** peso extra (p. ej. el cristal de luz): 0 = nada */
   load = 0;
   /** obstáculos circulares (rocas de la cima, tocón del Wazacá) */
@@ -31,6 +38,9 @@ export class PlayerController {
   update(dt: number, input: Input, camYaw: number, stats: MoveStats, raining: boolean) {
     this.blockedMsg = '';
     this.justJumped = false;
+    this.iFrame = Math.max(0, this.iFrame - dt);
+    this.attackWindow = Math.max(0, this.attackWindow - dt);
+    this.rolling = Math.max(0, this.rolling - dt);
     const { f, s, mag } = input.axis();
     const moving = mag > 0.05;
     const wantSprint = input.down('ShiftLeft') || input.down('ShiftRight');
@@ -50,7 +60,7 @@ export class PlayerController {
     this.swimming = depthHere > 0.95;
     this.wading = !this.swimming && depthHere > 0.12;
     const waterMul = this.swimming ? 0.5 : this.wading ? 0.6 : 1;
-    const base = (sprint && !this.swimming ? 7.5 : 3.6) * stats.speed * (this.exhausted ? 0.75 : 1) * (1 - this.load * 0.15) * waterMul;
+    const base = (sprint && !this.swimming ? 7.5 : 3.6) * stats.speed * this.fogMul * (this.exhausted ? 0.75 : 1) * (1 - this.load * 0.15) * waterMul;
     const target = new THREE.Vector3();
     if (moving) {
       // relativo a la cámara: adelante = dirección a la que mira la cámara
@@ -73,7 +83,8 @@ export class PlayerController {
     this.vel.y -= 18 * dt;
 
     // movimiento horizontal con bloqueo por pendiente y agua profunda
-    const nx = this.pos.x + this.vel.x * dt, nz = this.pos.z + this.vel.z * dt;
+    const nx = this.pos.x + (this.vel.x + this.push.x) * dt, nz = this.pos.z + (this.vel.z + this.push.z) * dt;
+    this.push.set(0, 0, 0);
     const hNow = heightAt(this.pos.x, this.pos.z);
     const hNext = heightAt(nx, nz);
     const horiz = Math.hypot(nx - this.pos.x, nz - this.pos.z) || 1e-6;

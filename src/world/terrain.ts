@@ -216,7 +216,23 @@ export function buildTerrain(segments = 380): THREE.Mesh {
       .replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nvarying vec3 vWNormal;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvWNormal = normalize(mat3(modelMatrix) * objectNormal);');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nvarying vec3 vWNormal;')
+      .replace('#include <common>', `#include <common>
+varying vec3 vWPos;
+varying vec3 vWNormal;
+float svHash2(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+}
+float noise2(float x, float y) {
+  vec2 p = vec2(x, y);
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  float a = svHash2(i);
+  float b = svHash2(i + vec2(1.0, 0.0));
+  float c = svHash2(i + vec2(0.0, 1.0));
+  float d = svHash2(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float wallK = 1.0 - smoothstep(0.22, 0.5, vWNormal.y);
         float warp = sin(vWPos.x * 0.045 + vWPos.z * 0.038) * 2.2 + sin(vWPos.x * 0.21 - vWPos.z * 0.17) * 0.5;
