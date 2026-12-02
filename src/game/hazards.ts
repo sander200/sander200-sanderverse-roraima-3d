@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { heightAt, slopeAt } from '../world/terrain';
 import { RIVER, WATER_Y } from '../world/layout';
+import { spriteEngine, type SpriteActor } from '../player/billboard';
 import { toon } from '../player/toon';
 import { Input } from './input';
 import { PlayerController, CD } from '../player/controller';
@@ -58,6 +59,7 @@ export class HazardDirector {
   private jaguarYaw = 0;
   private jaguarMesh: THREE.Group;
   private kaiMesh: THREE.Group;
+  private kaiSprite: SpriteActor;
   /** âncora do Kai (o sprite oficial é filho deste grupo) */
   get kaiAnchor() { return this.kaiMesh; }
   private kaiCalled = false;
@@ -87,6 +89,9 @@ export class HazardDirector {
     this.kaiMesh = new THREE.Group();
     this.kaiMesh.name = 'kai';
     this.kaiMesh.position.set(-30, heightAt(-30, 430), 430);
+    this.kaiSprite = spriteEngine().spawn('kai');
+    this.kaiSprite.setShadow(false);
+    this.kaiMesh.add(this.kaiSprite.root);
     this.group.add(this.kaiMesh);
 
     const snakeSpots = [[-28, 424], [-46, 400], [8, 360], [36, 210]];
@@ -511,13 +516,11 @@ export class HazardDirector {
       const sp = this.kaiStunLeft > 0 ? 7 : 4.2;
       k.position.x += (dx / d) * sp * dt;
       k.position.z += (dz / d) * sp * dt;
-      k.rotation.y = Math.atan2(dx, dz);
+      this.kaiSprite.facing = Math.atan2(dx, dz);
     }
     k.position.y = heightAt(k.position.x, k.position.z);
-    const legs = k.userData.legs as THREE.Object3D[];
-    legs?.forEach((leg, i) => { leg.rotation.x = Math.sin(t * 8 + i) * (d > 0.4 ? 0.5 : 0.08); });
-    const tail = k.userData.tail as THREE.Object3D;
-    if (tail) tail.rotation.z = Math.sin(t * 6) * 0.35;
+    const cam = spriteEngine().camera.current;
+    if (cam) this.kaiSprite.update(dt, t, cam, d > 0.4 ? 4.2 : 0);
   }
 
   private pickChallenge(_player: PlayerController, _weather: string, _inCanoe: boolean) {
@@ -581,37 +584,9 @@ function buildSnake() {
   return g;
 }
 
+/** Kai oficial: folha 1536×768. Não usa o cachorro de cápsulas. */
 export function buildKai() {
-  const g = new THREE.Group();
-  const fur = toon(0xc47a3a, { rim: 0.18 });
-  const dark = toon(0x8a4e22);
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.36, 5, 8), fur);
-  body.rotation.x = Math.PI / 2; body.position.y = 0.32; g.add(body);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), fur);
-  head.position.set(0, 0.4, 0.28); g.add(head);
-  const snout = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), dark);
-  snout.scale.set(0.8, 0.7, 1.2); snout.position.set(0, 0.36, 0.4); g.add(snout);
-  for (const x of [-0.08, 0.08]) {
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), fur);
-    ear.scale.set(0.7, 1.3, 0.45); ear.position.set(x, 0.5, 0.22); g.add(ear);
-  }
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.02, 6, 12), toon(0xc0392b));
-  collar.rotation.x = Math.PI / 2; collar.position.set(0, 0.34, 0.2); g.add(collar);
-  const legs: THREE.Object3D[] = [];
-  for (const [x, z] of [[0.1, 0.14], [-0.1, 0.14], [0.1, -0.14], [-0.1, -0.14]] as [number, number][]) {
-    const leg = new THREE.Group();
-    leg.position.set(x, 0.22, z);
-    const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.12, 3, 5), fur);
-    mesh.position.y = -0.1; leg.add(mesh); g.add(leg); legs.push(leg);
-  }
-  const tail = new THREE.Group();
-  tail.position.set(0, 0.36, -0.28);
-  const tailMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.28, 3, 5), fur);
-  tailMesh.rotation.x = 1.2; tailMesh.position.set(0, 0.1, -0.12); tail.add(tailMesh); g.add(tail);
-  g.userData.legs = legs;
-  g.userData.tail = tail;
-  g.scale.setScalar(1.45);
-  g.traverse(o => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
-  g.name = 'kai';
-  return g;
+  const actor = spriteEngine().spawn('kai');
+  actor.setShadow(false);
+  return actor.root;
 }

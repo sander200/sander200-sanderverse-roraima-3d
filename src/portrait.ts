@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { spriteEngine } from './player/billboard';
 import { SanderModel } from './player/sander';
 
 const params = new URLSearchParams(location.search);
@@ -34,21 +35,18 @@ ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 
+spriteEngine().bindCamera(camera);
 const sander = new SanderModel();
 scene.add(sander.root);
 
 sander.ready.then(() => {
-  sander.debugClip = 'idle';
-  sander.debugTime = 0.05;
-  const pose = { speed: 0, onGround: true, vy: 0, falling: false, climbing: false, swimming: false, wading: false, sitting: false, yaw: 0, groundY: 0, action: '' as const };
-  sander.drive(1 / 60, pose);
-  const box = new THREE.Box3().setFromObject(sander.root);
-  const size = box.getSize(new THREE.Vector3());
-  const center = box.getCenter(new THREE.Vector3());
-  const dist = (size.y * 0.62) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const pose = { speed: 0, onGround: true, vy: 0, falling: false, climbing: false, swimming: false, wading: false, sitting: false, yaw: 0, groundY: 0 };
+  sander.root.position.set(0, 0, 0);
+  const dist = 3.2;
   const yaw = view === 'side' ? Math.PI / 2 : view === 'threeq' ? 0.7 : 0;
-  camera.position.set(center.x + Math.sin(yaw) * dist, center.y + size.y * 0.02, center.z + Math.cos(yaw) * dist);
-  camera.lookAt(center.x, center.y + size.y * 0.02, center.z);
+  camera.position.set(Math.sin(yaw) * dist, 1.15, Math.cos(yaw) * dist);
+  camera.lookAt(0, 0.95, 0);
+  sander.drive(1 / 60, pose);
   renderer.render(scene, camera);
   (window as unknown as { __portrait: boolean }).__portrait = true;
 });

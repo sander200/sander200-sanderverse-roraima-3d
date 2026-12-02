@@ -150,6 +150,7 @@ scene.add(hero);
 let sanderSprite: SpriteActor | null = null;
 let nayaraSprite: SpriteActor | null = null;
 let ramonSprite: SpriteActor | null = null;
+let kaiSprite: SpriteActor | null = null;
 
 loadSpriteCast(QUALITY).then(cast => {
   sanderSprite = cast.make('sander');
@@ -163,6 +164,7 @@ loadSpriteCast(QUALITY).then(cast => {
   };
   nayaraSprite = put('nayara', POI.nayara.x, POI.nayara.z, POI.start.x, POI.start.z);
   ramonSprite = put('ramon', POI.abuelo.x, POI.abuelo.z, fx, wallZ);
+  kaiSprite = put('kai', -30, 430, POI.start.x, POI.start.z);
 });
 
 const rig = new CameraRig(camera);
@@ -987,13 +989,20 @@ function tick() {
   if (canoeState.inside) hero.position.y = canoe.position.y + 0.35;
   if (player.swimming && !canoeState.inside) hero.position.y = WATER_Y - 0.92 + Math.sin(t * 2.2) * 0.03;
   if (sanderSprite) {
+    const swim = player.swimming && !canoeState.inside;
+    sanderSprite.useKey(swim ? 'sander:swim' : 'sander');
     sanderSprite.facing = player.yaw;
-    sanderSprite.update(dt, t, camera, player.speedNow, { sitting: canoeState.inside, swimming: player.swimming && !canoeState.inside });
+    sanderSprite.update(dt, t, camera, player.speedNow, { sitting: canoeState.inside, swimming: swim });
   }
   if (player.wading && player.speedNow > 0.8 && !canoeState.inside) splash.emit(player.pos, t);
   splash.update(dt);
   if (nayaraSprite) nayaraSprite.update(dt, t, camera, 0);
   if (ramonSprite) ramonSprite.update(dt, t, camera, 0);
+  if (kaiSprite) {
+    kaiSprite.facing = Math.atan2(player.pos.x - kaiSprite.root.position.x, player.pos.z - kaiSprite.root.position.z);
+    kaiSprite.root.position.y = heightAt(kaiSprite.root.position.x, kaiSprite.root.position.z);
+    kaiSprite.update(dt, t, camera, 0);
+  }
   puzzle.update(t);
   fall.update(t);
   wallMist.update(t);

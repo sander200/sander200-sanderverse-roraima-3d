@@ -51,4 +51,4 @@ Cópias leves (jpg) em `game/public/ref/sander/`.
 
 As quatro imagens do lote estão atribuídas. Ignorar marcas d'água («Conteúdo gerado por IA», «Generateco», «Remini») e os fundos originais.
 
-No jogo, o Sander agora é um **modelo 3D com esqueleto e animações** (`game/public/models/sander.glb`, ver `docs/ANIMATIONS.md`) baseado na imagem `polo.png`; os trajes «Cumbre» e «Deportiva gris» são variantes de material. O antigo sprite 2D (adesivo) foi removido.
+No jogo, Sander, Nayara, o Abuelo Ramón e o Kai são **sprites oficiais 2.5D**: folhas 4×3 em `public/sprites/` (humanos 1024×1152, célula 256×384; Kai 1536×768, célula 384×256). O billboard olha a câmera só no eixo Y e anima o passo. Não há fallback para o modelo 3D procedural. Se a folha não carregar, entra o retrato em `public/portraits/<id>.png` como cartaz estático — nunca o boneco de cápsulas.
