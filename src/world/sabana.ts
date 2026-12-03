@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { heightAt, slopeAt, distToRiver, mesaInfo } from './terrain';
 import { mulberry32 } from './noise';
-import { toon, addRim, gradientMap, addOutlines } from '../player/toon';
 import { MESAS } from './layout';
 
 // Detalle de la Gran Sabana: pasto dorado que se mece, helechos, rocas, churuatas pemón, mariposas y tepuyes lejanos.
@@ -19,17 +18,24 @@ export function buildSabana(quality: 'alta' | 'baja') {
   const uPlayerMove = { value: new THREE.Vector3(0, 0, 0) }; // x,z = dir movimiento, y = rapidez 0..1
   const uWake = { value: new THREE.Vector4(0, -999, 0, 0) }; // x,y,z = estela rezagada, w = intensidad 0..1
 
-  // ---------- pasto dorado (rejilla que sigue al jugador, celdas fijas al mundo) ----------
+  // ---------- pasto dorado realista-anime (tufts densos e exuberantes com translucidez solar) ----------
   const blades: THREE.BufferGeometry[] = [];
-  for (let k = 0; k < 7; k++) {
-    const g = new THREE.PlaneGeometry(0.06, 0.6, 1, 3); g.translate(0, 0.3, 0);
+  for (let k = 0; k < 11; k++) {
+    const hBlade = 0.52 + (k % 3) * 0.14;
+    const g = new THREE.PlaneGeometry(0.068, hBlade, 1, 3); g.translate(0, hBlade * 0.5, 0);
     const p = g.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < p.count; i++) { const y = Math.max(0, p.getY(i)); p.setX(i, p.getX(i) * (1 - y / 0.65)); p.setZ(i, y * y * 0.35); } // hoja que se curva
-    g.rotateY(k * 0.9 + Math.sin(k) * 0.4); g.translate(Math.cos(k * 2.3) * 0.25, 0, Math.sin(k * 2.3) * 0.25);
+    for (let i = 0; i < p.count; i++) {
+      const y = Math.max(0, p.getY(i));
+      const yn = y / hBlade;
+      p.setX(i, p.getX(i) * (1 - yn * 0.92));
+      p.setZ(i, yn * yn * 0.28);
+    }
+    g.rotateY(k * 0.58 + Math.sin(k * 1.7) * 0.35);
+    g.translate(Math.cos(k * 2.35) * 0.34, 0, Math.sin(k * 2.35) * 0.34);
     blades.push(g);
   }
   const grassGeo = BufferGeometryUtils.mergeGeometries(blades)!;
-  const grassMat = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: gradientMap(), side: THREE.DoubleSide });
+  const grassMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78, metalness: 0.0, side: THREE.DoubleSide });
   grassMat.onBeforeCompile = sh => {
     sh.uniforms.uTime = uTime;
     sh.uniforms.uWind = uWind;
@@ -84,14 +90,16 @@ varying float vH;`)
         transformed.y *= 1.0 - clamp(totalPush, 0.0, 1.0) * 0.44 * bend;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vH;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= mix(0.55, 1.15, clamp(vH / 0.6, 0.0, 1.0));');
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float tip = clamp(vH / 0.72, 0.0, 1.0);
+        // Raiz esmeralda profunda -> pontas dourado-lima iluminadas (realismo anime)
+        diffuseColor.rgb *= mix(vec3(0.36, 0.46, 0.28), vec3(1.26, 1.24, 0.86), smoothstep(0.0, 0.92, tip));`);
   };
-  addRim(grassMat, 0.12);
-  grassMat.customProgramCacheKey = () => 'sabana-grass-reactive-v2';
-  const CELLS = quality === 'alta' ? 46 : 30, SP = quality === 'alta' ? 1.9 : 2.4;
+  grassMat.customProgramCacheKey = () => 'sabana-grass-pbr-anime-v3';
+  const CELLS = quality === 'alta' ? 50 : 32, SP = quality === 'alta' ? 1.65 : 2.15;
   const grass = new THREE.InstancedMesh(grassGeo, grassMat, CELLS * CELLS);
   grass.frustumCulled = false; grass.receiveShadow = true;
-  const gold = new THREE.Color(0xe0b84a), green = new THREE.Color(0x8fbf45), tmpC = new THREE.Color();
+  const gold = new THREE.Color(0xcab648), green = new THREE.Color(0x5d9434), tmpC = new THREE.Color();
   for (let i = 0; i < CELLS * CELLS; i++) grass.setColorAt(i, gold);
   group.add(grass);
   let lastCx = 1e9, lastCz = 1e9;
@@ -125,7 +133,7 @@ varying float vH;`)
     for (let k = 0; k < 7; k++) { const g = new THREE.ConeGeometry(0.18, 1.2, 3, 2, true); g.scale(1, 1, 0.25); g.translate(0, 0.6, 0); g.rotateX(0.9); g.rotateY(k * 0.9); parts.push(g.toNonIndexed()); }
     return BufferGeometryUtils.mergeGeometries(parts)!;
   })();
-  const fernMat = new THREE.MeshToonMaterial({ color: 0x3f8f3a, gradientMap: gradientMap(), side: THREE.DoubleSide });
+  const fernMat = new THREE.MeshStandardMaterial({ color: 0x3b8434, roughness: 0.74, metalness: 0.02, side: THREE.DoubleSide });
   fernMat.onBeforeCompile = sh => {
     sh.uniforms.uTime = uTime;
     sh.uniforms.uWind = uWind;
@@ -179,8 +187,7 @@ uniform vec4 uWake;`)
         // Las frondas se agachan y ceden al contacto con las piernas de Ka
         transformed.y -= clamp(totalPush, 0.0, 1.1) * 0.34 * tipFlex;`);
   };
-  addRim(fernMat, 0.2);
-  fernMat.customProgramCacheKey = () => 'sabana-fern-reactive-v2';
+  fernMat.customProgramCacheKey = () => 'sabana-fern-pbr-anime-v3';
 
   const nF = quality === 'alta' ? 980 : 440;
   const ferns = new THREE.InstancedMesh(fernGeo, fernMat, nF);
@@ -224,27 +231,161 @@ uniform vec4 uWake;`)
   if (ferns.instanceColor) ferns.instanceColor.needsUpdate = true;
   group.add(ferns);
 
-  // ---------- rocas dispersas de arenisca ----------
-  const boulderGeo = new THREE.DodecahedronGeometry(1, 1);
-  { const p = boulderGeo.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) { const n = 1 + Math.sin(p.getX(i) * 4 + p.getZ(i) * 3) * 0.12; p.setXYZ(i, p.getX(i) * n, p.getY(i) * 0.7 * n, p.getZ(i) * n); } boulderGeo.computeVertexNormals(); }
-  const nB = quality === 'alta' ? 260 : 140;
-  const boulders = new THREE.InstancedMesh(boulderGeo, toon(0x9a6a58, { rim: 0.15 }), nB);
+  // ---------- Orquídeas de Roraima em clusters orgânicos (Seções 2.2 e 3.1 da Especificação) ----------
+  const orchidGeo = (() => {
+    const parts: THREE.BufferGeometry[] = [];
+    // Haste e folhas basais delicadas
+    for (let k = 0; k < 4; k++) {
+      const leaf = new THREE.PlaneGeometry(0.045, 0.16, 1, 2);
+      leaf.translate(0, 0.08, 0);
+      leaf.rotateX(0.55);
+      leaf.rotateY((k / 4) * Math.PI * 2 + 0.3);
+      const pos = leaf.attributes.position as THREE.BufferAttribute;
+      const cols = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) {
+        cols[i * 3] = 0.24; cols[i * 3 + 1] = 0.46; cols[i * 3 + 2] = 0.18;
+      }
+      leaf.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      parts.push(leaf.toNonIndexed());
+    }
+    // Pétalas delicadas de orquídea no topo (y = 0.15..0.25)
+    for (let pIdx = 0; pIdx < 5; pIdx++) {
+      const petal = new THREE.PlaneGeometry(0.055, 0.085, 1, 2);
+      petal.translate(0, 0.042, 0);
+      petal.rotateX(0.68);
+      petal.rotateY((pIdx / 5) * Math.PI * 2);
+      petal.translate(0, 0.15, 0);
+      const pos = petal.attributes.position as THREE.BufferAttribute;
+      const cols = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) {
+        const isLip = pIdx === 0;
+        cols[i * 3] = isLip ? 0.94 : 0.98;
+        cols[i * 3 + 1] = isLip ? 0.56 : 0.88;
+        cols[i * 3 + 2] = isLip ? 0.88 : 1.0;
+      }
+      petal.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      parts.push(petal.toNonIndexed());
+    }
+    return BufferGeometryUtils.mergeGeometries(parts)!;
+  })();
+
+  const orchidMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.65,
+    metalness: 0.0,
+    side: THREE.DoubleSide,
+  });
+  orchidMat.onBeforeCompile = sh => {
+    sh.uniforms.uTime = uTime;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uTime;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec3 wp = instanceMatrix[3].xyz;
+        float sway_mask = clamp(position.y / 0.25, 0.0, 1.0);
+        float phase = wp.x * 1.37 + wp.z * 1.73;
+        float wind_strength = 0.025;
+        float wind_speed = 1.5;
+        transformed.x += sin(uTime * wind_speed + phase) * wind_strength * sway_mask;
+        transformed.z += cos(uTime * wind_speed * 0.8 + phase) * wind_strength * 0.6 * sway_mask;`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+        // Backlight subsurface scattering sutil (vec3(0.25, 0.30, 0.15) — Seção 2.2)
+        gl_FragColor.rgb += diffuseColor.rgb * vec3(0.12, 0.14, 0.08);`);
+  };
+  orchidMat.customProgramCacheKey = () => 'roraima-orchid-wind-v2';
+
+  const nOrchids = quality === 'alta' ? 1200 : 600;
+  const orchids = new THREE.InstancedMesh(orchidGeo, orchidMat, nOrchids);
+  orchids.frustumCulled = false;
+  orchids.castShadow = false;
+  orchids.receiveShadow = true;
+
+  // 28 centros de clusters orgânicos ancorados nas áreas principais da jornada + lavrado
+  const orchidRng = mulberry32(42109);
+  const clusterCenters: { x: number; z: number }[] = [
+    { x: -25, z: 426 }, { x: -18, z: 422 }, { x: -39, z: 420 }, { x: -19, z: 414 },
+    { x: -29, z: 405 }, { x: -14, z: 392 }, { x: 58, z: -108 }, { x: 66, z: -115 },
+    { x: 96, z: -142 }, { x: 105, z: -150 }, { x: 88, z: -135 }, { x: 72, z: 188 },
+  ];
+  while (clusterCenters.length < 28) {
+    clusterCenters.push({
+      x: (orchidRng() - 0.5) * 180,
+      z: 360 + (orchidRng() - 0.5) * 160,
+    });
+  }
+  const orchidPalette = [
+    new THREE.Color(1.0, 1.0, 1.0),
+    new THREE.Color(0.92, 0.85, 1.0),
+    new THREE.Color(1.0, 0.95, 0.98),
+  ];
+  let validOrchids = 0;
+  for (let i = 0; i < nOrchids; i++) {
+    const center = clusterCenters[i % clusterCenters.length];
+    const radius = orchidRng() * 4.5;
+    const angle = orchidRng() * Math.PI * 2;
+    const ox = center.x + Math.cos(angle) * radius;
+    const oz = center.z + Math.sin(angle) * radius;
+    // Mantém espaço livre ao redor do spawn inicial (-34, 436) e Nayara (-22, 440) para não obstruir a câmera
+    if (Math.hypot(ox - (-34), oz - 436) < 6.5 || Math.hypot(ox - (-22), oz - 440) < 4.5) continue;
+    const oy = heightAt(ox, oz);
+    if (oy < 1.15 || oy > 24.0 || slopeAt(ox, oz, 1) > 0.65) continue;
+    const scaleVal = 0.75 + orchidRng() * 0.60;
+    d.position.set(ox, oy - 0.02, oz);
+    d.rotation.set(0, orchidRng() * Math.PI * 2, 0);
+    d.scale.setScalar(scaleVal);
+    d.updateMatrix();
+    orchids.setMatrixAt(validOrchids, d.matrix);
+    const col = orchidPalette[Math.floor(orchidRng() * orchidPalette.length)];
+    orchids.setColorAt(validOrchids, col);
+    validOrchids++;
+  }
+  orchids.count = validOrchids;
+  if (orchids.instanceColor) orchids.instanceColor.needsUpdate = true;
+  group.add(orchids);
+
+  // ---------- rocas dispersas de arenisca oscura con musgo en la parte superior ----------
+  const boulderGeo = new THREE.DodecahedronGeometry(1, 2);
+  {
+    const p = boulderGeo.attributes.position as THREE.BufferAttribute;
+    const cols = new Float32Array(p.count * 3);
+    const rockDark = new THREE.Color(0x3a322e);
+    const rockWarm = new THREE.Color(0x6b5244);
+    const rockMoss = new THREE.Color(0x3d5c28);
+    const c = new THREE.Color();
+    for (let i = 0; i < p.count; i++) {
+      const px = p.getX(i), py = p.getY(i), pz = p.getZ(i);
+      const n = 1 + Math.sin(px * 4.2 + pz * 3.3) * 0.14 + Math.cos(py * 5.1 - px * 2.7) * 0.08;
+      p.setXYZ(i, px * n, py * 0.68 * n, pz * n);
+      c.copy(rockDark).lerp(rockWarm, Math.max(0, Math.min(1, 0.35 + Math.sin(px * 3 + pz * 2) * 0.3)));
+      if (py > 0.25) c.lerp(rockMoss, Math.min(0.82, (py - 0.25) * 1.15));
+      cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b;
+    }
+    boulderGeo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    boulderGeo.computeVertexNormals();
+  }
+  const nB = quality === 'alta' ? 320 : 160;
+  const boulders = new THREE.InstancedMesh(boulderGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.04 }), nB);
   boulders.castShadow = true;
+  boulders.receiveShadow = true;
   let b = 0; tr = 0;
   const blockers: { x: number; z: number; r: number }[] = [];
   while (b < nB && tr < nB * 40) {
     tr++;
     const x = (rnd() - 0.5) * 900, z = (rnd() - 0.5) * 900, y = heightAt(x, z);
     if (y < 1 || mesaInfo(x, z).s < 1.05 || (Math.hypot(x + 30, z - 436) < 25 || Math.hypot(x - 74, z - 194) < 32) || distToRiver(x, z) < 10) continue;
-    const s = 0.6 + rnd() * rnd() * 3;
-    d.position.set(x, y + s * 0.15, z); d.rotation.set(rnd(), rnd() * 6, rnd() * 0.3); d.scale.setScalar(s); d.updateMatrix(); boulders.setMatrixAt(b++, d.matrix);
+    const s = 0.55 + rnd() * rnd() * 2.8;
+    d.position.set(x, y + s * 0.12, z); d.rotation.set(rnd() * 0.35, rnd() * 6, rnd() * 0.25); d.scale.setScalar(s); d.updateMatrix(); boulders.setMatrixAt(b++, d.matrix);
     if (s > 1.4) blockers.push({ x, z, r: s * 0.9 });
   }
   boulders.count = b; group.add(boulders);
 
-  // ---------- aldea pemón con churuatas (cerca de la laguna) ----------
+  // ---------- aldea pemón con churuatas (PBR realista-anime sin contornos negros) ----------
   const village = new THREE.Group();
-  const thatch = toon(0xc9a24a, { rim: 0.25 }), wood = toon(0x7a5032), mud = toon(0xd8b48a);
+  const thatch = new THREE.MeshStandardMaterial({ color: 0xb68d46, roughness: 0.95, metalness: 0.0 });
+  const wood = new THREE.MeshStandardMaterial({ color: 0x624028, roughness: 0.92, metalness: 0.02 });
+  const mud = new THREE.MeshStandardMaterial({ color: 0xc8a47c, roughness: 0.96, metalness: 0.0, side: THREE.DoubleSide });
+  const doorMat = new THREE.MeshStandardMaterial({ color: 0x24170f, roughness: 0.95 });
   const VC = { x: 74, z: 194 };
   for (let k = 0; k < 6; k++) {
     const a = k / 6 * 6.28 + 0.4, r = k === 0 ? 0 : 16 + (k % 2) * 6;
@@ -252,11 +393,10 @@ uniform vec4 uWake;`)
     const big = k === 0;
     const h = new THREE.Group();
     const R = big ? 5.5 : 3.2;
-    const wall = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.82, R * 0.85, 1.8, 18, 1, true), mud); wall.position.y = 0.9;
-    (wall.material as THREE.Material).side = THREE.DoubleSide;
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(R * 1.12, R * 1.25, 20, 3), thatch); roof.position.y = 1.8 + R * 0.6;
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.82, R * 0.85, 1.8, 18, 1, true), mud); wall.position.y = 0.9; wall.castShadow = true; wall.receiveShadow = true;
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(R * 1.12, R * 1.25, 20, 3), thatch); roof.position.y = 1.8 + R * 0.6; roof.castShadow = true; roof.receiveShadow = true;
     const ridge = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.8), wood); ridge.position.y = 1.8 + R * 1.22;
-    const door = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.5), toon(0x2a1a10)); door.position.set(0, 0.75, R * 0.85 + 0.02);
+    const door = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.5), doorMat); door.position.set(0, 0.75, R * 0.85 + 0.02);
     h.add(wall, roof, ridge, door);
     h.position.set(x, heightAt(x, z) - 0.1, z); h.lookAt(VC.x, h.position.y, VC.z); if (big) h.rotation.y = 0;
     village.add(h); blockers.push({ x, z, r: R * 0.9 });
@@ -264,7 +404,6 @@ uniform vec4 uWake;`)
   // fogón
   const fire = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.0, 8), new THREE.MeshBasicMaterial({ color: 0xff9a30 }));
   fire.position.set(VC.x + 9, heightAt(VC.x + 9, VC.z) + 0.5, VC.z); village.add(fire);
-  addOutlines(village, 0.03);
   group.add(village);
 
   // ---------- mariposas (morpho azul y amarillas) ----------

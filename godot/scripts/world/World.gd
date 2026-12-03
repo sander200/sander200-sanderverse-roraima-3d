@@ -23,6 +23,7 @@ func build(q: String) -> void:
 	noise_tex.noise = fn; noise_tex.seamless = true; noise_tex.width = 256; noise_tex.height = 256; noise_tex.generate_mipmaps = true
 	_sample_heights()
 	_build_terrain()
+	_build_rock_cliffs()
 	_build_collision()
 	_build_water()
 	_build_ramp()
@@ -328,6 +329,93 @@ func _waterfall(top: Vector3, width: float, height: float, foot: Vector3, main: 
 		var snd := AudioManager.make_3d("waterfall", 22.0, 2.0)
 		snd.position = p.position
 		add_child(snd)
+
+# ---------------- Seções 3 e 5: Paredões rochosos 3D separados (RockCliffs) ----------------
+func _build_rock_cliffs() -> void:
+	## Modela paredões rochosos do Monte Roraima / tepuis como objetos 3D separados (RockCliffs)
+	## em vez de depender apenas da grade vertical do terreno.
+	var cliffs_root := Node3D.new()
+	cliffs_root.name = "RockCliffs"
+	add_child(cliffs_root)
+
+	var rng := RandomNumberGenerator.new(); rng.seed = 314
+	var cliff_mat := _rock_material("tepui_rock", Color(1.02, 0.90, 0.80), 0.14, true)
+	var buttress_mesh := _rock_pillar(rng, 1.0, 1.0)
+
+	var buttress_xforms: Array[Transform3D] = []
+	for m in Terrain.MESAS:
+		var c: Vector2 = m["c"]
+		var r: Vector2 = m["r"]
+		var hm: float = m["h"]
+		var perim := 2.0 * (r.x + r.y)
+		var step := 14.0 if quality == "alto" else 22.0
+		var count := maxi(16, int(perim / step))
+		for i in count:
+			var ang := (float(i) / float(count)) * TAU + rng.randf_range(-0.04, 0.04)
+			var ca := cos(ang); var sa := sin(ang)
+			var dir := Vector2(signf(ca) * pow(absf(ca), 0.55), signf(sa) * pow(absf(sa), 0.55))
+			var wx := c.x + dir.x * r.x * 1.01
+			var wz := c.y + dir.y * r.y * 1.01
+			if absf(wx) > Terrain.HALF - 12.0 or absf(wz) > Terrain.HALF - 12.0:
+				continue
+			# Preservar corredor livre em La Rampa e na queda do Salto Ángel
+			if wx > 28.0 and wx < 138.0 and absf(wz - Terrain.wall_z_south(wx)) < 16.0:
+				continue
+			if absf(wx - 26.0) < 15.0 and absf(wz - Terrain.wall_z_south(26.0)) < 16.0:
+				continue
+			var ground_y := h_at(wx, wz)
+			var col_h := clampf(hm - ground_y * 0.25, 22.0, hm + 4.0)
+			var sx := rng.randf_range(4.5, 8.2)
+			var sz := rng.randf_range(4.2, 7.6)
+			var basis := Basis.from_euler(Vector3(rng.randf_range(-0.04, 0.04), atan2(wx - c.x, wz - c.y) + rng.randf_range(-0.25, 0.25), rng.randf_range(-0.04, 0.04))).scaled(Vector3(sx, col_h, sz))
+			buttress_xforms.append(Transform3D(basis, Vector3(wx, ground_y * 0.22 - 2.0, wz)))
+
+	var mm_buttress := MultiMesh.new()
+	mm_buttress.transform_format = MultiMesh.TRANSFORM_3D
+	mm_buttress.mesh = buttress_mesh
+	mm_buttress.instance_count = buttress_xforms.size()
+	for i in buttress_xforms.size():
+		mm_buttress.set_instance_transform(i, buttress_xforms[i])
+	var mmi_buttress := MultiMeshInstance3D.new()
+	mmi_buttress.name = "CliffButtresses"
+	mmi_buttress.multimesh = mm_buttress
+	mmi_buttress.material_override = cliff_mat
+	cliffs_root.add_child(mmi_buttress)
+
+	# Afloramentos rochosos 3D nos taludes e cristas da savana
+	var talus_xforms: Array[Transform3D] = []
+	var talus_targets := 140 if quality == "alto" else 80
+	for i in talus_targets * 3:
+		if talus_xforms.size() >= talus_targets:
+			break
+		var x := rng.randf_range(-Terrain.HALF + 20.0, Terrain.HALF - 20.0)
+		var z := rng.randf_range(-Terrain.HALF + 20.0, Terrain.HALF - 20.0)
+		var y := h_at(x, z)
+		if y < 2.2 or y > 58.0 or Terrain.trail(x, z) > 0.25:
+			continue
+		var n := normal_at(x, z)
+		if n.y > 0.93 and rng.randf() > 0.22:
+			continue
+		var sx := rng.randf_range(1.6, 4.2)
+		var sy := rng.randf_range(1.2, 3.4)
+		var sz := rng.randf_range(1.5, 3.8)
+		var basis := Basis.from_euler(Vector3(rng.randf_range(-0.15, 0.15), rng.randf() * TAU, rng.randf_range(-0.15, 0.15))).scaled(Vector3(sx, sy, sz))
+		talus_xforms.append(Transform3D(basis, Vector3(x, y - sy * 0.25, z)))
+
+	var mm_talus := MultiMesh.new()
+	mm_talus.transform_format = MultiMesh.TRANSFORM_3D
+	mm_talus.mesh = buttress_mesh
+	mm_talus.instance_count = talus_xforms.size()
+	for i in talus_xforms.size():
+		mm_talus.set_instance_transform(i, talus_xforms[i])
+	var mmi_talus := MultiMeshInstance3D.new()
+	mmi_talus.name = "TalusOutcrops"
+	mmi_talus.multimesh = mm_talus
+	mmi_talus.material_override = cliff_mat
+	mmi_talus.visibility_range_end = 260.0
+	mmi_talus.visibility_range_end_margin = 25.0
+	mmi_talus.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	cliffs_root.add_child(mmi_talus)
 
 # ---------------- topo: pilares de rocha (labirinto) ----------------
 func _build_summit_rocks() -> void:

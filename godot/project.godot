@@ -7,7 +7,7 @@ config/name="Sanderverse: Aventuras Monte Roraima"
 config/description="Capítulo III — Kerepakupai Vená. Aventura 3D na Gran Sabana (Canaima, Venezuela)."
 config/version="3.0.0"
 run/main_scene="res://scenes/Main.tscn"
-config/features=PackedStringArray("4.3", "Mobile")
+config/features=PackedStringArray("4.5", "Forward Plus")
 boot_splash/bg_color=Color(0.05, 0.09, 0.12, 1)
 config/icon="res://icon.svg"
 
@@ -35,13 +35,13 @@ pointing/emulate_mouse_from_touch=true
 
 [rendering]
 
-renderer/rendering_method="mobile"
+renderer/rendering_method="forward_plus"
 renderer/rendering_method.mobile="mobile"
 textures/vram_compression/import_etc2_astc=true
-anti_aliasing/quality/msaa_3d=1
+anti_aliasing/quality/msaa_3d=2
 anti_aliasing/quality/screen_space_aa=1
 lights_and_shadows/directional_shadow/size=4096
 lights_and_shadows/directional_shadow/size.mobile=2048
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=1
-environment/defaults/default_clear_color=Color(0.55, 0.72, 0.9, 1)
+environment/defaults/default_clear_color=Color(0.86, 0.9, 0.95, 1)

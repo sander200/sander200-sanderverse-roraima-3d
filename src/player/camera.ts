@@ -7,8 +7,8 @@ export type CamMode = 'hombro' | 'curiara' | 'foto' | 'cine';
 /** Cámara sobre el hombro (estilo aventura cinematográfica), cámara de curiara, modo foto y rieles cinemáticos. */
 export class CameraRig {
   yaw = Math.PI;   // hacia dónde mira la cámara (rad)
-  pitch = 0.15;
-  dist = 4.2;
+  pitch = 0.18;
+  dist = 4.35;
   mode: CamMode = 'hombro';
   private photoPos = new THREE.Vector3();
   private rail: { curve: THREE.CatmullRomCurve3; look: THREE.CatmullRomCurve3; t: number; dur: number; done?: () => void } | null = null;
@@ -37,8 +37,8 @@ export class CameraRig {
       return;
     }
     this.yaw -= input.mouseDX * sens;
-    this.pitch = THREE.MathUtils.clamp(this.pitch + input.mouseDY * sens, -0.6, 1.2);
-    if (input.wheel) this.dist = THREE.MathUtils.clamp(this.dist + input.wheel * 0.6, 2.4, 9);
+    this.pitch = THREE.MathUtils.clamp(this.pitch + input.mouseDY * sens, -0.55, 1.15);
+    if (input.wheel) this.dist = THREE.MathUtils.clamp(this.dist + input.wheel * 0.6, 2.5, 9);
     // seguimiento automático suave: si el jugador camina y no toca la cámara, se coloca detrás
     if (this.mode === 'hombro' && this.followYaw !== null && performance.now() - input.lastLookTime > 1600) {
       let d = this.followYaw - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -62,8 +62,8 @@ export class CameraRig {
 
     const canoe = this.mode === 'curiara';
     const dist = canoe ? 9 : this.dist;
-    const shoulder = canoe ? 0 : 0.65;
-    const height = canoe ? 2.6 : 1.65;
+    const shoulder = canoe ? 0 : 0.52;
+    const height = canoe ? 2.6 : 1.52;
     const pivot = target.clone(); pivot.y += height;
     if (this.smoothed.lengthSq() === 0) this.smoothed.copy(pivot);
     this.smoothed.lerp(pivot, Math.min(1, dt * 12));
@@ -77,8 +77,8 @@ export class CameraRig {
       if (p.y < g) { camPos.y += g - p.y; }
     }
     this.cam.position.copy(camPos);
-    const look = this.smoothed.clone().addScaledVector(right, shoulder * 0.9);
-    look.addScaledVector(back, -6);
+    const look = this.smoothed.clone().addScaledVector(right, shoulder * 0.85);
+    look.addScaledVector(back, -5.5);
     this.cam.lookAt(look);
   }
 }

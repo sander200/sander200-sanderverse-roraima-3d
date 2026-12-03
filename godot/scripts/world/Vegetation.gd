@@ -5,6 +5,8 @@ extends Node3D
 
 const GrassShader := preload("res://shaders/grass.gdshader")
 const FoliageShader := preload("res://shaders/foliage.gdshader")
+const FoliageWindShader := preload("res://shaders/foliage_wind.gdshader")
+const FoliageSpawnerScript := preload("res://scripts/foliage_spawner.gd")
 
 var world
 var rng := RandomNumberGenerator.new()
@@ -19,6 +21,7 @@ func build(w, quality: String) -> void:
 	_trees()
 	_bushes(density)
 	_rocks()
+	_roraima_orchid_clusters(density)
 
 func _foliage_mat() -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = FoliageShader
@@ -288,3 +291,31 @@ func _rocks() -> void:
 		mm.set_instance_transform(i, xf[i])
 	var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm; mmi.material_override = mat; mmi.visibility_range_end = 200.0
 	add_child(mmi)
+
+func _roraima_orchid_clusters(density: float) -> void:
+	var spawner := MultiMeshInstance3D.new()
+	spawner.name = "RoraimaOrchidClusters"
+	spawner.set_script(FoliageSpawnerScript)
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for cross in 2:
+		var ang := float(cross) * PI * 0.5 + 0.35
+		var dx := cos(ang) * 0.28; var dz := sin(ang) * 0.28
+		var p0 := Vector3(-dx, 0.0, -dz); var p1 := Vector3(dx, 0.0, dz)
+		var p2 := Vector3(dx, 0.62, dz); var p3 := Vector3(-dx, 0.62, -dz)
+		var n := Vector3(-sin(ang), 0.25, cos(ang)).normalized()
+		for v in [[p0, Vector2(0, 1)], [p1, Vector2(1, 1)], [p2, Vector2(1, 0)], [p0, Vector2(0, 1)], [p2, Vector2(1, 0)], [p3, Vector2(0, 0)]]:
+			st.set_uv(v[1]); st.set_normal(n); st.add_vertex(v[0])
+	var mesh := st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.95, 0.78, 0.98)
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.roughness = 0.65
+	mat.backlight_enabled = true
+	mat.backlight = Color(0.25, 0.30, 0.15)
+	spawner.material_override = mat
+	spawner.set("plant_mesh", mesh)
+	spawner.set("instance_count", int(1200 * density))
+	spawner.set("area_size", Vector2(90.0, 90.0))
+	add_child(spawner)
+

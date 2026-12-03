@@ -1,4 +1,3 @@
-import { registerSW } from 'virtual:pwa-register';
 import { isIOS, isStandalone } from '../game/quality';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -8,22 +7,24 @@ interface BeforeInstallPromptEvent extends Event {
 
 /**
  * Gestión PWA completa para Web, Android y Safari en iPhone/iPad:
- * - Registra Service Worker con auto-actualización para caché offline.
+ * - Limpia cualquier Service Worker antiguo que pueda bloquear el iframe de vista previa.
  * - Captura beforeinstallprompt en Android/Chrome/Edge.
- * - En iPhone/iPad (donde Safari no permite instalador nativo), guía al usuario para
- *   «Añadir a pantalla de inicio» y jugar a pantalla completa como app instalada.
- * - Muestra estado offline/online de forma limpia.
+ * - En iPhone/iPad, guía al usuario para «Añadir a pantalla de inicio».
  */
 export function initPWA(onToast?: (msg: string, ms?: number) => void) {
   try {
-    registerSW({
-      immediate: true,
-      onOfflineReady() {
-        onToast?.('📲 Listo para jugar sin conexión en tu dispositivo.', 3800);
-      },
-    });
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(regs => {
+        for (const r of regs) r.unregister();
+      }).catch(() => {});
+    }
+    if ('caches' in window) {
+      caches.keys().then(keys => {
+        for (const k of keys) caches.delete(k);
+      }).catch(() => {});
+    }
   } catch {
-    // En entornos sin Service Worker disponible, continuar normalmente
+    // Continuar normalmente
   }
 
   let deferredPrompt: BeforeInstallPromptEvent | null = null;

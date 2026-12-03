@@ -38,31 +38,30 @@ export function buildWater() {
       float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
         return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
       void main(){
-        vec2 p = vWorld.xz*0.12;
-        float t = uTime*0.35;
-        float e = 0.05;
-        float a = n(p+vec2(t,t*0.6)) + 0.5*n(p*2.1-vec2(t*0.8,-t));
-        float bx = n(p+vec2(e,0)+vec2(t,t*0.6)) + 0.5*n((p+vec2(e,0))*2.1-vec2(t*0.8,-t));
-        float bz = n(p+vec2(0,e)+vec2(t,t*0.6)) + 0.5*n((p+vec2(0,e))*2.1-vec2(t*0.8,-t));
-        vec3 nrm = normalize(vec3((a-bx)*1.6, 1.0, (a-bz)*1.6));
+        vec2 p = vWorld.xz * 0.14;
+        float t = uTime * 0.32;
+        float e = 0.045;
+        float a = n(p + vec2(t, t * 0.62)) + 0.5 * n(p * 2.2 - vec2(t * 0.85, -t)) + 0.22 * n(p * 5.4 + vec2(-t * 1.2, t * 0.9));
+        float bx = n(p + vec2(e, 0.0) + vec2(t, t * 0.62)) + 0.5 * n((p + vec2(e, 0.0)) * 2.2 - vec2(t * 0.85, -t)) + 0.22 * n((p + vec2(e, 0.0)) * 5.4 + vec2(-t * 1.2, t * 0.9));
+        float bz = n(p + vec2(0.0, e) + vec2(t, t * 0.62)) + 0.5 * n((p + vec2(0.0, e)) * 2.2 - vec2(t * 0.85, -t)) + 0.22 * n((p + vec2(0.0, e)) * 5.4 + vec2(-t * 1.2, t * 0.9));
+        vec3 nrm = normalize(vec3((a - bx) * 2.1, 1.0, (a - bz) * 2.1));
         vec3 V = normalize(cameraPosition - vWorld);
-        float fres = pow(1.0 - max(dot(nrm, V), 0.0), 4.0);
+        float fres = pow(1.0 - max(dot(nrm, V), 0.0), 3.6);
         vec3 R = reflect(-uSunDir, nrm);
-        float spec = pow(max(dot(R, V), 0.0), 90.0) * 1.6;
-        vec3 col = mix(uDeep, uShallow, 0.35 + 0.3*a);
-        // agua de té: en la orilla (poco fondo) se ve ámbar-rojiza por los taninos
-        float ground = texture2D(uH, vWorld.xz / uWorld + 0.5).r * 200. - 10.;
-        float depth = max(0., -ground);
-        // estilo Sanderverse United 3D: agua brillante tipo joya; borde ámbar de taninos sólo en la orilla
-        col = mix(uAmber, col, smoothstep(0.1, 1.4, depth));
-        float caust = pow(n(vWorld.xz*0.6 + vec2(t*1.3, -t)) * n(vWorld.xz*0.9 - vec2(t, t*0.7)), 2.0);
-        col += vec3(0.25,0.6,0.75) * caust * (1.0 - smoothstep(0.5, 6.0, depth)) * 0.8;
-        float foam = smoothstep(0.35, 0.0, depth) * (0.6 + 0.4*sin(uTime*2.0 + vWorld.x*0.7 + vWorld.z*0.5));
-        col = mix(col, uSky, 0.15 + fres*0.75) + vec3(1.0,0.97,0.9)*spec*1.6;
-        float glint = step(0.985, n(vWorld.xz*3.0 + vec2(t*2.0, t))) * 0.8;
-        col += glint * (0.3 + fres);
-        col = mix(col, vec3(1.0), foam*0.55);
-        gl_FragColor = vec4(col, mix(0.82, 0.96, smoothstep(0.2, 2.0, depth)));
+        float spec = pow(max(dot(R, V), 0.0), 140.0) * 2.2 + pow(max(dot(R, V), 0.0), 22.0) * 0.25;
+        vec3 col = mix(uDeep, uShallow, 0.28 + 0.25 * a);
+        // Água cristalina de Canaima: âmbar-dourado translúcido na margem rasa e reflexo límpido no fundo
+        float ground = texture2D(uH, vWorld.xz / uWorld + 0.5).r * 200.0 - 10.0;
+        float depth = max(0.0, -ground);
+        col = mix(uAmber, col, smoothstep(0.08, 1.8, depth));
+        float caust = pow(n(vWorld.xz * 0.65 + vec2(t * 1.2, -t)) * n(vWorld.xz * 0.95 - vec2(t, t * 0.75)), 2.2);
+        col += vec3(0.45, 0.78, 0.82) * caust * (1.0 - smoothstep(0.4, 5.5, depth)) * 0.95;
+        float foam = smoothstep(0.38, 0.0, depth) * (0.55 + 0.45 * sin(uTime * 2.2 + vWorld.x * 0.85 + vWorld.z * 0.65));
+        col = mix(col, uSky * vec3(1.04, 1.05, 1.08), 0.16 + fres * 0.78) + vec3(1.0, 0.96, 0.88) * spec;
+        float glint = smoothstep(0.955, 0.995, n(vWorld.xz * 3.4 + vec2(t * 1.9, t * 1.1))) * 1.1;
+        col += vec3(1.0, 0.97, 0.9) * glint * (0.35 + fres);
+        col = mix(col, vec3(0.96, 0.98, 1.0), foam * 0.58);
+        gl_FragColor = vec4(col, mix(0.76, 0.95, smoothstep(0.12, 1.8, depth)));
         #include <fog_fragment>
       }`,
   });

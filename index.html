@@ -16,8 +16,29 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="./logo.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <script>
+    // Limpa imediatamente qualquer Service Worker ou cache antigo do Workbox que possa travar o preview
+    try {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function(regs) {
+          for (var i = 0; i < regs.length; i++) regs[i].unregister();
+        });
+      }
+      if ('caches' in window) {
+        caches.keys().then(function(keys) {
+          for (var i = 0; i < keys.length; i++) caches.delete(keys[i]);
+        });
+      }
+    } catch (e) {}
+    window.addEventListener('DOMContentLoaded', function() {
+      setTimeout(function() {
+        var ld = document.getElementById('loading');
+        if (ld) ld.hidden = true;
+      }, 2500);
+    });
+  </script>
 </head>
-<body>
+<body class="allow-portrait">
   <canvas id="game"></canvas>
 
   <div id="menu" class="screen">

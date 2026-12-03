@@ -262,3 +262,46 @@ table.keys td:first-child { color: var(--gold); font-weight: 700; }
   #trial-hud { top: calc(58px + env(safe-area-inset-top)); font-size: 12px; padding: 6px 12px; }
 }
 
+@media (max-width: 640px) {
+  #objectives {
+    top: calc(10px + env(safe-area-inset-top));
+    left: calc(10px + env(safe-area-inset-left));
+    max-width: calc(100vw - 118px);
+    padding: 7px 10px;
+  }
+  .mission-title { font-size: 12px; }
+  .mission-obj { font-size: 11px; margin-top: 3px; }
+  .mission-side { font-size: 10px; margin-top: 3px; }
+  #minimap {
+    top: calc(10px + env(safe-area-inset-top));
+    right: calc(10px + env(safe-area-inset-right));
+    width: 88px;
+    height: 88px;
+  }
+  #vitals {
+    top: calc(88px + env(safe-area-inset-top));
+    left: calc(10px + env(safe-area-inset-left));
+    transform: none;
+    align-items: flex-start;
+    gap: 3px;
+  }
+  #vitals .bar { width: 132px; height: 8px; }
+  #status-icons { font-size: 11px; }
+  #touch .t-top-bar {
+    top: calc(104px + env(safe-area-inset-top));
+    right: calc(10px + env(safe-area-inset-right));
+    gap: 5px;
+  }
+  #touch .t-top-bar .t-small {
+    width: 36px;
+    height: 36px;
+    font-size: 14px;
+    border-radius: 10px;
+  }
+  #context-hint {
+    top: calc(134px + env(safe-area-inset-top));
+    left: calc(10px + env(safe-area-inset-left));
+    max-width: calc(100vw - 180px);
+  }
+}
+

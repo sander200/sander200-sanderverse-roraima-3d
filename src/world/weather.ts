@@ -177,23 +177,23 @@ const DAY_KEYS: TimeKeyframe[] = [
   {
     t: 0.72,
     phase: 'tarde',
-    sunColor: new THREE.Color(0xffcf88),
-    sunIntensity: 2.35,
-    hemiSky: new THREE.Color(0xd9b898),
-    hemiGround: new THREE.Color(0x573f2a),
-    hemiIntensity: 1.15,
-    skyTop: new THREE.Color(0x3a63ad),
-    skyHorizon: new THREE.Color(0xf2c598),
-    horizonGlow: new THREE.Color(0xffb56e),
-    glowStrength: 0.56,
-    fogColor: new THREE.Color(0xd9bda4),
-    mistTint: new THREE.Color(0xf5d6ba),
-    cloudTint: new THREE.Color(0xffdfbe),
-    rainTint: new THREE.Color(0xe0c8b0),
-    waterSky: new THREE.Color(0xe8be98),
-    fogBias: 1.05,
+    sunColor: new THREE.Color(0xffe1ad),
+    sunIntensity: 2.15,
+    hemiSky: new THREE.Color(0xdce6f2),
+    hemiGround: new THREE.Color(0x524835),
+    hemiIntensity: 1.28,
+    skyTop: new THREE.Color(0x3668b8),
+    skyHorizon: new THREE.Color(0xf2d1ad),
+    horizonGlow: new THREE.Color(0xffc482),
+    glowStrength: 0.48,
+    fogColor: new THREE.Color(0xded2c4),
+    mistTint: new THREE.Color(0xf5dec6),
+    cloudTint: new THREE.Color(0xffe6cc),
+    rainTint: new THREE.Color(0xe0ccb6),
+    waterSky: new THREE.Color(0xe8c8a6),
+    fogBias: 0.92,
     sunAzimuth: -0.78,
-    sunElevation: 0.52,
+    sunElevation: 0.56,
   },
   {
     t: 0.87,
@@ -307,12 +307,12 @@ export interface WeatherContext {
  */
 export class DynamicWeather {
   state: WeatherState = 'sol';
-  /** 0 = amanecer, 0.22 = mañana, 0.48 = mediodía, 0.72 = tarde dorada, 0.87 = atardecer, 0.96 = crepúsculo */
-  timeOfDay = 0.22;
+  /** 0 = amanecer, 0.22 = mañana, 0.48 = mediodía, 0.70 = tarde dorada (Seção 4), 0.87 = atardecer, 0.96 = crepúsculo */
+  timeOfDay = 0.70;
   /** Duración de un ciclo completo de amanecer a atardecer (segundos) */
   cycleDuration = 240;
   cyclePaused = false;
-  phase: DayPhase = 'manana';
+  phase: DayPhase = 'tarde';
 
   private timer = 38;
   private queued: WeatherState | null = null;
@@ -481,19 +481,19 @@ export class DynamicWeather {
       targets.waterUniforms.uSky.value.lerp(_waterSkyTarget, k);
     }
 
-    // Niebla atmosférica sincronizada con la hora del día (más densa al amanecer/crepúsculo y en niebla/lluvia)
+    // Seção 4: Neblina leve para dar profundidade ao horizonte sem esconder o personagem
     const fogBias = THREE.MathUtils.lerp(k0.fogBias, k1.fogBias, u);
-    let fogNear = 120 / fogBias;
-    let fogFar = targets.farBase / Math.max(0.85, fogBias * 0.92);
+    let fogNear = 155 / fogBias;
+    let fogFar = (targets.farBase * 1.12) / Math.max(0.85, fogBias * 0.92);
     if (this.state === 'nublado') {
-      fogNear = 58 / fogBias;
-      fogFar = Math.min(targets.farBase, 520 / fogBias);
+      fogNear = 95 / fogBias;
+      fogFar = Math.min(targets.farBase * 1.05, 620 / fogBias);
     } else if (this.state === 'niebla') {
-      fogNear = onSummit ? 2 : 16;
-      fogFar = onSummit ? (ctx.carryingCrystal ? 60 : 34) : 195;
+      fogNear = onSummit ? 12 : 34;
+      fogFar = onSummit ? (ctx.carryingCrystal ? 85 : 55) : 240;
     } else if (this.state === 'lluvia') {
-      fogNear = onSummit ? 14 : 26;
-      fogFar = onSummit ? 185 : 300;
+      fogNear = onSummit ? 24 : 42;
+      fogFar = onSummit ? 210 : 340;
     }
 
     _fogTarget.copy(k0.fogColor).lerp(k1.fogColor, u).lerp(p.fogColor, p.weatherBlend * 0.72);

@@ -19,10 +19,10 @@ var thunder_t := 8.0
 var quality := "medio"
 
 const PRESETS := {
-	"sol":     {"fog": 0.0010, "sun": 1.35, "cover": 0.38, "overcast": 0.0, "rain": 0.0, "fogc": Color(0.64, 0.72, 0.82), "amb": 0.55},
-	"nublado": {"fog": 0.0028, "sun": 0.7, "cover": 0.75, "overcast": 0.35, "rain": 0.0, "fogc": Color(0.70, 0.74, 0.78), "amb": 0.6},
-	"niebla":  {"fog": 0.030, "sun": 0.45, "cover": 0.9, "overcast": 0.6, "rain": 0.0, "fogc": Color(0.82, 0.85, 0.88), "amb": 0.75},
-	"lluvia":  {"fog": 0.008, "sun": 0.35, "cover": 1.0, "overcast": 0.8, "rain": 1.0, "fogc": Color(0.55, 0.60, 0.66), "amb": 0.55},
+	"sol":     {"fog": 0.0045, "sun": 1.95, "cover": 0.34, "overcast": 0.0, "rain": 0.0, "fogc": Color(0.86, 0.90, 0.95), "amb": 0.78},
+	"nublado": {"fog": 0.0075, "sun": 1.10, "cover": 0.75, "overcast": 0.35, "rain": 0.0, "fogc": Color(0.76, 0.80, 0.86), "amb": 0.72},
+	"niebla":  {"fog": 0.0220, "sun": 0.55, "cover": 0.90, "overcast": 0.60, "rain": 0.0, "fogc": Color(0.82, 0.85, 0.88), "amb": 0.82},
+	"lluvia":  {"fog": 0.0100, "sun": 0.42, "cover": 1.00, "overcast": 0.80, "rain": 1.0, "fogc": Color(0.55, 0.60, 0.66), "amb": 0.66},
 }
 
 func build(q: String) -> void:
@@ -34,38 +34,42 @@ func build(q: String) -> void:
 	sky.radiance_size = Sky.RADIANCE_SIZE_128
 	env = Environment.new()
 	env.background_mode = Environment.BG_SKY; env.sky = sky
+	# Seção 4 — Ambiente e Iluminação: ACES Filmic, luz ambiente vinda do céu (evita sombras escuras demais), SSAO moderado e glow muito sutil
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.85
-	env.ambient_light_energy = 0.55
+	env.ambient_light_sky_contribution = 0.88
+	env.ambient_light_energy = 0.78
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.0; env.tonemap_white = 6.0
-	env.glow_enabled = q != "baixo"
-	env.glow_intensity = 0.55; env.glow_bloom = 0.08; env.glow_hdr_threshold = 1.1
+	env.tonemap_exposure = 1.05; env.tonemap_white = 6.0
+	env.glow_enabled = q == "alto"
+	env.glow_intensity = 0.24; env.glow_bloom = 0.04; env.glow_hdr_threshold = 1.15
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.64, 0.72, 0.82)
-	env.fog_density = 0.0010
-	env.fog_sky_affect = 0.12
-	env.fog_aerial_perspective = 0.3
-	# névoa baixa sobre rios e selva (neblina da manhã)
-	env.fog_height = 2.0; env.fog_height_density = 0.006
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_light_color = Color(0.86, 0.90, 0.95, 1.0)
+	env.fog_density = 0.0045
+	env.fog_sun_scatter = 0.22
+	env.fog_sky_affect = 0.10
+	env.fog_aerial_perspective = 0.32
+	# névoa baixa leve sobre rios e selva sem esconder o personagem
+	env.fog_height = 1.6; env.fog_height_density = 0.0035
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.0; env.adjustment_contrast = 1.06
-	if q == "alto":
-		env.ssao_enabled = true; env.ssao_radius = 1.2; env.ssao_intensity = 1.4
+	env.adjustment_saturation = 1.05; env.adjustment_contrast = 1.05
+	env.ssao_enabled = q != "baixo"
+	env.ssao_radius = 1.4
+	env.ssao_intensity = 1.1
 	var we := WorldEnvironment.new(); we.environment = env
 	add_child(we)
 	sun = DirectionalLight3D.new(); sun.name = "Sun"
-	# sol da manhã/tarde alinhado ao HDRI
-	sun.rotation_degrees = Vector3(-48, -128, 0)  # mesma altura do sol no HDRI
-	sun.light_color = Color(1.0, 0.94, 0.84)
-	sun.light_energy = 1.35
+	# Sol inclinado com tom quente de fim de tarde (Seção 4)
+	sun.rotation_degrees = Vector3(-34, -128, 0)
+	sun.light_color = Color(1.0, 0.91, 0.76)
+	sun.light_energy = 1.95
 	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q != "alto" else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.directional_shadow_max_distance = 90.0 if q != "baixo" else 45.0
-	sun.shadow_blur = 1.5
-	sun.shadow_bias = 0.04; sun.shadow_normal_bias = 1.2
-	sun.light_angular_distance = 0.6
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_max_distance = 135.0 if q != "baixo" else 65.0
+	sun.shadow_blur = 1.4
+	sun.shadow_bias = 0.03; sun.shadow_normal_bias = 1.2
+	sun.light_angular_distance = 0.65
 	add_child(sun)
 	_build_rain()
 	current = PRESETS["sol"].duplicate()

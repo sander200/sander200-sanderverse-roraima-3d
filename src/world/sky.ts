@@ -2,12 +2,13 @@ import * as THREE from 'three';
 
 export function buildSky(sunDir: THREE.Vector3) {
   const uniforms = {
+    uTime: { value: 0 },
     uSun: { value: sunDir.clone() },
-    uTop: { value: new THREE.Color(0x2f7fe0) },
-    uHorizon: { value: new THREE.Color(0xcfe9f5) },
-    uHorizonGlow: { value: new THREE.Color(0xffdbb8) },
-    uSunColor: { value: new THREE.Color(0xffe0a8) },
-    uGlowStrength: { value: 0.35 },
+    uTop: { value: new THREE.Color(0x286ec8) },
+    uHorizon: { value: new THREE.Color(0xd5eaf5) },
+    uHorizonGlow: { value: new THREE.Color(0xffd7ad) },
+    uSunColor: { value: new THREE.Color(0xffe4b2) },
+    uGlowStrength: { value: 0.44 },
     uRain: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({
@@ -18,17 +19,69 @@ export function buildSky(sunDir: THREE.Vector3) {
       varying vec3 vDir;
       void main(){ vDir = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
     fragmentShader: /* glsl */`
-      uniform vec3 uSun; uniform vec3 uTop; uniform vec3 uHorizon; uniform vec3 uHorizonGlow; uniform vec3 uSunColor; uniform float uGlowStrength; uniform float uRain;
+      uniform float uTime; uniform vec3 uSun; uniform vec3 uTop; uniform vec3 uHorizon; uniform vec3 uHorizonGlow; uniform vec3 uSunColor; uniform float uGlowStrength; uniform float uRain;
       varying vec3 vDir;
+
+      float hash21(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+      float vnoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+          mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+          u.y
+        );
+      }
+      float fbmCloud(vec2 p) {
+        float v = 0.0;
+        float a = 0.52;
+        mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+        for (int i = 0; i < 5; i++) {
+          v += a * vnoise(p);
+          p = rot * p * 2.02 + vec2(3.1, 1.7);
+          a *= 0.48;
+        }
+        return v;
+      }
+
       void main(){
-        float y = max(vDir.y, 0.0);
-        vec3 col = mix(uHorizon, uTop, pow(y, 0.55));
-        // degradado pintado: banda cálida del amanecer/atardecer en el horizonte
-        col = mix(col, uHorizonGlow, (1.0 - smoothstep(0.0, 0.24, y)) * uGlowStrength);
-        float s = max(dot(normalize(vDir), normalize(uSun)), 0.0);
-        col += uSunColor * pow(s, 480.0) * 2.8 + uHorizonGlow * pow(s, 9.0) * (0.28 + uGlowStrength * 0.32);
-        col = mix(col, mix(uHorizon, vec3(0.45, 0.5, 0.55), 0.65), uRain * 0.72);
-        if (vDir.y < 0.0) col = mix(uHorizon, uHorizon * 0.42, min(-vDir.y * 4.0, 1.0));
+        vec3 d = normalize(vDir);
+        vec3 sun = normalize(uSun);
+        float y = max(d.y, 0.0);
+        vec3 col = mix(uHorizon, uTop, pow(y, 0.52));
+        // Banda cálida realista-anime en el horizonte (estilo Makoto Shinkai / Ghibli)
+        col = mix(col, uHorizonGlow, (1.0 - smoothstep(0.0, 0.28, y)) * uGlowStrength);
+        float s = max(dot(d, sun), 0.0);
+        col += uSunColor * pow(s, 520.0) * 3.0 + uHorizonGlow * pow(s, 7.0) * (0.30 + uGlowStrength * 0.35);
+
+        // Nubes cúmulos pintadas volumétricas en la cúpula del cielo
+        if (d.y > 0.02) {
+          vec2 uv = d.xz / (d.y + 0.24) * 1.15 + vec2(uTime * 0.0045, uTime * 0.002);
+          float baseN = fbmCloud(uv);
+          float detailN = fbmCloud(uv * 2.35 - vec2(uTime * 0.007, 0.0));
+          float density = smoothstep(0.46 - uRain * 0.14, 0.80 - uRain * 0.08, baseN * 0.72 + detailN * 0.28);
+          float horizonFade = smoothstep(0.02, 0.18, d.y) * (1.0 - smoothstep(0.84, 1.0, d.y) * 0.4);
+          density *= horizonFade;
+
+          // Sombreado de volumen: tope crema iluminado por el sol y base azul-grisácea suave
+          vec2 sunOff = sun.xz / max(sun.y + 0.3, 0.25) * 0.14;
+          float litSample = fbmCloud(uv + sunOff);
+          float lightK = clamp((baseN - litSample) * 2.8 + 0.58, 0.0, 1.0);
+          vec3 cloudBright = mix(vec3(1.0, 0.99, 0.96), uSunColor, 0.28 + uGlowStrength * 0.25);
+          vec3 cloudShadow = mix(uTop * 0.55 + vec3(0.24, 0.28, 0.35), uHorizon * 0.78, 0.45);
+          vec3 cloudCol = mix(cloudShadow, cloudBright, smoothstep(0.18, 0.88, lightK));
+          // Borde plateado cerca del sol (silver lining)
+          cloudCol += uSunColor * pow(s, 14.0) * (1.0 - density * 0.5) * 0.65;
+          cloudCol = mix(cloudCol, vec3(0.46, 0.51, 0.57), uRain * 0.65);
+
+          col = mix(col, cloudCol, density * (0.86 + uRain * 0.1));
+        }
+
+        col = mix(col, mix(uHorizon, vec3(0.44, 0.49, 0.55), 0.65), uRain * 0.68);
+        if (d.y < 0.0) col = mix(uHorizon, uHorizon * 0.42, min(-d.y * 4.0, 1.0));
         gl_FragColor = vec4(col, 1.0);
       }`,
   });

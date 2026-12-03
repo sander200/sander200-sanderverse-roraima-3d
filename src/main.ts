@@ -5,7 +5,7 @@ import '@fontsource/montserrat/600.css';
 import '@fontsource/montserrat/700.css';
 import './style.css';
 import * as THREE from 'three';
-import { buildTerrain, buildMapImage, heightAt, distToRiver, mesaInfo, RAMP, rampInfo } from './world/terrain';
+import { buildTerrain, buildRockCliffs, buildMapImage, heightAt, distToRiver, mesaInfo, RAMP, rampInfo } from './world/terrain';
 import { buildSummit, SUMMIT, inChasm } from './world/summit';
 import { buildSabana } from './world/sabana';
 import { buildWater } from './world/water';
@@ -21,7 +21,7 @@ import { buildExpedition } from './world/expedition';
 import { Rain } from './world/rain';
 import { MESAS, POI, LAGUNA, WATER_Y , WORLD_SIZE } from './world/layout';
 import { buildCuriara } from './player/sander';
-import { loadSpriteCast, type SpriteActor } from './player/billboard';
+import { loadSpriteCast, spriteEngine, type SpriteActor } from './player/billboard';
 import { PlayerController } from './player/controller';
 import { CameraRig } from './player/camera';
 import { Input } from './game/input';
@@ -39,7 +39,7 @@ import { PhotoModeController } from './game/photomode';
 import { AchievementSystem } from './game/achievements';
 import { SituationalCommentSystem } from './game/situational';
 import { ContextualHintSystem } from './game/hints';
-import { toonifyScene } from './player/toon';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -58,27 +58,36 @@ renderer.setPixelRatio(Q.pixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = QUALITY === 'alta' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
-renderer.toneMapping = THREE.NeutralToneMapping;
-renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 4000);
-// paleta inspirada en fotos reales de la Gran Sabana: sabana verde, tepuyes azul-grisáceos en la bruma, cielo plateado
-const FOG = new THREE.Color(0xc3ccd2);
-scene.fog = new THREE.Fog(FOG, 120, Q.far);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.42;
+pmrem.dispose();
 
-const sunDir = new THREE.Vector3(0.5, 0.62, 0.3).normalize(); // tarde con nubes altas
-const sun = new THREE.DirectionalLight(0xfff4e2, 2.4);
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 4000);
+spriteEngine(QUALITY).bindCamera(camera);
+// Seção 4 — Ambiente e Iluminação: luz quente de fim de tarde, ambiente do céu que evita sombras escuras demais e neblina leve no horizonte
+const FOG = new THREE.Color(0xdce6f0);
+scene.fog = new THREE.Fog(FOG, 155, Q.far * 1.12);
+
+const sunDir = new THREE.Vector3(0.58, 0.46, 0.36).normalize(); // sol inclinado quente de fim de tarde
+const sun = new THREE.DirectionalLight(0xffe6bf, 2.05);
 sun.castShadow = true;
 sun.shadow.mapSize.set(Q.shadows, Q.shadows);
 Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 400 });
-sun.shadow.bias = -0.0005;
+sun.shadow.bias = -0.0003;
+sun.shadow.normalBias = 0.02;
 scene.add(sun, sun.target);
-const hemi = new THREE.HemisphereLight(0xc9d6e2, 0x4a4030, 1.25);
+const hemi = new THREE.HemisphereLight(0xdce8f5, 0x4d5637, 1.28);
 scene.add(hemi);
 
 const sky = buildSky(sunDir); scene.add(sky.mesh);
 const terrain = buildTerrain(Q.terrainSeg); scene.add(terrain);
+const rockCliffs = buildRockCliffs(QUALITY); scene.add(rockCliffs);
 const water = buildWater(); scene.add(water.mesh);
 water.uniforms.uSunDir.value.copy(sunDir);
 water.uniforms.uH.value = makeHeightTexture(heightAt, WORLD_SIZE);
@@ -86,7 +95,7 @@ const vegetation = buildVegetation(7, Q.vegetation); scene.add(vegetation.group)
 const clouds = buildClouds(MESAS.map(m => ({ x: m.x, z: m.z, y: m.h - 10, r: Math.max(m.rx, m.rz) * 1.05 })));
 scene.add(clouds);
 const wallMist = buildWallMist(MESAS, QUALITY === 'alta' ? 20 : 10); scene.add(wallMist.group);
-const groundFog = buildGroundFog(scene, QUALITY === 'alta' ? 4 : 2, new THREE.Color(0xdfe6ea), heightAt, WORLD_SIZE);
+const groundFog = buildGroundFog(scene, QUALITY === 'alta' ? 4 : 2, new THREE.Color(0xdbe6f2), heightAt, WORLD_SIZE);
 const birds = buildBirds(QUALITY === 'alta' ? 14 : 8); scene.add(birds.mesh);
 const rain = new Rain(Q.rain); scene.add(rain.mesh);
 
@@ -98,19 +107,18 @@ const fallTop = heightAt(fx, wallZ - 6);
 const fall = buildWaterfall(fx, wallZ, fallTop, WATER_Y - 1, Q.mist);
 scene.add(fall.group);
 const summit = buildSummit(Q.vegetation); scene.add(summit.group);
-toonifyScene(scene, QUALITY === 'alta');
 const sabana = buildSabana(QUALITY); scene.add(sabana.group);
 const flora = buildInteractiveFlora(QUALITY); scene.add(flora.group);
 const fauna = buildTepuyFauna(QUALITY); scene.add(fauna.group);
 const climateZones = buildClimateZones(QUALITY); scene.add(climateZones.group);
 
-// postproceso: brillo suave (bloom) solo en calidad alta
+// postproceso: brilho muito sutil (Seção 4: reduzir glow/bloom para realismo estilizado limpo)
 let composer: EffectComposer | null = null;
 if (QUALITY === 'alta') {
   composer = new EffectComposer(renderer);
   composer.setPixelRatio(Q.pixelRatio);
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth / 2, window.innerHeight / 2), 0.35, 0.6, 0.86));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth / 2, window.innerHeight / 2), 0.18, 0.45, 1.15));
   composer.addPass(new OutputPass());
 }
 
@@ -163,7 +171,9 @@ loadSpriteCast(QUALITY).then(cast => {
     return actor;
   };
   nayaraSprite = put('nayara', POI.nayara.x, POI.nayara.z, POI.start.x, POI.start.z);
+  nayaraSprite.attachHeadMarker();
   ramonSprite = put('ramon', POI.abuelo.x, POI.abuelo.z, fx, wallZ);
+  ramonSprite.attachHeadMarker();
   kaiSprite = put('kai', -30, 430, POI.start.x, POI.start.z);
 });
 
@@ -208,13 +218,14 @@ const collectibles = GALLERY.map(g => {
 const canteen = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.4, 10), new THREE.MeshStandardMaterial({ color: 0x3f6e8a, metalness: 0.4 }));
 placeAt(canteen, POI.start.x + 3, POI.start.z + 2); canteen.position.y += 0.25; canteen.visible = !save.inventory.cantimplora; scene.add(canteen);
 
-// baliza del objetivo: columna de luz + rombo flotante (visible de lejos)
+// baliza de objetivo compacto para locais (nunca se sobrepõe aos NPCs, que usam HeadMarker discreto)
 const beacon = new THREE.Group();
-const beaconBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 60, 10, 1, true),
-  new THREE.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-beaconBeam.position.y = 30;
-const beaconGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.6, 0), new THREE.MeshBasicMaterial({ color: 0xf3d79a }));
-beaconGem.position.y = 3.2;
+const beaconBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.16, 24, 10, 1, true),
+  new THREE.MeshBasicMaterial({ color: 0xffe6a8, transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+beaconBeam.position.y = 12;
+const beaconGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0),
+  new THREE.MeshBasicMaterial({ color: 0xffe399, transparent: true, opacity: 0.78, depthWrite: false }));
+beaconGem.position.y = 1.95;
 beacon.add(beaconBeam, beaconGem); scene.add(beacon);
 
 // ---------- Estado de juego ----------
@@ -228,6 +239,11 @@ let lastLoc = '';
 let saveTimer = 0;
 let puzzleTime = 0;
 let blockedToastAt = 0;
+let sanderWasAirborne = false;
+let sanderLandTimer = 0;
+let sanderInteractTimer = 0;
+const SANDER_INTERACT_DUR = 1.15;
+const triggerSanderPickup = (dur = SANDER_INTERACT_DUR) => { sanderInteractTimer = dur; };
 const outfit = () => OUTFITS.find(o => o.id === save.outfit) ?? OUTFITS[0];
 const persist = () => writeSave(save);
 
@@ -354,18 +370,18 @@ function beat(key: string, done?: () => void) {
   return true;
 }
 function talk(key: string, done?: () => void) {
-  mode = 'dialogue'; input.unlock();
-  hud.dialogue(DIALOGUES[key], () => { mode = 'play'; done?.(); });
+  mode = 'dialogue'; input.unlock(); syncControlUI();
+  hud.dialogue(DIALOGUES[key], () => { mode = 'play'; syncControlUI(); done?.(); });
 }
 
 /** decisión que cambia la historia (se guarda para el próximo capítulo) */
 function decide(id: string, who: string, prompt: string, opts: { label: string; set: () => void; then?: string }[], done?: () => void) {
   if (save.flags[id] !== undefined) { done?.(); return; }
-  mode = 'dialogue'; input.unlock();
+  mode = 'dialogue'; input.unlock(); syncControlUI();
   hud.choice(who, prompt, opts.map(o => o.label), i => {
     const o = opts[i]; save.flags[id] = i; save.choices.push({ id, label: o.label }); o.set(); persist(); audio.chime();
     hud.toast('⚖️ Tu decisión cambiará lo que viene…', 3500);
-    if (o.then) talk(o.then, done); else { mode = 'play'; done?.(); }
+    if (o.then) talk(o.then, done); else { mode = 'play'; syncControlUI(); done?.(); }
   });
 }
 const F = (k: string) => save.flags[k];
@@ -401,11 +417,11 @@ function awaken(kind: string) {
     [camera.position.clone(), new THREE.Vector3(player.pos.x - SUMMIT.dir.x * 18, player.pos.y + 10, player.pos.z - SUMMIT.dir.y * 18)],
     [new THREE.Vector3(W.x, wy + 20, W.z), new THREE.Vector3(W.x, wy + (variant === 'criatura' ? 45 : 25), W.z)],
     5, () => { rig.mode = 'hombro'; talk('final_' + variant, () => showCliffhanger(variant)); });
-  mode = 'cine'; $('#cine-bars').hidden = false;
+  mode = 'cine'; $('#cine-bars').hidden = false; syncControlUI();
 }
 function showCliffhanger(variant: string) {
   exportForNextChapter(save);
-  mode = 'fin'; input.unlock(); $('#cine-bars').hidden = true;
+  mode = 'fin'; input.unlock(); $('#cine-bars').hidden = true; syncControlUI();
   const extra = Math.random() < 0.4 ? (variant !== 'criatura' ? '<p><i>Y entre las nubes, algo enorme abre un ojo dorado…</i></p>' : '<p><i>A lo lejos, un rotor corta la niebla.</i></p>') : '';
   const txt: Record<string, string> = {
     mineros: 'Un helicóptero de los mineros sale de la niebla y su reflector te encuentra junto al Wazacá.',
@@ -418,11 +434,12 @@ function showCliffhanger(variant: string) {
     <div class="tbc">Continuará en el próximo capítulo…</div>
     <div class="choices-log"><b>Tus decisiones</b> (cambiarán el Capítulo IV):<br>${save.choices.map(c => '• ' + c.label).join('<br>')}</div>
     <button id="btn-keep" class="primary">Seguir explorando</button>`;
-  $('#btn-keep').onclick = () => { tc.hidden = true; mode = 'play'; summit.showCreature(false); };
+  $('#btn-keep').onclick = () => { tc.hidden = true; mode = 'play'; syncControlUI(); summit.showCreature(false); };
 }
 
 function collect(id: string) {
   if (save.gallery.includes(id)) return;
+  triggerSanderPickup();
   save.gallery.push(id);
   const g = GALLERY.find(x => x.id === id)!;
   hud.toast(`📷 Hallazgo fotografiado: <b>${g.name}</b>`);
@@ -446,7 +463,7 @@ puzzle.onSolved = () => {
       [camera.position.clone(), new THREE.Vector3(fx + 40, 62, wallZ + 120), new THREE.Vector3(fx + 10, 48, wallZ + 75)],
       [new THREE.Vector3(fx, fallTop * 0.5, wallZ), new THREE.Vector3(fx, fallTop * 0.6, wallZ), new THREE.Vector3(fx, fallTop * 0.4, wallZ)],
       7, () => { rig.mode = 'hombro'; talk('enigma_ok', () => { advanceObjective('fin'); talk('post_enigma'); }); });
-    mode = 'cine'; $('#cine-bars').hidden = false;
+    mode = 'cine'; $('#cine-bars').hidden = false; syncControlUI();
   }, 900);
 };
 if (save.puzzleSolved) { fall.rainbow.visible = true; (fall.rainbowMat.uniforms.uA.value = 1); puzzle.restoreSolved(); }
@@ -473,10 +490,13 @@ const interactables: Interactable[] = [
       { label: 'No hay tiempo: seguir adelante', set: () => { save.flags.permiso = false; }, then: 'abuelo_sinpermiso' },
     ], () => advanceObjective('abuelo'))) },
   { label: () => 'Tomar o dejar el <b>cristal de luz</b>', shortLabel: () => 'Cristal', pos: () => summit.lightCrystal.position, r: 3, ok: () => summit.lightCrystal.visible && F('cristal') === undefined && save.objective >= 8,
-    act: () => decide('cristal_d', 'Valle de los Cristales', 'El cristal late como un corazón. Es cálido. Cargarlo te hará más lento… y dicen que atrae tormentas.', [
-      { label: 'Tomar el cristal de luz', set: () => { save.flags.cristal = 'tomado'; carryCrystal(true); }, then: 'cristal_tomado' },
-      { label: 'Solo fotografiarlo y dejarlo', set: () => { save.flags.cristal = 'respetado'; flashPhoto(); }, then: 'cristal_respetado' },
-    ], () => { if (objectiveId(save) === 'cima') advanceObjective('cima'); advanceObjective('cristales'); }) },
+    act: () => {
+      triggerSanderPickup(1.4);
+      decide('cristal_d', 'Valle de los Cristales', 'El cristal late como un corazón. Es cálido. Cargarlo te hará más lento… y dicen que atrae tormentas.', [
+        { label: 'Tomar el cristal de luz', set: () => { save.flags.cristal = 'tomado'; carryCrystal(true); triggerSanderPickup(1.4); }, then: 'cristal_tomado' },
+        { label: 'Solo fotografiarlo y dejarlo', set: () => { save.flags.cristal = 'respetado'; flashPhoto(); }, then: 'cristal_respetado' },
+      ], () => { if (objectiveId(save) === 'cima') advanceObjective('cima'); advanceObjective('cristales'); });
+    } },
   { label: () => 'Activar el <b>altar del Wazacá</b>', shortLabel: () => 'Altar', pos: () => summit.altar.position, r: 3.5, ok: () => objectiveId(save) === 'despertar' && !F('despertar'),
     act: () => {
       if (F('cristal') === 'tomado') decide('altar_d', 'Altar del Wazacá', 'El cristal vibra en tu mochila. El altar tiene su forma exacta.', [
@@ -494,10 +514,10 @@ const interactables: Interactable[] = [
   { label: () => 'Subir a la <b>curiara</b>', shortLabel: () => 'Curiara', pos: () => canoe.position, r: 9, ok: () => !canoeState.inside && save.objective >= 1,
     act: () => enterCanoe() },
   { label: () => 'Recoger <b>cantimplora</b>', shortLabel: () => 'Agua', pos: () => canteen.position, r: 2.2, ok: () => !save.inventory.cantimplora,
-    act: () => { save.inventory.cantimplora = 1; save.inventory.agua = canteenMax(); canteen.visible = false; persist(); hud.toast(touchActive ? 'Cantimplora en la mochila. Pulsa <b>💧</b> para beber.' : 'Cantimplora en la mochila. Tecla <b>1</b> para beber.'); } },
+    act: () => { triggerSanderPickup(); save.inventory.cantimplora = 1; save.inventory.agua = canteenMax(); canteen.visible = false; persist(); hud.toast(touchActive ? 'Cantimplora en la mochila. Pulsa <b>💧</b> para beber.' : 'Cantimplora en la mochila. Tecla <b>1</b> para beber.'); } },
   ...puzzle.crystals.map((c, i) => ({
     label: () => `Girar <b>Piedra de Mawari ${i + 1}</b>`, shortLabel: () => 'Girar', pos: () => c.pos, r: 2.4,
-    ok: () => !puzzle.solved && save.objective >= 5, act: () => puzzle.rotate(i),
+    ok: () => !puzzle.solved && save.objective >= 5, act: () => { triggerSanderPickup(0.75); puzzle.rotate(i); },
   })),
   ...collectibles.map(c => ({
     label: () => `Fotografiar: <b>${c.g.name}</b>`, shortLabel: () => 'Foto', pos: () => c.grp.position, r: 2.6,
@@ -510,6 +530,7 @@ const interactables: Interactable[] = [
     r: 3.1,
     ok: () => !canoeState.inside && (r.def.repeatableRest ? true : !save.relics.includes(r.def.id)),
     act: () => {
+      triggerSanderPickup(1.25);
       const firstTime = !save.relics.includes(r.def.id);
       if (r.def.repeatableRest) {
         player.stamina = outfit().stats.staminaMax;
@@ -618,7 +639,7 @@ function startGame(fresh: boolean) {
   audio.start(); audio.setVolume(Number(($('#vol') as HTMLInputElement).value));
   hud.objectives(save);
   if (fresh || save.objective === 0) {
-    mode = 'cine'; $('#cine-bars').hidden = false;
+    mode = 'cine'; $('#cine-bars').hidden = false; syncControlUI();
     const L = LAGUNA;
     rig.playRail(
       [new THREE.Vector3(L.x + 120, 90, L.z + 140), new THREE.Vector3(L.x + 30, 60, L.z - 40), new THREE.Vector3(fx - 40, 70, wallZ + 260), new THREE.Vector3(POI.start.x - 6, 6, POI.start.z + 10)],
@@ -834,6 +855,7 @@ function tick() {
       onStart: (zone) => {
         mode = 'cine';
         $('#cine-bars').hidden = false;
+        syncControlUI();
         hud.location(zone.title);
         if (zone.id.includes('poza')) recordJournal('poi_poza', true);
         else if (zone.id.includes('mirador')) recordJournal('poi_mirador', true);
@@ -844,6 +866,7 @@ function tick() {
         $('#cine-bars').hidden = true;
         rig.mode = canoeState.inside ? 'curiara' : 'hombro';
         mode = 'play';
+        syncControlUI();
       },
     });
     if (canoeState.inside) {
@@ -987,17 +1010,41 @@ function tick() {
   canoe.rotation.set(Math.sin(t * 1.3) * 0.02, canoeState.yaw, Math.sin(t * 1.7) * 0.03);
   hero.position.copy(player.pos);
   if (canoeState.inside) hero.position.y = canoe.position.y + 0.35;
-  if (player.swimming && !canoeState.inside) hero.position.y = WATER_Y - 0.92 + Math.sin(t * 2.2) * 0.03;
+  if (player.swimming && !canoeState.inside) hero.position.y = WATER_Y - 0.56 + Math.sin(t * 2.2) * 0.03;
+  const airborneNow = !canoeState.inside && !player.swimming && !player.onGround;
+  if (sanderWasAirborne && !airborneNow) sanderLandTimer = 0.24;
+  sanderWasAirborne = airborneNow;
+  if (sanderLandTimer > 0) sanderLandTimer = Math.max(0, sanderLandTimer - dt);
+  if (sanderInteractTimer > 0) sanderInteractTimer = Math.max(0, sanderInteractTimer - dt);
   if (sanderSprite) {
     const swim = player.swimming && !canoeState.inside;
-    sanderSprite.useKey(swim ? 'sander:swim' : 'sander');
+    const jumping = airborneNow && player.vel.y > 0.15;
+    const falling = airborneNow && player.vel.y <= 0.15;
+    const interacting = sanderInteractTimer > 0 ? sanderInteractTimer / SANDER_INTERACT_DUR : 0;
+    const crouching = !canoeState.inside && !swim && !airborneNow && input.down('KeyC');
     sanderSprite.facing = player.yaw;
-    sanderSprite.update(dt, t, camera, player.speedNow, { sitting: canoeState.inside, swimming: swim });
+    sanderSprite.update(dt, t, camera, player.speedNow, {
+      sitting: canoeState.inside,
+      swimming: swim,
+      jumping,
+      falling,
+      landing: sanderLandTimer > 0,
+      interacting,
+      crouching,
+      running: player.speedNow > 5.1,
+    });
   }
   if (player.wading && player.speedNow > 0.8 && !canoeState.inside) splash.emit(player.pos, t);
   splash.update(dt);
-  if (nayaraSprite) nayaraSprite.update(dt, t, camera, 0);
-  if (ramonSprite) ramonSprite.update(dt, t, camera, 0);
+  const isDialogueOpen = mode !== 'play';
+  if (nayaraSprite) {
+    nayaraSprite.update(dt, t, camera, 0);
+    nayaraSprite.updateHeadMarker(dt, player.pos, camera, isDialogueOpen, 3.5);
+  }
+  if (ramonSprite) {
+    ramonSprite.update(dt, t, camera, 0);
+    ramonSprite.updateHeadMarker(dt, player.pos, camera, isDialogueOpen, 3.5);
+  }
   if (kaiSprite) {
     kaiSprite.facing = Math.atan2(player.pos.x - kaiSprite.root.position.x, player.pos.z - kaiSprite.root.position.z);
     kaiSprite.root.position.y = heightAt(kaiSprite.root.position.x, kaiSprite.root.position.z);
@@ -1008,7 +1055,7 @@ function tick() {
   wallMist.update(t);
   summit.update(t, dt);
   sabana.update(t, player.pos, climate.windX, climate.windZ, dt, canoeState.inside ? Math.abs(canoeState.speed) : player.speedNow);
-  vegetation.update(t, climate.windX, climate.windZ);
+  vegetation.update(t, climate.windX, climate.windZ, player.pos);
   expedition.update(dt, t, player.pos, {
     onRingCollected: (collected, total) => {
       player.stamina = Math.min(stats.staminaMax, player.stamina + stats.staminaMax * 0.35);
@@ -1063,6 +1110,7 @@ function tick() {
   // sol/sombras siguen al jugador con la dirección dinámica del ciclo atmosférico
   sun.position.copy(player.pos).addScaledVector(sunDir, 200);
   sun.target.position.copy(player.pos);
+  sky.uniforms.uTime.value = t;
   sky.mesh.position.copy(camera.position);
   rain.update(dt, camera.position, climate.windX, climate.windZ);
   water.uniforms.fogColor.value.copy((scene.fog as THREE.Fog).color);
@@ -1095,13 +1143,14 @@ function tick() {
       }
     }
     const op = objPos[id];
-    beacon.visible = !done && id !== 'fin' && mode !== 'foto';
+    const isNpcTarget = id === 'hablar_nayara' || id === 'abuelo';
+    beacon.visible = !done && !isNpcTarget && id !== 'fin' && mode === 'play';
     if (op) {
       const by = id === 'subir_curiara' ? WATER_Y : heightAt(op.x, op.z);
       beacon.position.set(op.x, by, op.z);
-      beaconGem.rotation.y = t * 1.5; beaconGem.position.y = 3.2 + Math.sin(t * 2) * 0.25;
+      beaconGem.rotation.y = t * 1.5; beaconGem.position.y = 1.95 + Math.sin(t * 2.8) * 0.05;
       const dist = Math.hypot(op.x - player.pos.x, op.z - player.pos.z);
-      (beaconBeam.material as THREE.MeshBasicMaterial).opacity = THREE.MathUtils.clamp(dist / 120, 0.06, 0.22);
+      (beaconBeam.material as THREE.MeshBasicMaterial).opacity = THREE.MathUtils.clamp(dist / 160, 0.03, 0.14);
       hud.distance(done ? null : dist);
     }
     hud.minimap(player.pos.x, player.pos.z, player.yaw, marks);

@@ -747,6 +747,9 @@ func _animate(delta: float) -> void:
 	for npc: Node3D in [nayara, ramon]:
 		var b: Node3D = npc.get_node_or_null("Body")
 		if b: b.position.y = sin(t * 1.6 + npc.position.x) * 0.012
+		var hm: Node3D = npc.get_node_or_null("HeadMarker")
+		if hm:
+			hm.set("is_dialogue_open", main.state != "play")
 	# Krim e Lucha brincam de pega-pega em volta do ponto inicial; o Kai acompanha; aves vigias se mexem
 	var k := 0
 	for e: Node3D in extras:
@@ -770,11 +773,8 @@ func _animate(delta: float) -> void:
 		e.position = np
 		if eb:
 			var spd := Vector2(vel.x, vel.z).length()
-			eb.position.y = absf(sin(t * 7.5 + float(k))) * minf(0.09, spd * 0.05)
-			eb.rotation.z = sin(t * 7.5 + float(k)) * 0.06
-			var tl: Node3D = eb.get_node_or_null("Tail")
-			if tl:
-				tl.rotation.y = sin(t * 12.0) * 0.45
+			if eb.has_method("set_speed"):
+				eb.call("set_speed", spd)
 		k += 1
 	if heli.visible:
 		heli.get_node("Rotor").rotation.y += delta * 25.0
