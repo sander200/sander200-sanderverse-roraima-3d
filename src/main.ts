@@ -5,18 +5,21 @@ import '@fontsource/montserrat/600.css';
 import '@fontsource/montserrat/700.css';
 import './style.css';
 import * as THREE from 'three';
-import { buildTerrain, buildRockCliffs, buildMapImage, heightAt, distToRiver, mesaInfo, RAMP, rampInfo } from './world/terrain';
+import { buildTerrain, buildRockCliffs, buildMapImage, heightAt, distToRiver, nearestRiverPoint, mesaInfo, RAMP, rampInfo } from './world/terrain';
 import { buildSummit, SUMMIT, inChasm } from './world/summit';
 import { buildSabana } from './world/sabana';
 import { buildWater } from './world/water';
 import { makeSplash } from './world/splash';
-import { buildSky, buildClouds, buildWallMist, animateClouds , buildGroundFog, makeHeightTexture } from './world/sky';
+import { buildSky, buildClouds, buildWallMist, animateClouds, buildGroundFog, makeHeightTexture, buildGodRays } from './world/sky';
+import { createCanaimaEnvironment } from './world/proceduralTextures';
 import { buildBirds } from './world/birds';
 import { getQuality, setQuality, qualitySettings, isTouch, getControlMode, setControlMode, type ControlMode } from './game/quality';
 import { TouchControls } from './ui/touch';
 import { initPWA } from './ui/pwa';
 import { buildWaterfall } from './world/waterfall';
 import { buildVegetation } from './world/vegetation';
+import { buildVolumetricFog } from './world/volumetricFog';
+import { LODController } from './world/lod';
 import { buildExpedition } from './world/expedition';
 import { Rain } from './world/rain';
 import { MESAS, POI, LAGUNA, WATER_Y , WORLD_SIZE } from './world/layout';
@@ -29,9 +32,10 @@ import { CrystalPuzzle } from './game/puzzle';
 import { Ambience } from './game/audio';
 import { loadSave, newSave, writeSave, clearSave, objectiveId, exportForNextChapter, type SaveData } from './game/state';
 import { GALLERY, OUTFITS, MAIN_MISSION, DIALOGUES, CONTROLS, TOUCH_HELP, JOURNAL_ENTRIES } from './data/content';
-import { HUD } from './ui/hud';
+import { HUD, type MinimapMarker } from './ui/hud';
 import { createSaltoAngelZones, checkSaltoAngelCinematic } from './world/cinematics';
 import { DynamicWeather } from './world/weather';
+import { DiscoveryTracker } from './world/discovery';
 import { buildInteractiveFlora } from './world/flora';
 import { buildTepuyFauna } from './world/fauna';
 import { buildClimateZones } from './world/climateZones';
@@ -39,7 +43,6 @@ import { PhotoModeController } from './game/photomode';
 import { AchievementSystem } from './game/achievements';
 import { SituationalCommentSystem } from './game/situational';
 import { ContextualHintSystem } from './game/hints';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -63,39 +66,38 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 
 const scene = new THREE.Scene();
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.42;
-pmrem.dispose();
+const sunDir = new THREE.Vector3(0.58, 0.42, 0.38).normalize(); // sol inclinado dourado de fim de tarde
+scene.environment = createCanaimaEnvironment(renderer, sunDir);
+scene.environmentIntensity = 0.74;
 
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 4000);
 spriteEngine(QUALITY).bindCamera(camera);
-// Seção 4 — Ambiente e Iluminação: luz quente de fim de tarde, ambiente do céu que evita sombras escuras demais e neblina leve no horizonte
-const FOG = new THREE.Color(0xdce6f0);
+const FOG = new THREE.Color(0xc9cedc);
 scene.fog = new THREE.Fog(FOG, 155, Q.far * 1.12);
 
-const sunDir = new THREE.Vector3(0.58, 0.46, 0.36).normalize(); // sol inclinado quente de fim de tarde
-const sun = new THREE.DirectionalLight(0xffe6bf, 2.05);
+const sun = new THREE.DirectionalLight(0xffd699, 2.45);
 sun.castShadow = true;
 sun.shadow.mapSize.set(Q.shadows, Q.shadows);
-Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 400 });
-sun.shadow.bias = -0.0003;
+Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 420 });
+sun.shadow.bias = -0.00025;
 sun.shadow.normalBias = 0.02;
 scene.add(sun, sun.target);
-const hemi = new THREE.HemisphereLight(0xdce8f5, 0x4d5637, 1.28);
+const hemi = new THREE.HemisphereLight(0xb8ccef, 0x3a422b, 1.18);
 scene.add(hemi);
 
+const lod = new LODController(QUALITY);
 const sky = buildSky(sunDir); scene.add(sky.mesh);
 const terrain = buildTerrain(Q.terrainSeg); scene.add(terrain);
-const rockCliffs = buildRockCliffs(QUALITY); scene.add(rockCliffs);
-const water = buildWater(); scene.add(water.mesh);
+const rockCliffs = buildRockCliffs(QUALITY, lod); scene.add(rockCliffs);
+const water = buildWater(QUALITY); scene.add(water.mesh);
 water.uniforms.uSunDir.value.copy(sunDir);
 water.uniforms.uH.value = makeHeightTexture(heightAt, WORLD_SIZE);
-const vegetation = buildVegetation(7, Q.vegetation); scene.add(vegetation.group);
+const vegetation = buildVegetation(7, Q.vegetation, lod); scene.add(vegetation.group);
 const clouds = buildClouds(MESAS.map(m => ({ x: m.x, z: m.z, y: m.h - 10, r: Math.max(m.rx, m.rz) * 1.05 })));
 scene.add(clouds);
 const wallMist = buildWallMist(MESAS, QUALITY === 'alta' ? 20 : 10); scene.add(wallMist.group);
 const groundFog = buildGroundFog(scene, QUALITY === 'alta' ? 4 : 2, new THREE.Color(0xdbe6f2), heightAt, WORLD_SIZE);
+const volumetricFog = buildVolumetricFog(MESAS, heightAt, WORLD_SIZE, QUALITY); scene.add(volumetricFog.group);
 const birds = buildBirds(QUALITY === 'alta' ? 14 : 8); scene.add(birds.mesh);
 const rain = new Rain(Q.rain); scene.add(rain.mesh);
 
@@ -106,8 +108,15 @@ for (let z = -330; z < -150; z += 0.5) { if (heightAt(fx, z) < MESAS[0].h - 25) 
 const fallTop = heightAt(fx, wallZ - 6);
 const fall = buildWaterfall(fx, wallZ, fallTop, WATER_Y - 1, Q.mist);
 scene.add(fall.group);
-const summit = buildSummit(Q.vegetation); scene.add(summit.group);
-const sabana = buildSabana(QUALITY); scene.add(sabana.group);
+const godRays = buildGodRays([
+  { x: fx, y: Math.min(fallTop * 0.72, 115), z: wallZ + 22, scale: 95, spread: 24 },
+  { x: POI.start.x + 2, y: heightAt(POI.start.x, POI.start.z) + 26, z: POI.start.z - 16, scale: 34, spread: 14 },
+  { x: POI.islaLand.x - 4, y: heightAt(POI.islaLand.x, POI.islaLand.z) + 28, z: POI.islaLand.z - 8, scale: 36, spread: 14 },
+  { x: 102, y: heightAt(102, -148) + 32, z: -148, scale: 40, spread: 16 },
+], QUALITY);
+scene.add(godRays.group);
+const summit = buildSummit(Q.vegetation, lod); scene.add(summit.group);
+const sabana = buildSabana(QUALITY, lod); scene.add(sabana.group);
 const flora = buildInteractiveFlora(QUALITY); scene.add(flora.group);
 const fauna = buildTepuyFauna(QUALITY); scene.add(fauna.group);
 const climateZones = buildClimateZones(QUALITY); scene.add(climateZones.group);
@@ -158,6 +167,10 @@ scene.add(hero);
 let sanderSprite: SpriteActor | null = null;
 let nayaraSprite: SpriteActor | null = null;
 let ramonSprite: SpriteActor | null = null;
+let lunaSprite: SpriteActor | null = null;
+let montielSprite: SpriteActor | null = null;
+let caimanSprite: SpriteActor | null = null;
+let krimSprite: SpriteActor | null = null;
 let kaiSprite: SpriteActor | null = null;
 
 loadSpriteCast(QUALITY).then(cast => {
@@ -174,6 +187,14 @@ loadSpriteCast(QUALITY).then(cast => {
   nayaraSprite.attachHeadMarker();
   ramonSprite = put('ramon', POI.abuelo.x, POI.abuelo.z, fx, wallZ);
   ramonSprite.attachHeadMarker();
+  lunaSprite = put('luna', POI.nayara.x - 5.5, POI.nayara.z + 3.5, POI.start.x, POI.start.z);
+  lunaSprite.attachHeadMarker();
+  montielSprite = put('montiel', POI.start.x + 6.5, POI.start.z - 2.5, POI.start.x, POI.start.z);
+  montielSprite.attachHeadMarker();
+  caimanSprite = put('caiman', POI.nayara.x + 8.5, POI.nayara.z - 4.0, POI.canoeStart.x, POI.canoeStart.z);
+  caimanSprite.attachHeadMarker();
+  krimSprite = put('krim', POI.start.x - 4.5, POI.start.z + 5.5, POI.start.x, POI.start.z);
+  krimSprite.attachHeadMarker();
   kaiSprite = put('kai', -30, 430, POI.start.x, POI.start.z);
 });
 
@@ -244,6 +265,21 @@ let sanderLandTimer = 0;
 let sanderInteractTimer = 0;
 const SANDER_INTERACT_DUR = 1.15;
 const triggerSanderPickup = (dur = SANDER_INTERACT_DUR) => { sanderInteractTimer = dur; };
+let ramonInteractTimer = 0;
+const RAMON_INTERACT_DUR = 2.4;
+const triggerRamonBlessing = (dur = RAMON_INTERACT_DUR) => { ramonInteractTimer = dur; };
+let lunaInteractTimer = 0;
+const LUNA_INTERACT_DUR = 2.2;
+const triggerLunaPickup = (dur = LUNA_INTERACT_DUR) => { lunaInteractTimer = dur; };
+let nayaraInteractTimer = 0;
+const NAYARA_INTERACT_DUR = 2.2;
+const triggerNayaraRadio = (dur = NAYARA_INTERACT_DUR) => { nayaraInteractTimer = dur; };
+let montielInteractTimer = 0;
+const MONTIEL_INTERACT_DUR = 2.4;
+const triggerMontielPickup = (dur = MONTIEL_INTERACT_DUR) => { montielInteractTimer = dur; };
+let caimanInteractTimer = 0;
+const CAIMAN_INTERACT_DUR = 2.4;
+const triggerCaimanPickup = (dur = CAIMAN_INTERACT_DUR) => { caimanInteractTimer = dur; };
 const outfit = () => OUTFITS.find(o => o.id === save.outfit) ?? OUTFITS[0];
 const persist = () => writeSave(save);
 
@@ -309,9 +345,17 @@ const achievements = new AchievementSystem(
     else if (zName.includes('Orquídeas')) recordJournal('poi_orquideas');
   },
 );
+const discovery = new DiscoveryTracker();
+discovery.sync(save.discoveredPois ?? []);
 
 const photoMode = new PhotoModeController(renderer, scene, camera, Q.pixelRatio);
 photoMode.getLocationName = () => zoneName(player.pos.x, player.pos.z) || 'Parque Nacional Canaima';
+photoMode.getAutoFocusDistance = () => Math.max(1.5, Math.min(200, camera.position.distanceTo(hero.position)));
+photoMode.getHour = () => weather.getHour();
+photoMode.onSetHour = (h) => {
+  weather.setHour(h);
+  syncTimeBtn();
+};
 photoMode.onDragLook = (dx, dy) => {
   rig.yaw -= dx * sens;
   rig.pitch = THREE.MathUtils.clamp(rig.pitch + dy * sens, -0.6, 1.2);
@@ -326,9 +370,12 @@ photoMode.onCapture = (photo) => {
   hud.toast(`📷 Foto guardada en la Galería (<b>${photo.filterName}</b>)`, 4200);
   achievements.unlock(save, 'fotografo_tepuy');
 };
+let photoPrevCyclePaused = false;
 function enterPhotoMode() {
   rig.enterPhoto();
   mode = 'foto';
+  photoPrevCyclePaused = weather.cyclePaused;
+  weather.cyclePaused = true;
   input.unlock();
   photoMode.show(true);
   hud.show(false);
@@ -337,6 +384,7 @@ function enterPhotoMode() {
 }
 function exitPhotoMode() {
   photoMode.show(false);
+  weather.cyclePaused = photoPrevCyclePaused;
   rig.mode = canoeState.inside ? 'curiara' : 'hombro';
   mode = 'play';
   hud.show(true);
@@ -478,17 +526,44 @@ const canteenMax = () => (save.flags.cantimplora_plus ? 5 : 3);
 interface Interactable { label: () => string; shortLabel?: () => string; pos: () => THREE.Vector3; r: number; ok: () => boolean; act: () => void; }
 const interactables: Interactable[] = [
   { label: () => 'Hablar con <b>Nayara</b>', shortLabel: () => 'Nayara', pos: () => nayaraSprite?.root.position ?? new THREE.Vector3(), r: 3, ok: () => !canoeState.inside,
-    act: () => objectiveId(save) === 'hablar_nayara'
-      ? talk('nayara_intro', () => decide('nayara', 'Nayara', '¿Le cuentas a Nayara lo del diario de tu papá?', [
-          { label: 'Mostrarle la página del diario', set: () => { save.flags.nayaraTrust = 'confia'; }, then: 'nayara_confia' },
+    act: () => {
+      triggerNayaraRadio(2.2);
+      if (objectiveId(save) === 'hablar_nayara') {
+        talk('nayara_intro', () => decide('nayara', 'Nayara', '¿Le cuentas a Nayara lo del diario de tu papá?', [
+          { label: 'Mostrarle la página del diario', set: () => { save.flags.nayaraTrust = 'confia'; triggerNayaraRadio(2.4); }, then: 'nayara_confia' },
           { label: 'Guardar el secreto: es algo personal', set: () => { save.flags.nayaraTrust = 'recela'; }, then: 'nayara_recela' },
-        ], () => advanceObjective('hablar_nayara')))
-      : talk(F('nayaraTrust') === 'recela' ? 'nayara_again_recela' : F('nayaraTrust') === 'confia' ? 'nayara_again_confia' : 'nayara_again') },
-  { label: () => 'Hablar con el <b>abuelo Ramón</b>', shortLabel: () => 'Abuelo', pos: () => ramonSprite?.root.position ?? new THREE.Vector3(), r: 3, ok: () => !canoeState.inside,
-    act: () => talk('abuelo', () => decide('permiso_d', 'Abuelo Ramón', 'El abuelo te ofrece tabaco para pedir permiso a los mawari antes de subir al tepuy.', [
-      { label: 'Pedir permiso al tepuy', set: () => { save.flags.permiso = true; achievements.unlock(save, 'respeto_tepuy'); }, then: 'abuelo_permiso' },
-      { label: 'No hay tiempo: seguir adelante', set: () => { save.flags.permiso = false; }, then: 'abuelo_sinpermiso' },
-    ], () => advanceObjective('abuelo'))) },
+        ], () => advanceObjective('hablar_nayara')));
+      } else {
+        talk(F('nayaraTrust') === 'recela' ? 'nayara_again_recela' : F('nayaraTrust') === 'confia' ? 'nayara_again_confia' : 'nayara_again');
+      }
+    } },
+  { label: () => 'Hablar con el <b>abuelo Ramón</b>', shortLabel: () => 'Abuelo', pos: () => ramonSprite?.root.position ?? new THREE.Vector3(), r: 3.4, ok: () => !canoeState.inside,
+    act: () => {
+      triggerRamonBlessing(1.8);
+      talk('abuelo', () => decide('permiso_d', 'Abuelo Ramón', 'El abuelo te ofrece tabaco para pedir permiso a los mawari antes de subir al tepuy.', [
+        { label: 'Pedir permiso al tepuy', set: () => { save.flags.permiso = true; triggerRamonBlessing(2.6); triggerSanderPickup(1.3); achievements.unlock(save, 'respeto_tepuy'); }, then: 'abuelo_permiso' },
+        { label: 'No hay tiempo: seguir adelante', set: () => { save.flags.permiso = false; }, then: 'abuelo_sinpermiso' },
+      ], () => advanceObjective('abuelo')));
+    } },
+  { label: () => 'Hablar con <b>Luna</b>', shortLabel: () => 'Luna', pos: () => lunaSprite?.root.position ?? new THREE.Vector3(), r: 3.2, ok: () => !canoeState.inside,
+    act: () => {
+      triggerLunaPickup(2.2);
+      talk('luna_playa');
+    } },
+  { label: () => 'Hablar con la <b>Dra. Montiel</b>', shortLabel: () => 'Montiel', pos: () => montielSprite?.root.position ?? new THREE.Vector3(), r: 3.2, ok: () => !canoeState.inside,
+    act: () => {
+      triggerMontielPickup(2.4);
+      talk('montiel_campo');
+    } },
+  { label: () => 'Hablar con <b>Caimán</b>', shortLabel: () => 'Caimán', pos: () => caimanSprite?.root.position ?? new THREE.Vector3(), r: 3.4, ok: () => !canoeState.inside,
+    act: () => {
+      triggerCaimanPickup(2.4);
+      talk('caiman_playa');
+    } },
+  { label: () => 'Hablar con <b>Krim</b>', shortLabel: () => 'Krim', pos: () => krimSprite?.root.position ?? new THREE.Vector3(), r: 3.0, ok: () => !canoeState.inside,
+    act: () => {
+      talk('krim_playa');
+    } },
   { label: () => 'Tomar o dejar el <b>cristal de luz</b>', shortLabel: () => 'Cristal', pos: () => summit.lightCrystal.position, r: 3, ok: () => summit.lightCrystal.visible && F('cristal') === undefined && save.objective >= 8,
     act: () => {
       triggerSanderPickup(1.4);
@@ -638,6 +713,8 @@ function startGame(fresh: boolean) {
   showScreen('#menu', false);
   audio.start(); audio.setVolume(Number(($('#vol') as HTMLInputElement).value));
   hud.objectives(save);
+  save.discoveredPois ??= [];
+  discovery.sync(save.discoveredPois);
   if (fresh || save.objective === 0) {
     mode = 'cine'; $('#cine-bars').hidden = false; syncControlUI();
     const L = LAGUNA;
@@ -808,8 +885,11 @@ function tick() {
       waterUniforms: water.uniforms,
       groundFog,
       wallMist,
+      volumetricFog,
       rain,
       vaporTint: climateZones.setAtmosphereTint,
+      renderer,
+      baseExposure: 1.05,
       farBase: Q.far,
     },
     {
@@ -821,12 +901,12 @@ function tick() {
       isPlaying: mode === 'play',
       onWeatherChange: (next, summitNow, crystalStorm) => {
         const msgs = {
-          sol: '☀️ El cielo se abre sobre los tepuyes.',
-          nublado: '☁️ Nubes densas cubren el Auyantepuy.',
-          niebla: summitNow ? '🌫️ La niebla se traga la cima: busca el haz de luz.' : '🌫️ Baja la neblina entre los tepuyes.',
-          lluvia: crystalStorm ? '⛈️ ¡Tormenta! El cristal atrae los rayos.' : '🌧️ Comienza una lluvia sobre la selva.',
+          sol: '☀️ Céu limpo sobre o Monte Roraima e os tepuys.',
+          nublado: '☁️ Nuvens densas cobrem o Auyantepuy.',
+          niebla: summitNow ? '🌫️ Neblina densa envolve o topo: siga os marcos luminosos.' : '🌫️ Neblina densa desce pelas encostas dos tepuys.',
+          lluvia: crystalStorm ? '⛈️ Tempestade! O cristal atrai os raios.' : '🌦️ Chuva leve de montanha cai sobre o Monte Roraima.',
         };
-        hud.toast(msgs[next], 3200);
+        hud.toast(msgs[next], 3400);
       },
       onLightning: (intense) => {
         const b = document.createElement('div');
@@ -1037,13 +1117,288 @@ function tick() {
   if (player.wading && player.speedNow > 0.8 && !canoeState.inside) splash.emit(player.pos, t);
   splash.update(dt);
   const isDialogueOpen = mode !== 'play';
+  if (nayaraInteractTimer > 0) nayaraInteractTimer = Math.max(0, nayaraInteractTimer - dt);
   if (nayaraSprite) {
-    nayaraSprite.update(dt, t, camera, 0);
+    const nPos = nayaraSprite.root.position;
+    const dxPlayer = player.pos.x - nPos.x;
+    const dzPlayer = player.pos.z - nPos.z;
+    const distToPlayer = Math.hypot(dxPlayer, dzPlayer);
+    const nayaraInteracting = nayaraInteractTimer > 0 ? nayaraInteractTimer / NAYARA_INTERACT_DUR : 0;
+    const nayaraTalking = isDialogueOpen && distToPlayer < 6.2 && nayaraInteracting <= 0;
+    let nayaraSpeed = 0;
+    let nayaraCrouching = false;
+
+    if (!isDialogueOpen && nayaraInteracting <= 0) {
+      if (distToPlayer < 5.8) {
+        nayaraSprite.facing = Math.atan2(dxPlayer, dzPlayer);
+      } else {
+        // Ronda viva de guia pemón perto da praia e da curiara
+        const cycle = (t + 4.0) % 16.0;
+        if (cycle < 7.0) {
+          const ang = (cycle / 7.0) * Math.PI * 2.0;
+          const tx = POI.nayara.x + Math.cos(ang) * 1.45;
+          const tz = POI.nayara.z + Math.sin(ang) * 1.25;
+          const vx = tx - nPos.x;
+          const vz = tz - nPos.z;
+          const stepLen = Math.hypot(vx, vz);
+          if (stepLen > 0.02) {
+            nayaraSprite.facing = Math.atan2(vx, vz);
+            const moveStep = Math.min(stepLen, dt * 1.25);
+            nPos.x += (vx / stepLen) * moveStep;
+            nPos.z += (vz / stepLen) * moveStep;
+            nPos.y = heightAt(nPos.x, nPos.z);
+            nayaraSpeed = 1.35;
+          }
+        } else if (cycle > 11.2 && cycle < 14.0) {
+          nayaraCrouching = true;
+        }
+      }
+    } else if (distToPlayer < 8.0) {
+      nayaraSprite.facing = Math.atan2(dxPlayer, dzPlayer);
+    }
+
+    nayaraSprite.update(dt, t, camera, nayaraSpeed, {
+      interacting: nayaraInteracting,
+      talking: nayaraTalking,
+      crouching: nayaraCrouching,
+    });
     nayaraSprite.updateHeadMarker(dt, player.pos, camera, isDialogueOpen, 3.5);
   }
+  if (ramonInteractTimer > 0) ramonInteractTimer = Math.max(0, ramonInteractTimer - dt);
   if (ramonSprite) {
-    ramonSprite.update(dt, t, camera, 0);
+    const rPos = ramonSprite.root.position;
+    const dxPlayer = player.pos.x - rPos.x;
+    const dzPlayer = player.pos.z - rPos.z;
+    const distToPlayer = Math.hypot(dxPlayer, dzPlayer);
+    const ramonInteracting = ramonInteractTimer > 0 ? ramonInteractTimer / RAMON_INTERACT_DUR : 0;
+    const ramonTalking = isDialogueOpen && distToPlayer < 6.5 && ramonInteracting <= 0;
+    let ramonSpeed = 0;
+    let ramonCrouching = false;
+
+    if (!isDialogueOpen && ramonInteracting <= 0) {
+      if (distToPlayer < 6.2) {
+        // Olha para o Sander e gesticula suavemente quando o jogador se aproxima
+        ramonSprite.facing = Math.atan2(dxPlayer, dzPlayer);
+      } else {
+        // Ciclo vivo no acampamento: caminha devagar com o cajado, para e descansa
+        const cycle = t % 18.0;
+        if (cycle < 7.5) {
+          const ang = (cycle / 7.5) * Math.PI * 2.0;
+          const tx = POI.abuelo.x + Math.cos(ang) * 1.35;
+          const tz = POI.abuelo.z + Math.sin(ang) * 1.35;
+          const vx = tx - rPos.x;
+          const vz = tz - rPos.z;
+          const stepLen = Math.hypot(vx, vz);
+          if (stepLen > 0.02) {
+            ramonSprite.facing = Math.atan2(vx, vz);
+            const moveStep = Math.min(stepLen, dt * 1.05);
+            rPos.x += (vx / stepLen) * moveStep;
+            rPos.z += (vz / stepLen) * moveStep;
+            rPos.y = heightAt(rPos.x, rPos.z);
+            ramonSpeed = 1.15;
+          }
+        } else if (cycle > 13.0 && cycle < 16.2) {
+          ramonCrouching = true;
+        }
+      }
+    } else if (distToPlayer < 8.0) {
+      ramonSprite.facing = Math.atan2(dxPlayer, dzPlayer);
+    }
+
+    ramonSprite.update(dt, t, camera, ramonSpeed, {
+      interacting: ramonInteracting,
+      talking: ramonTalking,
+      crouching: ramonCrouching,
+    });
     ramonSprite.updateHeadMarker(dt, player.pos, camera, isDialogueOpen, 3.5);
+  }
+  if (lunaInteractTimer > 0) lunaInteractTimer = Math.max(0, lunaInteractTimer - dt);
+  if (lunaSprite) {
+    const lPos = lunaSprite.root.position;
+    const dxPlayer = player.pos.x - lPos.x;
+    const dzPlayer = player.pos.z - lPos.z;
+    const distToPlayer = Math.hypot(dxPlayer, dzPlayer);
+    const lunaInteracting = lunaInteractTimer > 0 ? lunaInteractTimer / LUNA_INTERACT_DUR : 0;
+    const lunaTalking = isDialogueOpen && distToPlayer < 6.0 && lunaInteracting <= 0;
+    let lunaSpeed = 0;
+    let lunaCrouching = false;
+    let lunaJumping = false;
+
+    if (!isDialogueOpen && lunaInteracting <= 0) {
+      if (distToPlayer < 5.2) {
+        lunaSprite.facing = Math.atan2(dxPlayer, dzPlayer);
+      } else {
+        const cycle = (t + 2.5) % 15.0;
+        if (cycle < 6.5) {
+          const ang = (cycle / 6.5) * Math.PI * 2.0;
+          const baseX = POI.nayara.x - 5.5;
+          const baseZ = POI.nayara.z + 3.5;
+          const tx = baseX + Math.cos(ang) * 1.6;
+          const tz = baseZ + Math.sin(ang) * 1.3;
+          const vx = tx - lPos.x;
+          const vz = tz - lPos.z;
+          const stepLen = Math.hypot(vx, vz);
+          if (stepLen > 0.02) {
+            lunaSprite.facing = Math.atan2(vx, vz);
+            const moveStep = Math.min(stepLen, dt * 1.45);
+            lPos.x += (vx / stepLen) * moveStep;
+            lPos.z += (vz / stepLen) * moveStep;
+            lPos.y = heightAt(lPos.x, lPos.z);
+            lunaSpeed = 1.5;
+          }
+        } else if (cycle > 9.5 && cycle < 11.8) {
+          lunaCrouching = true;
+        } else if (cycle >= 11.8 && cycle < 12.35) {
+          lunaJumping = true;
+        }
+      }
+    } else if (distToPlayer < 8.0) {
+      lunaSprite.facing = Math.atan2(dxPlayer, dzPlayer);
+    }
+
+    lunaSprite.update(dt, t, camera, lunaSpeed, {
+      interacting: lunaInteracting,
+      talking: lunaTalking,
+      crouching: lunaCrouching,
+      jumping: lunaJumping,
+    });
+    lunaSprite.updateHeadMarker(dt, player.pos, camera, isDialogueOpen, 3.5);
+  }
+  if (montielInteractTimer > 0) montielInteractTimer = Math.max(0, montielInteractTimer - dt);
+  if (montielSprite) {
+    const mPos = montielSprite.root.position;
+    const dxPlayer = player.pos.x - mPos.x;
+    const dzPlayer = player.pos.z - mPos.z;
+    const distToPlayer = Math.hypot(dxPlayer, dzPlayer);
+    const montielInteracting = montielInteractTimer > 0 ? montielInteractTimer / MONTIEL_INTERACT_DUR : 0;
+    const montielTalking = isDialogueOpen && distToPlayer < 6.2 && montielInteracting <= 0;
+    let montielSpeed = 0;
+    let montielCrouching = false;
+
+    if (!isDialogueOpen && montielInteracting <= 0) {
+      if (distToPlayer < 5.6) {
+        montielSprite.facing = Math.atan2(dxPlayer, dzPlayer);
+      } else {
+        // Ronda científica da Dra. Montiel coletando amostras e checando o rádio perto da laguna
+        const cycle = (t + 6.0) % 17.0;
+        if (cycle < 7.2) {
+          const ang = (cycle / 7.2) * Math.PI * 2.0;
+          const baseX = POI.start.x + 6.5;
+          const baseZ = POI.start.z - 2.5;
+          const tx = baseX + Math.cos(ang) * 1.5;
+          const tz = baseZ + Math.sin(ang) * 1.25;
+          const vx = tx - mPos.x;
+          const vz = tz - mPos.z;
+          const stepLen = Math.hypot(vx, vz);
+          if (stepLen > 0.02) {
+            montielSprite.facing = Math.atan2(vx, vz);
+            const moveStep = Math.min(stepLen, dt * 1.2);
+            mPos.x += (vx / stepLen) * moveStep;
+            mPos.z += (vz / stepLen) * moveStep;
+            mPos.y = heightAt(mPos.x, mPos.z);
+            montielSpeed = 1.3;
+          }
+        } else if (cycle > 11.0 && cycle < 14.2) {
+          montielCrouching = true;
+        }
+      }
+    } else if (distToPlayer < 8.0) {
+      montielSprite.facing = Math.atan2(dxPlayer, dzPlayer);
+    }
+
+    montielSprite.update(dt, t, camera, montielSpeed, {
+      interacting: montielInteracting,
+      talking: montielTalking,
+      crouching: montielCrouching,
+    });
+    montielSprite.updateHeadMarker(dt, player.pos, camera, isDialogueOpen, 3.5);
+  }
+  if (caimanInteractTimer > 0) caimanInteractTimer = Math.max(0, caimanInteractTimer - dt);
+  if (caimanSprite) {
+    const cPos = caimanSprite.root.position;
+    const dxPlayer = player.pos.x - cPos.x;
+    const dzPlayer = player.pos.z - cPos.z;
+    const distToPlayer = Math.hypot(dxPlayer, dzPlayer);
+    const caimanInteracting = caimanInteractTimer > 0 ? caimanInteractTimer / CAIMAN_INTERACT_DUR : 0;
+    const caimanTalking = isDialogueOpen && distToPlayer < 6.4 && caimanInteracting <= 0;
+    let caimanSpeed = 0;
+    let caimanCrouching = false;
+
+    if (!isDialogueOpen && caimanInteracting <= 0) {
+      if (distToPlayer < 5.6) {
+        caimanSprite.facing = Math.atan2(dxPlayer, dzPlayer);
+      } else {
+        // Ronda suspeita de Caimán vigiando o embarcadero e inspecionando pepitas na margem
+        const cycle = (t + 2.5) % 18.0;
+        if (cycle < 7.6) {
+          const ang = (cycle / 7.6) * Math.PI * 2.0;
+          const baseX = POI.nayara.x + 8.5;
+          const baseZ = POI.nayara.z - 4.0;
+          const tx = baseX + Math.cos(ang) * 1.6;
+          const tz = baseZ + Math.sin(ang) * 1.25;
+          const vx = tx - cPos.x;
+          const vz = tz - cPos.z;
+          const stepLen = Math.hypot(vx, vz);
+          if (stepLen > 0.02) {
+            caimanSprite.facing = Math.atan2(vx, vz);
+            const moveStep = Math.min(stepLen, dt * 1.15);
+            cPos.x += (vx / stepLen) * moveStep;
+            cPos.z += (vz / stepLen) * moveStep;
+            cPos.y = heightAt(cPos.x, cPos.z);
+            caimanSpeed = 1.25;
+          }
+        } else if (cycle > 11.4 && cycle < 14.6) {
+          caimanCrouching = true;
+        }
+      }
+    } else if (distToPlayer < 8.0) {
+      caimanSprite.facing = Math.atan2(dxPlayer, dzPlayer);
+    }
+
+    caimanSprite.update(dt, t, camera, caimanSpeed, {
+      interacting: caimanInteracting,
+      talking: caimanTalking,
+      crouching: caimanCrouching,
+    });
+    caimanSprite.updateHeadMarker(dt, player.pos, camera, isDialogueOpen, 3.5);
+  }
+  if (krimSprite) {
+    const kPos = krimSprite.root.position;
+    const dxPlayer = player.pos.x - kPos.x;
+    const dzPlayer = player.pos.z - kPos.z;
+    const distToPlayer = Math.hypot(dxPlayer, dzPlayer);
+    let krimSpeed = 0;
+
+    if (!isDialogueOpen) {
+      if (distToPlayer < 5.0) {
+        krimSprite.facing = Math.atan2(dxPlayer, dzPlayer);
+      } else {
+        const cycle = (t + 4.0) % 14.0;
+        if (cycle < 6.5) {
+          const ang = (cycle / 6.5) * Math.PI * 2.0;
+          const baseX = POI.start.x - 4.5;
+          const baseZ = POI.start.z + 5.5;
+          const tx = baseX + Math.cos(ang) * 1.35;
+          const tz = baseZ + Math.sin(ang) * 1.1;
+          const vx = tx - kPos.x;
+          const vz = tz - kPos.z;
+          const stepLen = Math.hypot(vx, vz);
+          if (stepLen > 0.02) {
+            krimSprite.facing = Math.atan2(vx, vz);
+            const moveStep = Math.min(stepLen, dt * 1.3);
+            kPos.x += (vx / stepLen) * moveStep;
+            kPos.z += (vz / stepLen) * moveStep;
+            kPos.y = heightAt(kPos.x, kPos.z);
+            krimSpeed = 1.4;
+          }
+        }
+      }
+    } else if (distToPlayer < 7.5) {
+      krimSprite.facing = Math.atan2(dxPlayer, dzPlayer);
+    }
+
+    krimSprite.update(dt, t, camera, krimSpeed);
+    krimSprite.updateHeadMarker(dt, player.pos, camera, isDialogueOpen, 3.5);
   }
   if (kaiSprite) {
     kaiSprite.facing = Math.atan2(player.pos.x - kaiSprite.root.position.x, player.pos.z - kaiSprite.root.position.z);
@@ -1051,11 +1406,13 @@ function tick() {
     kaiSprite.update(dt, t, camera, 0);
   }
   puzzle.update(t);
-  fall.update(t);
+  fall.update(t, sunDir, sun.color, water.uniforms.uSky.value);
+  godRays.update(t, sunDir, sun.color, weather.rainIntensity, weather.nightFactor);
   wallMist.update(t);
   summit.update(t, dt);
   sabana.update(t, player.pos, climate.windX, climate.windZ, dt, canoeState.inside ? Math.abs(canoeState.speed) : player.speedNow);
   vegetation.update(t, climate.windX, climate.windZ, player.pos);
+  lod.update(dt, camera.position);
   expedition.update(dt, t, player.pos, {
     onRingCollected: (collected, total) => {
       player.stamina = Math.min(stats.staminaMax, player.stamina + stats.staminaMax * 0.35);
@@ -1094,6 +1451,7 @@ function tick() {
   fauna.update(dt, t, player.pos, player.speedNow, () => { if (mode === 'play') situational.notifyFaunaStartled(t); });
   if (crystalLight.visible) crystalLight.position.copy(player.pos).add(new THREE.Vector3(0, 1.6, 0));
   groundFog.update(t, camera.position);
+  volumetricFog.update(t, dt, camera.position, sunDir, climate.windX, climate.windZ);
   animateClouds(clouds, t, dt, weather.cloudTint);
   birds.update(t);
   if (fall.rainbow.visible) fall.rainbowMat.uniforms.uA.value = Math.min(1, fall.rainbowMat.uniforms.uA.value + dt * 0.3);
@@ -1122,7 +1480,7 @@ function tick() {
     const icons = [weather.getTimeBadge(), weather.getBadge(stats.rain), climate.badge, save.inventory.cantimplora ? `💧 ${save.inventory.agua}/${maxW}` : ''].filter(Boolean);
     hud.vitals(player.stamina, stats.staminaMax, icons);
     touch.setDrink(!!save.inventory.cantimplora, save.inventory.agua ?? 0, maxW);
-    const marks = [] as { x: number; z: number; color: string }[];
+    const marks: MinimapMarker[] = [];
     const id = objectiveId(save);
     const objPos: Record<string, { x: number; z: number }> = {
       hablar_nayara: POI.nayara, subir_curiara: { x: canoeState.x, z: canoeState.z }, navegar: POI.isla, mirador: { x: 104, z: -150 },
@@ -1130,16 +1488,36 @@ function tick() {
       rampa: RAMP[0], cima: SUMMIT.crystals, cristales: SUMMIT.crystals, wazaca: SUMMIT.wazaca, despertar: summit.altarPos,
     };
     const done = save.objective >= MAIN_MISSION.objectives.length;
-    if (!done) marks.push({ ...objPos[id], color: '#f3d79a' });
+    if (!done) marks.push({ ...objPos[id], color: '#f3d79a', kind: 'objective', clampToEdge: true });
+    // Indicadores visuais de pontos de interesse (flora rara, rochas icônicas, cachoeira, cristais) revelados por proximidade
+    const discoveredMarks = discovery.update(dt, player.pos.x, player.pos.z, mode === 'play', (poi, toastHtml) => {
+      save.discoveredPois ??= [];
+      if (!save.discoveredPois.includes(poi.id)) {
+        save.discoveredPois.push(poi.id);
+        persist();
+      }
+      audio.chime();
+      hud.toast(toastHtml, 4200);
+    });
+    for (const dm of discoveredMarks) {
+      marks.push({
+        x: dm.x,
+        z: dm.z,
+        color: dm.color,
+        kind: dm.kind,
+        pulse: dm.pulse,
+        clampToEdge: false,
+      });
+    }
     // Pistas y pruebas cercanas en el minimapa para incentivar la exploración
     for (const r of expedition.relicNodes) {
       if (!save.relics.includes(r.def.id) && Math.hypot(r.def.x - player.pos.x, r.def.z - player.pos.z) < 110) {
-        marks.push({ x: r.def.x, z: r.def.z, color: '#ff9d42' });
+        marks.push({ x: r.def.x, z: r.def.z, color: '#ff9d42', kind: 'relic', clampToEdge: false });
       }
     }
     for (const tr of expedition.trialStarts) {
       if (!save.trials.includes(tr.def.id) && Math.hypot(tr.def.start.x - player.pos.x, tr.def.start.z - player.pos.z) < 110) {
-        marks.push({ x: tr.def.start.x, z: tr.def.start.z, color: '#6df2e2' });
+        marks.push({ x: tr.def.start.x, z: tr.def.start.z, color: '#6df2e2', kind: 'trial', clampToEdge: false });
       }
     }
     const op = objPos[id];
@@ -1153,7 +1531,7 @@ function tick() {
       (beaconBeam.material as THREE.MeshBasicMaterial).opacity = THREE.MathUtils.clamp(dist / 160, 0.03, 0.14);
       hud.distance(done ? null : dist);
     }
-    hud.minimap(player.pos.x, player.pos.z, player.yaw, marks);
+    hud.minimap(player.pos.x, player.pos.z, player.yaw, marks, t);
     const activeHint = hints.update({
       dt,
       isPlaying: mode === 'play',
@@ -1173,7 +1551,8 @@ function tick() {
   {
     const mi = mesaInfo(player.pos.x, player.pos.z);
     const nearWall = mi.s < 1.5 ? 1 - Math.min(1, Math.max(0, (mi.s - 1) / 0.5)) : 0;
-    const riverDist = distToRiver(player.pos.x, player.pos.z);
+    const riverPt = nearestRiverPoint(player.pos.x, player.pos.z);
+    const riverDist = riverPt.dist;
     const gorgeFactor =
       player.pos.z < 20 && player.pos.z > -210 && riverDist < 50
         ? THREE.MathUtils.clamp(1 - riverDist / 50, 0, 1) * 0.9
@@ -1192,15 +1571,20 @@ function tick() {
         listenerForward: { x: _camFwd.x, y: _camFwd.y, z: _camFwd.z },
         listenerUp: { x: camera.up.x, y: camera.up.y, z: camera.up.z },
         waterfallPos: { x: fx, y: fallTop * 0.55, z: wallZ },
+        waterfallBasePos: { x: fx, y: 2.0, z: wallZ + 14 },
+        riverPos: { x: riverPt.x, y: WATER_Y + 0.5, z: riverPt.z },
         altitude: player.pos.y,
         nearWall,
         inCanyon,
         windSpeed: climate.windSpeed,
+        rainIntensity: weather.rainIntensity,
+        fogDensity: weather.fogDensityNorm,
+        nightFactor: weather.nightFactor,
       },
     );
   }
 
-  if (mode === 'foto') photoMode.render();
+  if (mode === 'foto') photoMode.render(t);
   else if (composer) composer.render();
   else renderer.render(scene, camera);
   input.endFrame();
@@ -1224,6 +1608,9 @@ window.__sv = {
   aim: (yaw: number, pitch: number) => { rig.yaw = yaw; rig.pitch = pitch; },
   forcePlay: () => { hud.closePanel(); $('#pause').hidden = true; $('#title-card').hidden = true; $('#cine-bars').hidden = true; rig.mode = canoeState.inside ? 'curiara' : 'hombro'; rig.yaw = canoeState.inside ? canoeState.yaw : rig.yaw; mode = 'play'; hud.show(true); hud.objectives(save); },
   weather,
+  volumetricFog,
+  lod,
+  discovery,
   climateZones,
   fauna,
   situational,

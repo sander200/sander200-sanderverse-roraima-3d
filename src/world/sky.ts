@@ -1,14 +1,18 @@
 import * as THREE from 'three';
+import { getWispyCloudTexture } from './proceduralTextures';
 
 export function buildSky(sunDir: THREE.Vector3) {
   const uniforms = {
     uTime: { value: 0 },
     uSun: { value: sunDir.clone() },
-    uTop: { value: new THREE.Color(0x286ec8) },
-    uHorizon: { value: new THREE.Color(0xd5eaf5) },
-    uHorizonGlow: { value: new THREE.Color(0xffd7ad) },
-    uSunColor: { value: new THREE.Color(0xffe4b2) },
-    uGlowStrength: { value: 0.44 },
+    uMoon: { value: sunDir.clone().negate() },
+    uTop: { value: new THREE.Color(0x2864b8) },
+    uHorizon: { value: new THREE.Color(0xe6dccb) },
+    uHorizonGlow: { value: new THREE.Color(0xffc98b) },
+    uSunColor: { value: new THREE.Color(0xffe1a8) },
+    uGlowStrength: { value: 0.52 },
+    uNight: { value: 0.0 },
+    uCrimsonBand: { value: 0.0 },
     uRain: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({
@@ -19,11 +23,24 @@ export function buildSky(sunDir: THREE.Vector3) {
       varying vec3 vDir;
       void main(){ vDir = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
     fragmentShader: /* glsl */`
-      uniform float uTime; uniform vec3 uSun; uniform vec3 uTop; uniform vec3 uHorizon; uniform vec3 uHorizonGlow; uniform vec3 uSunColor; uniform float uGlowStrength; uniform float uRain;
+      uniform float uTime;
+      uniform vec3 uSun;
+      uniform vec3 uMoon;
+      uniform vec3 uTop;
+      uniform vec3 uHorizon;
+      uniform vec3 uHorizonGlow;
+      uniform vec3 uSunColor;
+      uniform float uGlowStrength;
+      uniform float uNight;
+      uniform float uCrimsonBand;
+      uniform float uRain;
       varying vec3 vDir;
 
       float hash21(vec2 p) {
         return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+      float hash31(vec3 p) {
+        return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453123);
       }
       float vnoise(vec2 p) {
         vec2 i = floor(p);
@@ -50,37 +67,88 @@ export function buildSky(sunDir: THREE.Vector3) {
       void main(){
         vec3 d = normalize(vDir);
         vec3 sun = normalize(uSun);
+        vec3 moon = normalize(uMoon);
         float y = max(d.y, 0.0);
-        vec3 col = mix(uHorizon, uTop, pow(y, 0.52));
-        // Banda cálida realista-anime en el horizonte (estilo Makoto Shinkai / Ghibli)
-        col = mix(col, uHorizonGlow, (1.0 - smoothstep(0.0, 0.28, y)) * uGlowStrength);
-        float s = max(dot(d, sun), 0.0);
-        col += uSunColor * pow(s, 520.0) * 3.0 + uHorizonGlow * pow(s, 7.0) * (0.30 + uGlowStrength * 0.35);
 
-        // Nubes cúmulos pintadas volumétricas en la cúpula del cielo
-        if (d.y > 0.02) {
-          vec2 uv = d.xz / (d.y + 0.24) * 1.15 + vec2(uTime * 0.0045, uTime * 0.002);
-          float baseN = fbmCloud(uv);
-          float detailN = fbmCloud(uv * 2.35 - vec2(uTime * 0.007, 0.0));
-          float density = smoothstep(0.46 - uRain * 0.14, 0.80 - uRain * 0.08, baseN * 0.72 + detailN * 0.28);
-          float horizonFade = smoothstep(0.02, 0.18, d.y) * (1.0 - smoothstep(0.84, 1.0, d.y) * 0.4);
-          density *= horizonFade;
+        // Gradiente físico de Rayleigh + banda cálida / rojiza en el horizonte típica de los tepuyes
+        vec3 col = mix(uHorizon, uTop, pow(y, 0.50));
+        vec3 dHor = normalize(vec3(d.x, 0.0, d.z) + vec3(1e-5, 0.0, 0.0));
+        vec3 sHor = normalize(vec3(sun.x, 0.0, sun.z) + vec3(1e-5, 0.0, 0.0));
+        float sunAzGlow = pow(max(dot(dHor, sHor), 0.0), 2.2);
+        col = mix(col, uHorizonGlow, (1.0 - smoothstep(0.0, 0.34, y)) * uGlowStrength * (0.56 + 0.44 * sunAzGlow));
 
-          // Sombreado de volumen: tope crema iluminado por el sol y base azul-grisácea suave
-          vec2 sunOff = sun.xz / max(sun.y + 0.3, 0.25) * 0.14;
-          float litSample = fbmCloud(uv + sunOff);
-          float lightK = clamp((baseN - litSample) * 2.8 + 0.58, 0.0, 1.0);
-          vec3 cloudBright = mix(vec3(1.0, 0.99, 0.96), uSunColor, 0.28 + uGlowStrength * 0.25);
-          vec3 cloudShadow = mix(uTop * 0.55 + vec3(0.24, 0.28, 0.35), uHorizon * 0.78, 0.45);
-          vec3 cloudCol = mix(cloudShadow, cloudBright, smoothstep(0.18, 0.88, lightK));
-          // Borde plateado cerca del sol (silver lining)
-          cloudCol += uSunColor * pow(s, 14.0) * (1.0 - density * 0.5) * 0.65;
-          cloudCol = mix(cloudCol, vec3(0.46, 0.51, 0.57), uRain * 0.65);
-
-          col = mix(col, cloudCol, density * (0.86 + uRain * 0.1));
+        // Banda rojiza-carmesí intensa al amanecer y atardecer sobre la Gran Sabana
+        if (uCrimsonBand > 0.005) {
+          float lowBelt = exp(-y * 9.5);
+          float midBelt = exp(-pow((y - 0.14) * 5.2, 2.0));
+          vec3 crimson = vec3(0.95, 0.24, 0.16);
+          vec3 magenta = vec3(0.68, 0.22, 0.42);
+          col += crimson * lowBelt * (0.45 + 0.65 * sunAzGlow) * uCrimsonBand * (1.0 - uRain * 0.6);
+          col = mix(col, magenta, midBelt * 0.34 * uCrimsonBand * (1.0 - uRain * 0.5));
         }
 
-        col = mix(col, mix(uHorizon, vec3(0.44, 0.49, 0.55), 0.65), uRain * 0.68);
+        // Disco solar intenso + dispersión de Mie (se apaga limpiamente bajo el horizonte)
+        float sunVis = smoothstep(-0.08, 0.06, sun.y);
+        float s = max(dot(d, sun), 0.0);
+        col += uSunColor * pow(s, 620.0) * 3.6 * sunVis;
+        col += uHorizonGlow * pow(s, 5.5) * (0.34 + uGlowStrength * 0.48) * smoothstep(-0.16, 0.08, sun.y);
+
+        // Cielo nocturno: estrellas titilantes, Vía Láctea tenue y disco lunar plateado
+        if (uNight > 0.01 && d.y > 0.0) {
+          float clearSky = (1.0 - uRain * 0.85) * smoothstep(0.02, 0.26, d.y) * uNight;
+          // Estrellas en celda esférica 3D
+          vec3 starCell = floor(d * 210.0);
+          float rnd = hash31(starCell);
+          if (rnd > 0.992) {
+            vec3 cellCenter = normalize(starCell + 0.5);
+            float distStar = length(d - cellCenter) * 210.0;
+            float star = smoothstep(0.32, 0.04, distStar);
+            float twinkle = 0.68 + 0.32 * sin(uTime * (2.2 + rnd * 4.5) + rnd * 62.0);
+            vec3 starCol = mix(vec3(0.82, 0.90, 1.0), vec3(1.0, 0.92, 0.78), fract(rnd * 37.0));
+            col += starCol * star * twinkle * clearSky * 1.45;
+          }
+          // Arco suave de la Vía Láctea cruzando los tepuyes
+          float mwBand = exp(-pow(dot(d, normalize(vec3(0.42, 0.36, -0.83))) * 4.2, 2.0));
+          float mwNoise = fbmCloud(d.xz / (d.y + 0.45) * 2.2);
+          col += vec3(0.16, 0.21, 0.34) * mwBand * smoothstep(0.32, 0.82, mwNoise) * clearSky * 0.48;
+
+          // Luna plateada y halo lunar atmosférico
+          float moonVis = smoothstep(-0.04, 0.08, moon.y) * uNight;
+          float mDot = max(dot(d, moon), 0.0);
+          col += vec3(0.92, 0.95, 1.0) * pow(mDot, 950.0) * 2.8 * moonVis * (1.0 - uRain * 0.75);
+          col += vec3(0.35, 0.48, 0.74) * pow(mDot, 14.0) * 0.36 * moonVis * (1.0 - uRain * 0.55);
+        }
+
+        // Nubes estratocúmulos realistas en dos camadas (iluminadas por sol rojizo/dorado o luz lunar)
+        if (d.y > 0.015) {
+          vec2 uv = d.xz / (d.y + 0.22) * 1.10 + vec2(uTime * 0.0038, uTime * 0.0018);
+          float baseN = fbmCloud(uv);
+          float detailN = fbmCloud(uv * 2.45 - vec2(uTime * 0.006, 0.0));
+          float cirrusN = fbmCloud(uv * vec2(0.75, 2.2) + vec2(5.2, uTime * 0.002));
+          float density = smoothstep(0.44 - uRain * 0.14, 0.78 - uRain * 0.08, baseN * 0.68 + detailN * 0.22 + cirrusN * 0.10);
+          float horizonFade = smoothstep(0.015, 0.16, d.y) * (1.0 - smoothstep(0.84, 1.0, d.y) * 0.35);
+          density *= horizonFade;
+
+          vec3 keyDir = mix(sun, moon, uNight);
+          vec2 sunOff = keyDir.xz / max(keyDir.y + 0.28, 0.24) * 0.16;
+          float litSample = fbmCloud(uv + sunOff);
+          float lightK = clamp((baseN - litSample) * 3.1 + 0.56, 0.0, 1.0);
+          vec3 dayBright = mix(vec3(1.0, 0.98, 0.94), uSunColor * 1.12, 0.38 + uGlowStrength * 0.35);
+          vec3 nightBright = vec3(0.22, 0.28, 0.42);
+          vec3 cloudBright = mix(dayBright, nightBright, uNight);
+          vec3 dayShadow = mix(uTop * 0.52 + vec3(0.24, 0.27, 0.38), uHorizon * 0.76, 0.42);
+          vec3 nightShadow = vec3(0.04, 0.06, 0.12);
+          vec3 cloudShadow = mix(dayShadow, nightShadow, uNight);
+          vec3 cloudCol = mix(cloudShadow, cloudBright, smoothstep(0.16, 0.88, lightK));
+          // Silver/crimson lining en las nubes cercanas al sol o a la luna
+          cloudCol += uSunColor * pow(s, 9.0) * (1.0 - density * 0.42) * (0.85 + uCrimsonBand * 0.65) * sunVis;
+          cloudCol += vec3(0.32, 0.42, 0.62) * pow(max(dot(d, moon), 0.0), 12.0) * 0.45 * uNight;
+          cloudCol = mix(cloudCol, mix(vec3(0.45, 0.50, 0.58), vec3(0.09, 0.11, 0.16), uNight), uRain * 0.65);
+
+          col = mix(col, cloudCol, density * (0.88 + uRain * 0.10));
+        }
+
+        col = mix(col, mix(uHorizon, mix(vec3(0.44, 0.49, 0.56), vec3(0.07, 0.09, 0.14), uNight), 0.65), uRain * 0.68);
         if (d.y < 0.0) col = mix(uHorizon, uHorizon * 0.42, min(-d.y * 4.0, 1.0));
         gl_FragColor = vec4(col, 1.0);
       }`,
@@ -90,67 +158,80 @@ export function buildSky(sunDir: THREE.Vector3) {
   return { mesh, uniforms };
 }
 
-function softTexture(): THREE.Texture {
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = 128;
-  const g = cv.getContext('2d')!;
-  const grd = g.createRadialGradient(64, 64, 4, 64, 64, 64);
-  grd.addColorStop(0, 'rgba(255,255,255,1)');
-  grd.addColorStop(0.5, 'rgba(255,255,255,0.45)');
-  grd.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grd;
-  g.fillRect(0, 0, 128, 128);
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
 export const SOFT = { tex: null as THREE.Texture | null };
-export function soft(): THREE.Texture { return SOFT.tex ??= softTexture(); }
+export function soft(): THREE.Texture {
+  return (SOFT.tex ??= getWispyCloudTexture());
+}
 
-/** Nubes bajas que abrazan las cimas de los tepuyes. */
+/** Nuvens fibrosas baixas que abraçam exatamente a borda superior do Monte Roraima / tepuyes (Ref. Foto 2). */
 export function buildClouds(anchors: { x: number; z: number; y: number; r: number }[], seed = 3) {
   const group = new THREE.Group();
   let s = seed;
   const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  for (const a of anchors) {
-    const n = 7 + Math.floor(rnd() * 5);
+  const tex = soft();
+  anchors.forEach((a, idx) => {
+    const isMain = idx === 0;
+    const n = isMain ? 22 : 9 + Math.floor(rnd() * 4);
     for (let i = 0; i < n; i++) {
-      const m = new THREE.SpriteMaterial({ map: soft(), color: 0xffffff, transparent: true, opacity: 0.55 + rnd() * 0.3, depthWrite: false, fog: true });
+      const m = new THREE.SpriteMaterial({
+        map: tex,
+        color: 0xfbf8f4,
+        transparent: true,
+        opacity: isMain ? 0.58 + rnd() * 0.30 : 0.48 + rnd() * 0.28,
+        depthWrite: false,
+        fog: true,
+      });
       const sp = new THREE.Sprite(m);
-      const ang = rnd() * Math.PI * 2, rr = a.r * (0.4 + rnd() * 0.8);
-      sp.position.set(a.x + Math.cos(ang) * rr, a.y + rnd() * 25, a.z + Math.sin(ang) * rr);
-      const sc = 60 + rnd() * 90;
-      sp.scale.set(sc * 1.8, sc * 0.7, 1);
-      sp.userData.drift = (rnd() - 0.5) * 2;
+      const ang = isMain
+        ? (i / n) * Math.PI * 2 + (rnd() - 0.5) * 0.25
+        : rnd() * Math.PI * 2;
+      // Abraça mais de perto a cornisa superior do platô principal (como as nuvens reais no Roraima)
+      const rr = a.r * (isMain ? 0.68 + rnd() * 0.36 : 0.45 + rnd() * 0.72);
+      sp.position.set(
+        a.x + Math.cos(ang) * rr,
+        a.y + (isMain ? 2 + rnd() * 18 : rnd() * 24),
+        a.z + Math.sin(ang) * rr * (isMain ? 0.72 : 0.92),
+      );
+      const sc = isMain ? 54 + rnd() * 72 : 55 + rnd() * 78;
+      sp.scale.set(sc * 2.35, sc * 0.56, 1);
+      sp.userData.drift = (rnd() - 0.5) * 2.2;
       group.add(sp);
     }
-  }
+  });
   return group;
 }
 
-/** Neblina que abraza las paredes de los tepuyes a media altura (se anima con update). */
+/** Neblina fibrosa que abraza las paredes de los tepuyes a media altura (se anima con update). */
 export function buildWallMist(mesas: { x: number; z: number; rx: number; rz: number; h: number; rot: number }[], perMesa = 18) {
   const group = new THREE.Group();
   let s = 11;
   const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const tex = soft();
   for (const m of mesas) {
     for (let i = 0; i < perMesa; i++) {
       const a = (i / perMesa) * Math.PI * 2 + rnd() * 0.2;
       const ca = Math.cos(a), sa = Math.sin(a);
-      // superelipse (p=4) aproximada
-      const k = Math.pow(Math.pow(Math.abs(ca), 4) + Math.pow(Math.abs(sa), 4), -0.25) * 1.1;
+      const k = Math.pow(Math.pow(Math.abs(ca), 4) + Math.pow(Math.abs(sa), 4), -0.25) * 1.08;
       const lx = ca * m.rx * k, lz = sa * m.rz * k;
       const c = Math.cos(-m.rot), sn = Math.sin(-m.rot);
       const x = m.x + lx * c - lz * sn, z = m.z + lx * sn + lz * c;
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft(), color: 0xf4efe8, transparent: true, opacity: 0.3, depthWrite: false, fog: true }));
-      sp.position.set(x, m.h * (0.35 + rnd() * 0.3), z);
-      const sc = 70 + rnd() * 60; sp.scale.set(sc * 2.2, sc * 0.45, 1);
-      sp.userData = { base: sp.position.clone(), ph: rnd() * 6.28, op: 0.18 + rnd() * 0.2 };
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: tex,
+        color: 0xeae8f4,
+        transparent: true,
+        opacity: 0.32,
+        depthWrite: false,
+        fog: true,
+      }));
+      sp.position.set(x, m.h * (0.28 + rnd() * 0.42), z);
+      const sc = 72 + rnd() * 64;
+      sp.scale.set(sc * 2.4, sc * 0.44, 1);
+      sp.userData = { base: sp.position.clone(), ph: rnd() * 6.28, op: 0.20 + rnd() * 0.22 };
       group.add(sp);
     }
   }
   let curDensity = 1.0;
-  const curTint = new THREE.Color(0xf4efe8);
+  const curTint = new THREE.Color(0xeae8f4);
   const setAtmosphere = (color: THREE.Color, densityScale: number) => {
     curTint.copy(color);
     curDensity = densityScale;
@@ -175,13 +256,115 @@ export function animateClouds(group: THREE.Group, t: number, dt: number, tintCol
   }
 }
 
+/**
+ * Feixes volumétricos de luz solar (God Rays) filtrando entre as copas da selva e a névoa
+ * da cachoeira e margens da laguna (inspirado na Ref. Foto 1 — Far Cry 3 Jungle Waterfall).
+ */
+export function buildGodRays(
+  anchors: { x: number; y: number; z: number; scale: number; spread?: number }[],
+  quality: 'alta' | 'baja',
+) {
+  const group = new THREE.Group();
+  group.name = 'god-rays';
+  const uniforms = {
+    uTime: { value: 0 },
+    uColor: { value: new THREE.Color(0xffe1a6) },
+    uIntensity: { value: 1.0 },
+  };
+
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    fog: false,
+    uniforms,
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vNormalV;
+      varying vec3 vViewDir;
+      void main() {
+        vUv = uv;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vNormalV = normalize(normalMatrix * normal);
+        vViewDir = normalize(-mvPos.xyz);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uColor;
+      uniform float uIntensity;
+      varying vec2 vUv;
+      varying vec3 vNormalV;
+      varying vec3 vViewDir;
+
+      void main() {
+        // Suaviza bordas laterais por ângulo de visão + desvanecimento suave no topo e base
+        float edge = pow(abs(dot(normalize(vNormalV), normalize(vViewDir))), 1.35);
+        float vertical = smoothstep(0.0, 0.28, vUv.y) * smoothstep(1.0, 0.45, vUv.y);
+        // Raios cintilantes filtrados por folhagem
+        float streak1 = 0.55 + 0.45 * sin(vUv.x * 18.8495 + uTime * 0.25);
+        float streak2 = 0.65 + 0.35 * sin(vUv.x * 31.4159 - uTime * 0.18 + vUv.y * 2.5);
+        float shimmer = streak1 * streak2;
+        float alpha = edge * vertical * shimmer * 0.085 * uIntensity;
+        if (alpha < 0.002) discard;
+        gl_FragColor = vec4(uColor, alpha);
+      }
+    `,
+  });
+
+  const coneGeo = new THREE.CylinderGeometry(0.18, 1.0, 1.0, 12, 1, true);
+  coneGeo.translate(0, -0.5, 0);
+
+  const countPerAnchor = quality === 'alta' ? 4 : 2;
+  const shafts: { mesh: THREE.Mesh; baseRotZ: number; baseRotX: number; phase: number }[] = [];
+
+  for (const a of anchors) {
+    const spread = a.spread ?? 10;
+    for (let i = 0; i < countPerAnchor; i++) {
+      const m = new THREE.Mesh(coneGeo, mat);
+      const frac = countPerAnchor > 1 ? i / (countPerAnchor - 1) - 0.5 : 0;
+      m.position.set(
+        a.x + frac * spread,
+        a.y,
+        a.z + Math.sin(i * 2.3 + a.x) * spread * 0.35,
+      );
+      const rScale = a.scale * (0.78 + (i % 3) * 0.16);
+      m.scale.set(rScale * 0.32, rScale, rScale * 0.32);
+      const rz = -0.32 + frac * 0.14;
+      const rx = 0.18 + Math.cos(i * 1.9) * 0.08;
+      m.rotation.set(rx, i * 0.7, rz);
+      m.renderOrder = 3;
+      group.add(m);
+      shafts.push({ mesh: m, baseRotZ: rz, baseRotX: rx, phase: i * 1.7 + a.x * 0.1 });
+    }
+  }
+
+  const update = (t: number, sunDir: THREE.Vector3, sunColor: THREE.Color, rainIntensity: number, nightFactor = 0) => {
+    uniforms.uTime.value = t;
+    uniforms.uColor.value.copy(sunColor);
+    const sunElev = THREE.MathUtils.clamp(sunDir.y, 0.04, 0.95);
+    const goldenBoost = 1.2 - Math.abs(sunElev - 0.34) * 0.92;
+    const dayVis = 1 - THREE.MathUtils.smoothstep(nightFactor, 0.15, 0.75);
+    uniforms.uIntensity.value = Math.max(0.0, goldenBoost * (1 - rainIntensity * 0.72) * dayVis);
+    group.visible = uniforms.uIntensity.value > 0.015;
+    for (const s of shafts) {
+      s.mesh.rotation.z = s.baseRotZ + Math.sin(t * 0.22 + s.phase) * 0.03;
+      s.mesh.rotation.x = s.baseRotX + Math.cos(t * 0.18 + s.phase) * 0.025;
+    }
+  };
+
+  return { group, update };
+}
+
 /** Neblina baja "volumétrica": varias capas horizontales con ruido animado que dan paralaje
  *  y profundidad al caminar entre ellas (barato en móvil comparado con raymarching). */
 let cachedH: THREE.DataTexture | null = null;
 /** mapa de alturas en textura (niebla suave y orillas del agua) */
 export function makeHeightTexture(heightAt: (x: number, z: number) => number, worldSize: number) {
   if (cachedH) return cachedH;
-  const N = 192, data = new Uint8Array(N * N * 4);
+  const N = 256, data = new Uint8Array(N * N * 4);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const h = heightAt((i / (N - 1) - 0.5) * worldSize, (j / (N - 1) - 0.5) * worldSize);
     const v = Math.max(0, Math.min(255, Math.round((h + 10) / 200 * 255)));
@@ -193,14 +376,13 @@ export function makeHeightTexture(heightAt: (x: number, z: number) => number, wo
 
 export function buildGroundFog(scene: THREE.Scene, layers: number, color: THREE.Color, heightAt: (x: number, z: number) => number, worldSize: number) {
   const mats: THREE.ShaderMaterial[] = [];
-  // mapa de alturas para que la niebla se desvanezca suave al tocar el terreno (sin cortes duros)
   const hTex = makeHeightTexture(heightAt, worldSize);
   const geo = new THREE.PlaneGeometry(900, 900, 1, 1); geo.rotateX(-Math.PI / 2);
   const heights = [2.5, 6, 11, 18].slice(0, layers);
   heights.forEach((h, i) => {
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, fog: false,
-      uniforms: { uTime: { value: 0 }, uColor: { value: color }, uCam: { value: new THREE.Vector3() }, uSeed: { value: i * 17.3 }, uAlpha: { value: 0.6 - i * 0.1 }, uH: { value: hTex }, uWorld: { value: worldSize }, uY: { value: h } },
+      uniforms: { uTime: { value: 0 }, uColor: { value: color }, uCam: { value: new THREE.Vector3() }, uSeed: { value: i * 17.3 }, uAlpha: { value: 0.52 - i * 0.09 }, uH: { value: hTex }, uWorld: { value: worldSize }, uY: { value: h } },
       vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
       fragmentShader: `uniform float uTime,uSeed,uAlpha,uWorld,uY; uniform sampler2D uH; uniform vec3 uColor,uCam; varying vec3 vW;
         float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -209,10 +391,10 @@ export function buildGroundFog(scene: THREE.Scene, layers: number, color: THREE.
         void main(){
           vec2 p = vW.xz*0.012 + vec2(uTime*0.012, uTime*0.006) + uSeed;
           float d = fbm(p + fbm(p*1.7 - uTime*0.01));
-          float m = smoothstep(0.3, 0.72, d);
+          float m = smoothstep(0.32, 0.74, d);
           float dist = length(vW.xz - uCam.xz);
-          float near = smoothstep(3., 22., dist);            // se abre alrededor del jugador
-          float far = 1. - smoothstep(260., 440., dist);      // se funde con la niebla lejana
+          float near = smoothstep(4., 26., dist);
+          float far = 1. - smoothstep(260., 440., dist);
           float ground = texture2D(uH, vW.xz / uWorld + 0.5).r * 200. - 10.;
           float soft = smoothstep(0.5, 6., uY - ground);
           float a = m * uAlpha * near * far * soft;
@@ -224,7 +406,7 @@ export function buildGroundFog(scene: THREE.Scene, layers: number, color: THREE.
     mesh.position.y = h; mesh.renderOrder = 2; mesh.frustumCulled = false;
     scene.add(mesh); mats.push(mat);
   });
-  const baseAlphas = heights.map((_, i) => 0.6 - i * 0.1);
+  const baseAlphas = heights.map((_, i) => 0.52 - i * 0.09);
   return {
     update(t: number, cam: THREE.Vector3) {
       for (const m of mats) { m.uniforms.uTime.value = t; m.uniforms.uCam.value.copy(cam); }

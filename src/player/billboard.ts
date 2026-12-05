@@ -132,10 +132,11 @@ function sanitizeSheet(img: HTMLImageElement, spec: SpriteSpec): HTMLCanvasEleme
     for (let row = 0; row < 2; row++) {
       for (let col = 0; col < COLS; col++) {
         for (let y = 138; y <= 242; y++) {
+          const maxLum = y <= 218 ? 44 : 24;
           for (let x = 62; x <= 195; x++) {
             if ((x >= 62 && x <= 93) || (x >= 163 && x <= 195)) {
               const idx = (((row * ch) + y) * w + (col * cw + x)) * 4;
-              if (d[idx + 3] > 0 && d[idx] < 46 && d[idx + 1] < 40 && d[idx + 2] < 40) {
+              if (d[idx + 3] > 0 && d[idx] < maxLum && d[idx + 1] < maxLum && d[idx + 2] < maxLum) {
                 d[idx + 3] = 0;
               }
             }
@@ -238,6 +239,8 @@ export interface SpriteUpdateOpts {
   interacting?: number;
   crouching?: boolean;
   running?: boolean;
+  /** animação de conversa / gestos narrativos */
+  talking?: boolean;
 }
 
 const WALK_FRAMES = [0, 1, 2, 3];
@@ -567,11 +570,30 @@ varying float vBodyX;`)
     const interacting = opts?.interacting ?? 0;
     const crouching = !!opts?.crouching;
     const running = !!opts?.running;
+    const talking = !!opts?.talking;
 
-    // Seleciona automaticamente a folha oficial do Sander para cada ação
-    if (this.spec.id === 'sander') {
-      const wantActions = !sitting && !swimming && (jumping || falling || landing || interacting > 0 || crouching);
-      const targetKey = swimming ? 'sander:swim' : wantActions ? 'sander:actions' : 'sander';
+    // Seleciona automaticamente a folha oficial de ação ou nado para Sander, Abuelo Ramón, Luna, Nayara, Dra. Montiel, Ernesto e Caimán
+    if (
+      this.spec.id === 'sander' ||
+      this.spec.id === 'ramon' ||
+      this.spec.id === 'luna' ||
+      this.spec.id === 'nayara' ||
+      this.spec.id === 'montiel' ||
+      this.spec.id === 'ernesto' ||
+      this.spec.id === 'caiman'
+    ) {
+      const id = this.spec.id;
+      const wantActions =
+        !sitting &&
+        !swimming &&
+        (jumping ||
+          falling ||
+          landing ||
+          interacting > 0 ||
+          crouching ||
+          ((id === 'ramon' || id === 'luna' || id === 'nayara' || id === 'montiel' || id === 'ernesto' || id === 'caiman') &&
+            talking));
+      const targetKey = swimming && id !== 'nayara' ? `${id}:swim` : wantActions ? `${id}:actions` : id;
       if (this.key !== targetKey) this.useKey(targetKey);
     }
 
@@ -586,15 +608,24 @@ varying float vBodyX;`)
 
     let row = this.lastRow;
     let flip = false;
-    const inActionSheet = this.key === 'sander:actions';
-    const inSwimSheet = this.key === 'sander:swim';
+    const inActionSheet = this.key.endsWith(':actions');
+    const inSwimSheet = this.key.endsWith(':swim');
 
     if (inActionSheet) {
-      // Folha sander-actions.png:
+      // Folha <id>-actions.png:
       // Linha 0: Pulo / Queda / Pouso (col 0..3)
-      // Linha 1: Pegar / Examinar relíquia ou item (col 0..3)
-      // Linha 2: Corrida / Agachar (col 3 = agachado)
-      flip = facingRightOnScreen;
+      // Linha 1: Pegar / Examinar relíquia, rádio ou bênção (col 0..3)
+      // Linha 2: Corrida / Gestos de conversa (cols 0..2) / Agachar (col 3)
+      flip =
+        talking &&
+        (this.spec.id === 'ramon' ||
+          this.spec.id === 'luna' ||
+          this.spec.id === 'nayara' ||
+          this.spec.id === 'montiel' ||
+          this.spec.id === 'ernesto' ||
+          this.spec.id === 'caiman')
+          ? false
+          : facingRightOnScreen;
       if (jumping || falling || landing) {
         row = 0;
       } else if (interacting > 0) {
@@ -632,10 +663,12 @@ varying float vBodyX;`)
         } else if (landing) {
           col = 3;
         } else if (interacting > 0) {
-          // Progride pelos 4 quadros de abaixar -> pegar item brilhante -> levantar -> admirar
+          // Progride pelos 4 quadros de abaixar -> pegar item brilhante -> levantar -> admirar/abençoar
           col = THREE.MathUtils.clamp(Math.floor((1.0 - interacting) * 4), 0, 3);
         } else if (crouching) {
           col = 3;
+        } else if (talking) {
+          col = this.spec.id === 'luna' ? 2 : Math.floor(t * 1.8) % 3;
         }
       } else if (inSwimSheet) {
         const swimFps = isMoving ? 6.5 : 3.2;
@@ -683,7 +716,17 @@ varying float vBodyX;`)
     }
 
     // Articulação complementar suave (preservando os quadros reais extraídos dos vídeos)
-    const moveFactor = row === 2 && this.spec.id === 'sander' ? 0.14 : 0.36;
+    const moveFactor =
+      row === 2 &&
+      (this.spec.id === 'sander' ||
+        this.spec.id === 'ramon' ||
+        this.spec.id === 'luna' ||
+        this.spec.id === 'nayara' ||
+        this.spec.id === 'montiel' ||
+        this.spec.id === 'ernesto' ||
+        this.spec.id === 'caiman')
+        ? 0.14
+        : 0.36;
     this.uniforms.uPhase.value = this.walkPhase;
     this.uniforms.uMove.value = inActionSheet ? 0 : this.smoothMove * moveFactor;
     this.uniforms.uTime.value = t;
@@ -738,6 +781,17 @@ export class SpriteEngine {
       .map(id => this.loadOfficial(id));
     jobs.push(this.loadNamed('sander:swim', 'sprites/sander-swim.png', SPRITES.sander, true));
     jobs.push(this.loadNamed('sander:actions', 'sprites/sander-actions.png', SPRITES.sander, true));
+    jobs.push(this.loadNamed('ramon:swim', 'sprites/ramon-swim.png', SPRITES.ramon, true));
+    jobs.push(this.loadNamed('ramon:actions', 'sprites/ramon-actions.png', SPRITES.ramon, true));
+    jobs.push(this.loadNamed('luna:swim', 'sprites/luna-swim.png', SPRITES.luna, true));
+    jobs.push(this.loadNamed('luna:actions', 'sprites/luna-actions.png', SPRITES.luna, true));
+    jobs.push(this.loadNamed('nayara:actions', 'sprites/nayara-actions.png', SPRITES.nayara, true));
+    jobs.push(this.loadNamed('montiel:swim', 'sprites/montiel-swim.png', SPRITES.montiel, true));
+    jobs.push(this.loadNamed('montiel:actions', 'sprites/montiel-actions.png', SPRITES.montiel, true));
+    jobs.push(this.loadNamed('ernesto:swim', 'sprites/ernesto-swim.png', SPRITES.ernesto, true));
+    jobs.push(this.loadNamed('ernesto:actions', 'sprites/ernesto-actions.png', SPRITES.ernesto, true));
+    jobs.push(this.loadNamed('caiman:swim', 'sprites/caiman-swim.png', SPRITES.caiman, true));
+    jobs.push(this.loadNamed('caiman:actions', 'sprites/caiman-actions.png', SPRITES.caiman, true));
     this.ready = Promise.all(jobs).then(() => undefined);
   }
 

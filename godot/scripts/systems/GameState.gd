@@ -32,6 +32,7 @@ func new_game_data() -> void:
 		"inventory": {"cantimplora": 1, "machete": 1, "linterna": 1, "mapa": 1, "radio": 0},
 		"puzzle": {"solved": false, "stones": [1, 2, 3]},
 		"seen": [],
+		"discovered_pois": [],
 		"flags": {},
 		"choices": [],
 		"seed": randi() % 1000000000,
@@ -86,6 +87,15 @@ func add_gallery(id: String) -> bool:
 	if data["gallery"].has(id):
 		return false
 	data["gallery"].append(id)
+	save_game()
+	return true
+
+func discover_poi(id: String) -> bool:
+	var list: Array = data.get("discovered_pois", [])
+	if list.has(id):
+		return false
+	list.append(id)
+	data["discovered_pois"] = list
 	save_game()
 	return true
 

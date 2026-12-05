@@ -1,13 +1,17 @@
 import * as THREE from 'three';
 
 export type WeatherState = 'sol' | 'nublado' | 'niebla' | 'lluvia';
-export type DayPhase = 'amanecer' | 'manana' | 'mediodia' | 'tarde' | 'atardecer' | 'crepusculo';
+export type DayPhase = 'medianoche' | 'madrugada' | 'amanecer' | 'manana' | 'mediodia' | 'tarde' | 'atardecer' | 'crepusculo';
 
 interface WeatherPreset {
   fogColor: THREE.Color;
   groundFogColor: THREE.Color;
   groundFogDensity: number;
   wallMistDensity: number;
+  volumetricDensity: number;
+  volumetricScatter: number;
+  volumetricHeightBias: number;
+  exposureScale: number;
   sunColor: THREE.Color;
   sunScale: number;
   hemiSky: THREE.Color;
@@ -21,7 +25,7 @@ interface WeatherPreset {
 }
 
 interface TimeKeyframe {
-  t: number; // 0..1 ciclo continuo amanecer -> atardecer -> alba
+  hour: number; // 0..24 ciclo completo de 24 horas
   phase: DayPhase;
   sunColor: THREE.Color;
   sunIntensity: number;
@@ -32,31 +36,35 @@ interface TimeKeyframe {
   skyHorizon: THREE.Color;
   horizonGlow: THREE.Color;
   glowStrength: number;
+  crimsonBand: number; // intensidad de banda rojiza típica de los tepuyes
+  nightFactor: number; // 0 día, 1 noche estrellada
   fogColor: THREE.Color;
   mistTint: THREE.Color;
   cloudTint: THREE.Color;
   rainTint: THREE.Color;
   waterSky: THREE.Color;
-  fogBias: number; // bruma extra al amanecer y atardecer
-  sunAzimuth: number; // radianes (este -> norte/sur -> oeste)
-  sunElevation: number; // radianes sobre el horizonte
+  fogBias: number;
 }
 
 const WEATHER_PRESETS: Record<WeatherState, WeatherPreset> = {
   sol: {
-    fogColor: new THREE.Color(0xc3ccd2),
-    groundFogColor: new THREE.Color(0xdfe6ea),
-    groundFogDensity: 0.72,
-    wallMistDensity: 0.9,
-    sunColor: new THREE.Color(0xfff4e2),
-    sunScale: 1.0,
-    hemiSky: new THREE.Color(0xc9d6e2),
-    hemiGround: new THREE.Color(0x4a4030),
-    hemiScale: 1.0,
-    skyTop: new THREE.Color(0x2f7fe0),
-    skyHorizon: new THREE.Color(0xcfe9f5),
+    fogColor: new THREE.Color(0xc5d0d8),
+    groundFogColor: new THREE.Color(0xe2eaef),
+    groundFogDensity: 0.62,
+    wallMistDensity: 0.78,
+    volumetricDensity: 0.72,
+    volumetricScatter: 0.60,
+    volumetricHeightBias: 0.0,
+    exposureScale: 1.04,
+    sunColor: new THREE.Color(0xfff5e4),
+    sunScale: 1.05,
+    hemiSky: new THREE.Color(0xcbdaf0),
+    hemiGround: new THREE.Color(0x4d4232),
+    hemiScale: 1.02,
+    skyTop: new THREE.Color(0x2878e0),
+    skyHorizon: new THREE.Color(0xcce8f6),
     weatherBlend: 0.0,
-    windStrength: 0.2,
+    windStrength: 0.24,
     rainTarget: 0,
   },
   nublado: {
@@ -64,6 +72,10 @@ const WEATHER_PRESETS: Record<WeatherState, WeatherPreset> = {
     groundFogColor: new THREE.Color(0xc5d0d8),
     groundFogDensity: 1.0,
     wallMistDensity: 1.25,
+    volumetricDensity: 1.15,
+    volumetricScatter: 0.42,
+    volumetricHeightBias: 0.14,
+    exposureScale: 0.96,
     sunColor: new THREE.Color(0xdce6f0),
     sunScale: 0.56,
     hemiSky: new THREE.Color(0xa6b7c7),
@@ -76,166 +88,216 @@ const WEATHER_PRESETS: Record<WeatherState, WeatherPreset> = {
     rainTarget: 0,
   },
   niebla: {
-    fogColor: new THREE.Color(0xc6d0d6),
-    groundFogColor: new THREE.Color(0xdce4e8),
-    groundFogDensity: 1.55,
-    wallMistDensity: 1.75,
-    sunColor: new THREE.Color(0xd4dde5),
-    sunScale: 0.36,
-    hemiSky: new THREE.Color(0xbecbd6),
-    hemiGround: new THREE.Color(0x464a48),
-    hemiScale: 0.94,
-    skyTop: new THREE.Color(0x7c8f9e),
-    skyHorizon: new THREE.Color(0xc8d2d8),
-    weatherBlend: 0.55,
-    windStrength: 0.4,
-    rainTarget: 0.14,
+    fogColor: new THREE.Color(0xc9d4dc),
+    groundFogColor: new THREE.Color(0xdde6ec),
+    groundFogDensity: 1.85,
+    wallMistDensity: 2.05,
+    volumetricDensity: 2.20,
+    volumetricScatter: 0.24,
+    volumetricHeightBias: 0.44,
+    exposureScale: 0.94,
+    sunColor: new THREE.Color(0xd8e2ea),
+    sunScale: 0.30,
+    hemiSky: new THREE.Color(0xc4d2dc),
+    hemiGround: new THREE.Color(0x4b5150),
+    hemiScale: 0.98,
+    skyTop: new THREE.Color(0x8396a4),
+    skyHorizon: new THREE.Color(0xcdd7de),
+    weatherBlend: 0.68,
+    windStrength: 0.42,
+    rainTarget: 0.10,
   },
   lluvia: {
-    fogColor: new THREE.Color(0x748594),
-    groundFogColor: new THREE.Color(0x8e9fae),
-    groundFogDensity: 1.38,
-    wallMistDensity: 1.6,
-    sunColor: new THREE.Color(0xa4bad0),
-    sunScale: 0.28,
-    hemiSky: new THREE.Color(0x778da4),
-    hemiGround: new THREE.Color(0x282d2b),
-    hemiScale: 0.72,
-    skyTop: new THREE.Color(0x2e4154),
-    skyHorizon: new THREE.Color(0x7a8d9c),
-    weatherBlend: 0.65,
-    windStrength: 1.25,
-    rainTarget: 1.0,
+    fogColor: new THREE.Color(0x8295a6),
+    groundFogColor: new THREE.Color(0x9cb0c0),
+    groundFogDensity: 1.32,
+    wallMistDensity: 1.48,
+    volumetricDensity: 1.42,
+    volumetricScatter: 0.36,
+    volumetricHeightBias: 0.22,
+    exposureScale: 0.88,
+    sunColor: new THREE.Color(0xb4c9de),
+    sunScale: 0.42,
+    hemiSky: new THREE.Color(0x849bb3),
+    hemiGround: new THREE.Color(0x2f3635),
+    hemiScale: 0.80,
+    skyTop: new THREE.Color(0x3a5168),
+    skyHorizon: new THREE.Color(0x889cab),
+    weatherBlend: 0.58,
+    windStrength: 0.95,
+    rainTarget: 0.58,
   },
 };
 
-// Ciclo atmosférico continuo (amanecer -> mañana -> mediodía -> tarde dorada -> atardecer -> crepúsculo -> alba)
+// Ciclo completo de 24 horas (00:00 -> 24:00) con amaneceres y atardeceres rojizos característicos de los tepuyes
 const DAY_KEYS: TimeKeyframe[] = [
   {
-    t: 0.0,
-    phase: 'amanecer',
-    sunColor: new THREE.Color(0xff9e70),
-    sunIntensity: 1.65,
-    hemiSky: new THREE.Color(0x9fb0d6),
-    hemiGround: new THREE.Color(0x4f3932),
-    hemiIntensity: 1.05,
-    skyTop: new THREE.Color(0x31508a),
-    skyHorizon: new THREE.Color(0xf2bfa4),
-    horizonGlow: new THREE.Color(0xffa97a),
-    glowStrength: 0.68,
-    fogColor: new THREE.Color(0xd9b8ae),
-    mistTint: new THREE.Color(0xf2d2c4),
-    cloudTint: new THREE.Color(0xffd7c2),
-    rainTint: new THREE.Color(0xdcc6c8),
-    waterSky: new THREE.Color(0xd6a8b8),
-    fogBias: 1.25,
-    sunAzimuth: 1.25,
-    sunElevation: 0.22,
+    hour: 0.0,
+    phase: 'medianoche',
+    sunColor: new THREE.Color(0x7fa4e0), // luz lunar plateada-azulada
+    sunIntensity: 0.46,
+    hemiSky: new THREE.Color(0x223254),
+    hemiGround: new THREE.Color(0x0c1118),
+    hemiIntensity: 0.44,
+    skyTop: new THREE.Color(0x050916),
+    skyHorizon: new THREE.Color(0x131d36),
+    horizonGlow: new THREE.Color(0x253860),
+    glowStrength: 0.16,
+    crimsonBand: 0.0,
+    nightFactor: 1.0,
+    fogColor: new THREE.Color(0x152038),
+    mistTint: new THREE.Color(0x2e3f60),
+    cloudTint: new THREE.Color(0x3a4a6b),
+    rainTint: new THREE.Color(0x364a6c),
+    waterSky: new THREE.Color(0x1a2b4d),
+    fogBias: 1.20,
   },
   {
-    t: 0.22,
+    hour: 4.75,
+    phase: 'madrugada',
+    sunColor: new THREE.Color(0xc95f5a),
+    sunIntensity: 0.58,
+    hemiSky: new THREE.Color(0x3c3456),
+    hemiGround: new THREE.Color(0x1d141b),
+    hemiIntensity: 0.56,
+    skyTop: new THREE.Color(0x0f1736),
+    skyHorizon: new THREE.Color(0x6e3144),
+    horizonGlow: new THREE.Color(0xc4453c),
+    glowStrength: 0.52,
+    crimsonBand: 0.58,
+    nightFactor: 0.65,
+    fogColor: new THREE.Color(0x4b3347),
+    mistTint: new THREE.Color(0x8c5660),
+    cloudTint: new THREE.Color(0x9b5d66),
+    rainTint: new THREE.Color(0x6c5468),
+    waterSky: new THREE.Color(0x5d3d57),
+    fogBias: 1.32,
+  },
+  {
+    hour: 6.1,
+    phase: 'amanecer',
+    sunColor: new THREE.Color(0xff5a36), // amanecer rojizo intenso sobre la pared del tepuy
+    sunIntensity: 1.85,
+    hemiSky: new THREE.Color(0xc47d8e),
+    hemiGround: new THREE.Color(0x4c241d),
+    hemiIntensity: 0.98,
+    skyTop: new THREE.Color(0x263570),
+    skyHorizon: new THREE.Color(0xf26946),
+    horizonGlow: new THREE.Color(0xff4726),
+    glowStrength: 0.92,
+    crimsonBand: 0.94,
+    nightFactor: 0.08,
+    fogColor: new THREE.Color(0xd97d6c),
+    mistTint: new THREE.Color(0xf59d82),
+    cloudTint: new THREE.Color(0xff9270),
+    rainTint: new THREE.Color(0xdc9a92),
+    waterSky: new THREE.Color(0xe37864),
+    fogBias: 1.24,
+  },
+  {
+    hour: 8.5,
     phase: 'manana',
-    sunColor: new THREE.Color(0xfff0d6),
+    sunColor: new THREE.Color(0xfff0d4),
     sunIntensity: 2.55,
     hemiSky: new THREE.Color(0xc4d8eb),
     hemiGround: new THREE.Color(0x4c4232),
-    hemiIntensity: 1.25,
-    skyTop: new THREE.Color(0x327ee0),
+    hemiIntensity: 1.24,
+    skyTop: new THREE.Color(0x2d7be0),
     skyHorizon: new THREE.Color(0xcde8f5),
-    horizonGlow: new THREE.Color(0xffe2be),
-    glowStrength: 0.36,
+    horizonGlow: new THREE.Color(0xffe0b8),
+    glowStrength: 0.34,
+    crimsonBand: 0.04,
+    nightFactor: 0.0,
     fogColor: new THREE.Color(0xc3ced4),
     mistTint: new THREE.Color(0xf4efe8),
     cloudTint: new THREE.Color(0xffffff),
     rainTint: new THREE.Color(0xc5daf0),
-    waterSky: new THREE.Color(0xa6dcff),
-    fogBias: 0.95,
-    sunAzimuth: 0.88,
-    sunElevation: 0.68,
+    waterSky: new THREE.Color(0x9bd7f2),
+    fogBias: 0.94,
   },
   {
-    t: 0.48,
+    hour: 12.5,
     phase: 'mediodia',
     sunColor: new THREE.Color(0xfff9ec),
-    sunIntensity: 2.85,
+    sunIntensity: 2.88,
     hemiSky: new THREE.Color(0xcbe0f2),
     hemiGround: new THREE.Color(0x4e4634),
     hemiIntensity: 1.32,
-    skyTop: new THREE.Color(0x2370d6),
-    skyHorizon: new THREE.Color(0xc8e4f2),
+    skyTop: new THREE.Color(0x1f6cd6),
+    skyHorizon: new THREE.Color(0xc4e2f2),
     horizonGlow: new THREE.Color(0xfcecd4),
     glowStrength: 0.22,
+    crimsonBand: 0.0,
+    nightFactor: 0.0,
     fogColor: new THREE.Color(0xc2ced6),
     mistTint: new THREE.Color(0xf7f5f0),
     cloudTint: new THREE.Color(0xffffff),
     rainTint: new THREE.Color(0xc2d8ee),
-    waterSky: new THREE.Color(0x9bd7ff),
+    waterSky: new THREE.Color(0x8ed4eb),
     fogBias: 0.85,
-    sunAzimuth: 0.15,
-    sunElevation: 1.08,
   },
   {
-    t: 0.72,
+    hour: 16.75,
     phase: 'tarde',
-    sunColor: new THREE.Color(0xffe1ad),
-    sunIntensity: 2.15,
-    hemiSky: new THREE.Color(0xdce6f2),
-    hemiGround: new THREE.Color(0x524835),
-    hemiIntensity: 1.28,
-    skyTop: new THREE.Color(0x3668b8),
-    skyHorizon: new THREE.Color(0xf2d1ad),
-    horizonGlow: new THREE.Color(0xffc482),
-    glowStrength: 0.48,
-    fogColor: new THREE.Color(0xded2c4),
-    mistTint: new THREE.Color(0xf5dec6),
-    cloudTint: new THREE.Color(0xffe6cc),
-    rainTint: new THREE.Color(0xe0ccb6),
-    waterSky: new THREE.Color(0xe8c8a6),
-    fogBias: 0.92,
-    sunAzimuth: -0.78,
-    sunElevation: 0.56,
-  },
-  {
-    t: 0.87,
-    phase: 'atardecer',
-    sunColor: new THREE.Color(0xff7245),
-    sunIntensity: 1.75,
-    hemiSky: new THREE.Color(0xc9827e),
-    hemiGround: new THREE.Color(0x3d2424),
-    hemiIntensity: 0.98,
-    skyTop: new THREE.Color(0x3a2c6b),
-    skyHorizon: new THREE.Color(0xee8960),
-    horizonGlow: new THREE.Color(0xff6f47),
-    glowStrength: 0.82,
-    fogColor: new THREE.Color(0xc48b84),
-    mistTint: new THREE.Color(0xe8a48e),
-    cloudTint: new THREE.Color(0xffa782),
-    rainTint: new THREE.Color(0xdba294),
-    waterSky: new THREE.Color(0xdf8c78),
-    fogBias: 1.28,
-    sunAzimuth: -1.35,
-    sunElevation: 0.18,
-  },
-  {
-    t: 0.96,
-    phase: 'crepusculo',
-    sunColor: new THREE.Color(0xb87ba8),
-    sunIntensity: 0.92,
-    hemiSky: new THREE.Color(0x6d7aa8),
-    hemiGround: new THREE.Color(0x2a2433),
-    hemiIntensity: 0.88,
-    skyTop: new THREE.Color(0x1f2854),
-    skyHorizon: new THREE.Color(0x9a7594),
-    horizonGlow: new THREE.Color(0xd68480),
+    sunColor: new THREE.Color(0xffd699),
+    sunIntensity: 2.55,
+    hemiSky: new THREE.Color(0xb8ccef),
+    hemiGround: new THREE.Color(0x3a422b),
+    hemiIntensity: 1.18,
+    skyTop: new THREE.Color(0x285db0),
+    skyHorizon: new THREE.Color(0xf0d6ba),
+    horizonGlow: new THREE.Color(0xffb470),
     glowStrength: 0.58,
-    fogColor: new THREE.Color(0x8a829e),
-    mistTint: new THREE.Color(0xb0a5c2),
-    cloudTint: new THREE.Color(0xc4a4ba),
-    rainTint: new THREE.Color(0x9ca6c4),
-    waterSky: new THREE.Color(0x7c86b5),
-    fogBias: 1.35,
-    sunAzimuth: -1.52,
-    sunElevation: 0.12,
+    crimsonBand: 0.16,
+    nightFactor: 0.0,
+    fogColor: new THREE.Color(0xc9cedc),
+    mistTint: new THREE.Color(0xf4e3d4),
+    cloudTint: new THREE.Color(0xffe9d4),
+    rainTint: new THREE.Color(0xdcc8b8),
+    waterSky: new THREE.Color(0x8ec8c6),
+    fogBias: 0.90,
+  },
+  {
+    hour: 18.2,
+    phase: 'atardecer',
+    sunColor: new THREE.Color(0xff4729), // atardecer carmesí/rojizo incendiando los tepuyes
+    sunIntensity: 1.88,
+    hemiSky: new THREE.Color(0xc86a72),
+    hemiGround: new THREE.Color(0x3f1b1d),
+    hemiIntensity: 0.96,
+    skyTop: new THREE.Color(0x2e1f5e),
+    skyHorizon: new THREE.Color(0xec5b3d),
+    horizonGlow: new THREE.Color(0xff381f),
+    glowStrength: 0.98,
+    crimsonBand: 1.0,
+    nightFactor: 0.12,
+    fogColor: new THREE.Color(0xc26e6b),
+    mistTint: new THREE.Color(0xeb8470),
+    cloudTint: new THREE.Color(0xff7f63),
+    rainTint: new THREE.Color(0xd6857f),
+    waterSky: new THREE.Color(0xdc685e),
+    fogBias: 1.28,
+  },
+  {
+    hour: 19.6,
+    phase: 'crepusculo',
+    sunColor: new THREE.Color(0x8c70b8),
+    sunIntensity: 0.72,
+    hemiSky: new THREE.Color(0x4b4c82),
+    hemiGround: new THREE.Color(0x1b1629),
+    hemiIntensity: 0.66,
+    skyTop: new THREE.Color(0x0d1230),
+    skyHorizon: new THREE.Color(0x633b64),
+    horizonGlow: new THREE.Color(0xb84c56),
+    glowStrength: 0.46,
+    crimsonBand: 0.36,
+    nightFactor: 0.76,
+    fogColor: new THREE.Color(0x3f3759),
+    mistTint: new THREE.Color(0x6c597d),
+    cloudTint: new THREE.Color(0x7d6180),
+    rainTint: new THREE.Color(0x5b5d82),
+    waterSky: new THREE.Color(0x474570),
+    fogBias: 1.32,
   },
 ];
 
@@ -254,14 +316,18 @@ const _rainTarget = new THREE.Color();
 const _waterSkyTarget = new THREE.Color();
 const _vaporTarget = new THREE.Color();
 const _sunDirTarget = new THREE.Vector3();
+const _moonDirTarget = new THREE.Vector3();
+const _activeLightDir = new THREE.Vector3();
 
-const PHASE_PRESETS: { phase: DayPhase; t: number; icon: string; label: string }[] = [
-  { phase: 'amanecer', t: 0.03, icon: '🌅', label: 'Amanecer' },
-  { phase: 'manana', t: 0.22, icon: '🌤️', label: 'Mañana' },
-  { phase: 'mediodia', t: 0.48, icon: '☀️', label: 'Mediodía' },
-  { phase: 'tarde', t: 0.72, icon: '🌇', label: 'Tarde dorada' },
-  { phase: 'atardecer', t: 0.87, icon: '🌆', label: 'Atardecer' },
-  { phase: 'crepusculo', t: 0.96, icon: '🌌', label: 'Crepúsculo' },
+const PHASE_PRESETS: { phase: DayPhase; hour: number; icon: string; label: string }[] = [
+  { phase: 'amanecer', hour: 6.1, icon: '🌅', label: 'Amanecer rojizo' },
+  { phase: 'manana', hour: 8.5, icon: '🌤️', label: 'Mañana' },
+  { phase: 'mediodia', hour: 12.5, icon: '☀️', label: 'Mediodía' },
+  { phase: 'tarde', hour: 16.75, icon: '🌇', label: 'Tarde dorada' },
+  { phase: 'atardecer', hour: 18.2, icon: '🌆', label: 'Atardecer rojizo' },
+  { phase: 'crepusculo', hour: 19.6, icon: '🌌', label: 'Crepúsculo' },
+  { phase: 'medianoche', hour: 0.0, icon: '🌙', label: 'Noche estrellada' },
+  { phase: 'madrugada', hour: 4.75, icon: '🌠', label: 'Madrugada' },
 ];
 
 export interface WeatherTargets {
@@ -271,21 +337,38 @@ export interface WeatherTargets {
   hemi: THREE.HemisphereLight;
   skyUniforms: {
     uSun: { value: THREE.Vector3 };
+    uMoon?: { value: THREE.Vector3 };
     uTop: { value: THREE.Color };
     uHorizon: { value: THREE.Color };
     uHorizonGlow: { value: THREE.Color };
     uSunColor: { value: THREE.Color };
     uGlowStrength: { value: number };
+    uNight?: { value: number };
+    uCrimsonBand?: { value: number };
     uRain: { value: number };
   };
   waterUniforms?: {
     uSunDir: { value: THREE.Vector3 };
     uSky: { value: THREE.Color };
+    uSunColor?: { value: THREE.Color };
   };
   groundFog: { setAtmosphere: (color: THREE.Color, densityScale: number) => void };
   wallMist?: { setAtmosphere: (color: THREE.Color, densityScale: number) => void };
+  volumetricFog?: {
+    setAtmosphere: (
+      fogColor: THREE.Color,
+      sunColor: THREE.Color,
+      densityScale: number,
+      summitBoost: number,
+      scatterG?: number,
+      heightBias?: number,
+      ambientLift?: number,
+    ) => void;
+  };
   rain: { intensity: number; setTint: (color: THREE.Color) => void };
   vaporTint?: (color: THREE.Color) => void;
+  renderer?: THREE.WebGLRenderer;
+  baseExposure?: number;
   farBase: number;
 }
 
@@ -301,31 +384,54 @@ export interface WeatherContext {
 }
 
 /**
- * Sistema de clima dinámico y ciclo atmosférico (amanecer a atardecer) para los tepuyes:
- * altera continuamente la luz ambiental, el sol, el cielo y sincroniza las partículas de lluvia,
- * niebla baja, bruma en las paredes del tepuy y vapor de selva.
+ * Sistema de clima dinámico y ciclo completo de 24 horas para los tepuyes:
+ * controla la rotación orbital dinámica de la luz direccional (sol diurno / luna nocturna),
+ * amaneceres y atardeceres rojizos, cielo procedural con estrellas, neblina volumétrica y lluvia.
  */
 export class DynamicWeather {
   state: WeatherState = 'sol';
-  /** 0 = amanecer, 0.22 = mañana, 0.48 = mediodía, 0.70 = tarde dorada (Seção 4), 0.87 = atardecer, 0.96 = crepúsculo */
-  timeOfDay = 0.70;
-  /** Duración de un ciclo completo de amanecer a atardecer (segundos) */
-  cycleDuration = 240;
+  /** 0..1 representa las 24 horas completas (0.0 = 00:00, 0.25 = 06:00, 0.50 = 12:00, 0.698 = 16:45 tarde dorada, 0.758 = 18:12 atardecer rojizo) */
+  timeOfDay = 16.75 / 24;
+  /** Duración real de un ciclo completo de 24 horas en segundos (6 minutos por día completo) */
+  cycleDuration = 360;
   cyclePaused = false;
   phase: DayPhase = 'tarde';
+  nightFactor = 0;
+  crimsonBand = 0.16;
 
-  private timer = 38;
+  private timer = 36;
   private queued: WeatherState | null = null;
   private curGroundFogColor = new THREE.Color(0xdfe6ea);
-  private curGroundFogDensity = 0.72;
+  private curGroundFogDensity = 0.68;
   private curWallMistColor = new THREE.Color(0xf4efe8);
-  private curWallMistDensity = 0.9;
+  private curWallMistDensity = 0.85;
+  private curVolDensity = 0.75;
+  private curVolScatter = 0.56;
+  private curVolHeightBias = 0.0;
+  private curExposureScale = 1.02;
   cloudTint = new THREE.Color(0xffffff);
   windX = 0.15;
   windZ = 0.1;
+  rainIntensity = 0;
+  fogDensityNorm = 0.25;
 
   get raining(): boolean {
     return this.state === 'lluvia';
+  }
+
+  getHour(): number {
+    return (((this.timeOfDay % 1) + 1) % 1) * 24;
+  }
+
+  setHour(hour: number) {
+    this.setTimeOfDay(hour / 24);
+  }
+
+  getClockString(): string {
+    const totalMin = Math.floor(this.getHour() * 60) % (24 * 60);
+    const hh = Math.floor(totalMin / 60);
+    const mm = totalMin % 60;
+    return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
   }
 
   forceNext(next: WeatherState, delaySeconds: number) {
@@ -340,59 +446,59 @@ export class DynamicWeather {
 
   setTimeOfDay(t: number) {
     this.timeOfDay = ((t % 1) + 1) % 1;
-    this.phase = this.computePhase(this.timeOfDay);
+    this.phase = this.computePhase(this.getHour());
   }
 
-  /** Avanza a la siguiente franja del ciclo atmosférico (Amanecer -> Mañana -> Mediodía -> Tarde -> Atardecer -> Crepúsculo) */
-  advancePhase(): { phase: DayPhase; icon: string; label: string } {
+  /** Avanza a la siguiente franja del ciclo de 24 horas */
+  advancePhase(): { phase: DayPhase; hour: number; icon: string; label: string } {
     const idx = PHASE_PRESETS.findIndex(p => p.phase === this.phase);
     const next = PHASE_PRESETS[(idx + 1) % PHASE_PRESETS.length];
-    this.setTimeOfDay(next.t);
-    // Sincronizar clima característico con la nueva franja horaria
+    this.setHour(next.hour);
     if (next.phase === 'amanecer' && this.state === 'lluvia') this.forceNext('niebla', 1.5);
-    else if (next.phase === 'atardecer' && Math.random() < 0.4) this.forceNext('lluvia', 3.0);
+    else if (next.phase === 'atardecer' && Math.random() < 0.35) this.forceNext('sol', 1.5);
     return next;
   }
 
-  private computePhase(t: number): DayPhase {
-    if (t < 0.13) return 'amanecer';
-    if (t < 0.36) return 'manana';
-    if (t < 0.62) return 'mediodia';
-    if (t < 0.80) return 'tarde';
-    if (t < 0.93) return 'atardecer';
+  private computePhase(h: number): DayPhase {
+    if (h < 4.0 || h >= 21.0) return 'medianoche';
+    if (h < 5.4) return 'madrugada';
+    if (h < 7.2) return 'amanecer';
+    if (h < 10.8) return 'manana';
+    if (h < 15.0) return 'mediodia';
+    if (h < 17.5) return 'tarde';
+    if (h < 19.0) return 'atardecer';
     return 'crepusculo';
   }
 
   getTimeBadge(): string {
-    const p = PHASE_PRESETS.find(x => x.phase === this.phase) ?? PHASE_PRESETS[1];
-    return `${p.icon} ${p.label}`;
+    const p = PHASE_PRESETS.find(x => x.phase === this.phase) ?? PHASE_PRESETS[3];
+    return `${p.icon} ${this.getClockString()} · ${p.label}`;
   }
 
   getBadge(rainProtection: number): string {
     switch (this.state) {
       case 'lluvia':
-        return rainProtection > 0.5 ? '🌧️ Lluvia (protegido)' : '🌧️ Lluvia';
+        return rainProtection > 0.5 ? '🌦️ Chuva leve (protegido)' : '🌦️ Chuva leve de montanha';
       case 'niebla':
-        return '🌫️ Niebla';
+        return '🌫️ Neblina densa';
       case 'nublado':
         return '☁️ Nublado';
       default:
-        return '☀️ Despejado';
+        return this.nightFactor > 0.55 ? '✨ Noche despejada' : '☀️ Céu limpo';
     }
   }
 
-  private sampleDayCycle(t: number) {
+  private sampleDayCycle(hour: number) {
     const n = DAY_KEYS.length;
     let i0 = n - 1;
     for (let i = 0; i < n; i++) {
-      if (t >= DAY_KEYS[i].t) i0 = i;
+      if (hour >= DAY_KEYS[i].hour) i0 = i;
     }
     const i1 = (i0 + 1) % n;
     const k0 = DAY_KEYS[i0];
     const k1 = DAY_KEYS[i1];
-    const span = i1 === 0 ? 1 - k0.t + k1.t : k1.t - k0.t;
-    const rawU = span > 1e-5 ? (((t - k0.t + 1) % 1) / span) : 0;
-    // Curva cúbica suave entre franjas horarias
+    const span = i1 === 0 ? 24 - k0.hour + k1.hour : k1.hour - k0.hour;
+    const rawU = span > 1e-5 ? (((hour - k0.hour + 24) % 24) / span) : 0;
     const u = rawU * rawU * (3 - 2 * rawU);
     return { k0, k1, u };
   }
@@ -400,13 +506,14 @@ export class DynamicWeather {
   update(targets: WeatherTargets, ctx: WeatherContext) {
     const onSummit = ctx.playerY > 150;
 
-    // 1. Avanzar el ciclo de tiempo atmosférico (amanecer -> atardecer -> alba)
+    // 1. Avanzar el ciclo completo de 24 horas
     if (!this.cyclePaused) {
       this.timeOfDay = (this.timeOfDay + ctx.dt / this.cycleDuration) % 1;
     }
-    this.phase = this.computePhase(this.timeOfDay);
+    const hour = this.getHour();
+    this.phase = this.computePhase(hour);
 
-    // 2. Transición de clima acoplada a la hora del día y altitud de los tepuyes
+    // 2. Transición climática dinámica (Céu limpo, Chuva leve de montanha, Neblina densa)
     this.timer -= ctx.dt;
     if (this.timer <= 0) {
       const prev = this.state;
@@ -414,48 +521,72 @@ export class DynamicWeather {
         this.state = this.queued;
         this.queued = null;
       } else {
-        const isDawnOrDusk = this.phase === 'amanecer' || this.phase === 'crepusculo';
+        const isDawnOrDusk = this.phase === 'amanecer' || this.phase === 'crepusculo' || this.phase === 'madrugada';
         const isLateAfternoon = this.phase === 'tarde' || this.phase === 'atardecer';
-        const stormWeight = ctx.carryingCrystal ? 3.2 : isLateAfternoon ? 1.75 : 0.75;
-        const fogWeight = (onSummit ? (ctx.hasPermission ? 1.5 : 3.1) : 0.65) + (isDawnOrDusk ? 1.65 : 0);
-        const rainWeight = (onSummit ? stormWeight : isLateAfternoon ? 1.85 : 0.95) * (isDawnOrDusk ? 0.55 : 1);
-        const sunWeight = (onSummit ? 1.8 : 2.6) * (isDawnOrDusk ? 0.85 : 1.0);
-        const opts: [WeatherState, number][] = [
-          ['sol', sunWeight],
-          ['nublado', isLateAfternoon ? 1.6 : 1.2],
-          ['niebla', fogWeight],
+        const stormWeight = ctx.carryingCrystal ? 3.2 : isLateAfternoon ? 1.85 : 1.15;
+        const fogWeight = (onSummit ? (ctx.hasPermission ? 1.8 : 3.0) : 1.05) + (isDawnOrDusk ? 1.4 : 0);
+        const rainWeight = (onSummit ? stormWeight : isLateAfternoon ? 1.75 : 1.15) * (isDawnOrDusk ? 0.7 : 1.0);
+        const clearWeight = (onSummit ? 1.45 : 2.15) * (isDawnOrDusk ? 0.9 : 1.0);
+        const allOpts: [WeatherState, number][] = [
+          ['sol', clearWeight],
           ['lluvia', rainWeight],
+          ['niebla', fogWeight],
         ];
-        let roll = opts.reduce((acc, o) => acc + o[1], 0) * Math.random();
-        this.state = opts.find(o => (roll -= o[1]) < 0)?.[0] ?? 'sol';
+        const candidates = allOpts.filter(([st]) => st !== prev);
+        let roll = candidates.reduce((acc, o) => acc + o[1], 0) * Math.random();
+        this.state = candidates.find(o => (roll -= o[1]) < 0)?.[0] ?? 'sol';
       }
-      this.timer = onSummit ? 16 + Math.random() * 20 : 32 + Math.random() * 48;
+      this.timer = onSummit ? 22 + Math.random() * 20 : 34 + Math.random() * 32;
       if (ctx.isPlaying && this.state !== prev) {
         ctx.onWeatherChange(this.state, onSummit, ctx.carryingCrystal);
       }
     }
 
-    // 3. Muestrear paleta de hora del día y mezclar con el estado meteorológico
-    const { k0, k1, u } = this.sampleDayCycle(this.timeOfDay);
+    // 3. Muestrear paleta de 24 horas y calcular órbita solar/lunar real (360°)
+    const { k0, k1, u } = this.sampleDayCycle(hour);
     const p = WEATHER_PRESETS[this.state];
-    const k = Math.min(1, ctx.dt * 1.15);
+    const k = Math.min(1, ctx.dt * 1.45);
 
-    // Trayectoria solar este -> cenit -> oeste
-    const az = THREE.MathUtils.lerp(k0.sunAzimuth, k1.sunAzimuth, u);
-    const el = THREE.MathUtils.lerp(k0.sunElevation, k1.sunElevation, u);
-    const cosEl = Math.cos(el);
-    _sunDirTarget.set(Math.sin(az) * cosEl, Math.sin(el), Math.cos(az) * cosEl).normalize();
-    targets.sunDir.lerp(_sunDirTarget, Math.min(1, ctx.dt * 2.2)).normalize();
-    targets.skyUniforms.uSun.value.copy(targets.sunDir);
+    const nightTarget = THREE.MathUtils.lerp(k0.nightFactor, k1.nightFactor, u);
+    const crimsonTarget = THREE.MathUtils.lerp(k0.crimsonBand, k1.crimsonBand, u);
+    this.nightFactor += (nightTarget - this.nightFactor) * k;
+    this.crimsonBand += (crimsonTarget - this.crimsonBand) * k;
+
+    // Ángulo solar real de 24h: 06:00 sale al Este (0 rad), 12:00 cenit (PI/2), 18:00 se pone al Oeste (PI), 00:00 nadir (-PI/2)
+    const sunAngle = ((hour - 6.0) / 24.0) * Math.PI * 2.0;
+    const tilt = 0.34; // inclinación tropical (~5° N de la Gran Sabana + sesgo cinematográfico sobre el tepuy)
+    _sunDirTarget
+      .set(Math.cos(sunAngle), Math.sin(sunAngle) * Math.cos(tilt), Math.sin(sunAngle) * Math.sin(tilt) + 0.28)
+      .normalize();
+    _moonDirTarget.copy(_sunDirTarget).negate().normalize();
+
+    // La luz direccional sigue al sol de día y transita suavemente a la luna por la noche (nunca dispara desde abajo del terreno)
+    if (_sunDirTarget.y >= -0.02) {
+      _activeLightDir.copy(_sunDirTarget);
+      _activeLightDir.y = Math.max(0.08, _activeLightDir.y);
+    } else {
+      _activeLightDir.copy(_moonDirTarget);
+      _activeLightDir.y = Math.max(0.14, _activeLightDir.y);
+    }
+    _activeLightDir.normalize();
+
+    targets.sunDir.lerp(_activeLightDir, Math.min(1, ctx.dt * 3.0)).normalize();
+    targets.skyUniforms.uSun.value.lerp(_sunDirTarget, Math.min(1, ctx.dt * 3.0)).normalize();
+    if (targets.skyUniforms.uMoon) {
+      targets.skyUniforms.uMoon.value.lerp(_moonDirTarget, Math.min(1, ctx.dt * 3.0)).normalize();
+    }
+    if (targets.skyUniforms.uNight) targets.skyUniforms.uNight.value = this.nightFactor;
+    if (targets.skyUniforms.uCrimsonBand) targets.skyUniforms.uCrimsonBand.value = this.crimsonBand;
     if (targets.waterUniforms) targets.waterUniforms.uSunDir.value.copy(targets.sunDir);
 
-    // Luz solar y ambiental hemisférica según hora del día + clima
-    _sunTarget.copy(k0.sunColor).lerp(k1.sunColor, u).lerp(p.sunColor, p.weatherBlend * 0.65);
-    const sunIntTarget = THREE.MathUtils.lerp(k0.sunIntensity, k1.sunIntensity, u) * p.sunScale;
+    // Luz solar/lunar y ambiental hemisférica según hora del día + clima
+    const dayWeatherInfluence = p.weatherBlend * (1 - this.nightFactor * 0.65);
+    _sunTarget.copy(k0.sunColor).lerp(k1.sunColor, u).lerp(p.sunColor, dayWeatherInfluence * 0.62);
+    const sunIntTarget = THREE.MathUtils.lerp(k0.sunIntensity, k1.sunIntensity, u) * THREE.MathUtils.lerp(p.sunScale, 0.72, this.nightFactor);
 
-    _hemiSkyTarget.copy(k0.hemiSky).lerp(k1.hemiSky, u).lerp(p.hemiSky, p.weatherBlend * 0.6);
-    _hemiGroundTarget.copy(k0.hemiGround).lerp(k1.hemiGround, u).lerp(p.hemiGround, p.weatherBlend * 0.55);
-    const hemiIntTarget = THREE.MathUtils.lerp(k0.hemiIntensity, k1.hemiIntensity, u) * p.hemiScale;
+    _hemiSkyTarget.copy(k0.hemiSky).lerp(k1.hemiSky, u).lerp(p.hemiSky, dayWeatherInfluence * 0.55);
+    _hemiGroundTarget.copy(k0.hemiGround).lerp(k1.hemiGround, u).lerp(p.hemiGround, dayWeatherInfluence * 0.50);
+    const hemiIntTarget = THREE.MathUtils.lerp(k0.hemiIntensity, k1.hemiIntensity, u) * THREE.MathUtils.lerp(p.hemiScale, 0.85, this.nightFactor);
 
     targets.sun.color.lerp(_sunTarget, k);
     targets.sun.intensity += (sunIntTarget - targets.sun.intensity) * k;
@@ -464,10 +595,10 @@ export class DynamicWeather {
     targets.hemi.intensity += (hemiIntTarget - targets.hemi.intensity) * k;
 
     // Cielo procedural sincronizado
-    _skyTopTarget.copy(k0.skyTop).lerp(k1.skyTop, u).lerp(p.skyTop, p.weatherBlend * 0.72);
-    _skyHorTarget.copy(k0.skyHorizon).lerp(k1.skyHorizon, u).lerp(p.skyHorizon, p.weatherBlend * 0.62);
-    _horGlowTarget.copy(k0.horizonGlow).lerp(k1.horizonGlow, u).lerp(p.fogColor, p.weatherBlend * 0.45);
-    const glowTarget = THREE.MathUtils.lerp(k0.glowStrength, k1.glowStrength, u) * (1 - p.weatherBlend * 0.55);
+    _skyTopTarget.copy(k0.skyTop).lerp(k1.skyTop, u).lerp(p.skyTop, dayWeatherInfluence * 0.70);
+    _skyHorTarget.copy(k0.skyHorizon).lerp(k1.skyHorizon, u).lerp(p.skyHorizon, dayWeatherInfluence * 0.58);
+    _horGlowTarget.copy(k0.horizonGlow).lerp(k1.horizonGlow, u).lerp(p.fogColor, dayWeatherInfluence * 0.42);
+    const glowTarget = THREE.MathUtils.lerp(k0.glowStrength, k1.glowStrength, u) * (1 - p.weatherBlend * 0.52);
 
     targets.skyUniforms.uTop.value.lerp(_skyTopTarget, k);
     targets.skyUniforms.uHorizon.value.lerp(_skyHorTarget, k);
@@ -477,44 +608,77 @@ export class DynamicWeather {
 
     // Reflejo del cielo sobre los ríos y la laguna
     if (targets.waterUniforms) {
-      _waterSkyTarget.copy(k0.waterSky).lerp(k1.waterSky, u).lerp(p.skyHorizon, p.weatherBlend * 0.65);
+      _waterSkyTarget.copy(k0.waterSky).lerp(k1.waterSky, u).lerp(p.skyHorizon, dayWeatherInfluence * 0.60);
       targets.waterUniforms.uSky.value.lerp(_waterSkyTarget, k);
+      if (targets.waterUniforms.uSunColor) {
+        targets.waterUniforms.uSunColor.value.copy(targets.sun.color);
+      }
     }
 
-    // Seção 4: Neblina leve para dar profundidade ao horizonte sem esconder o personagem
+    // Neblina atmosférica global (Linear Fog + Ground Fog + Wall Mist + Volumetric Fog Shader)
     const fogBias = THREE.MathUtils.lerp(k0.fogBias, k1.fogBias, u);
-    let fogNear = 155 / fogBias;
-    let fogFar = (targets.farBase * 1.12) / Math.max(0.85, fogBias * 0.92);
+    const stormHeavy = this.state === 'lluvia' && ctx.carryingCrystal;
+    let fogNear = 165 / fogBias;
+    let fogFar = (targets.farBase * 1.15) / Math.max(0.85, fogBias * 0.92);
     if (this.state === 'nublado') {
       fogNear = 95 / fogBias;
       fogFar = Math.min(targets.farBase * 1.05, 620 / fogBias);
     } else if (this.state === 'niebla') {
-      fogNear = onSummit ? 12 : 34;
-      fogFar = onSummit ? (ctx.carryingCrystal ? 85 : 55) : 240;
+      fogNear = onSummit ? 10 : 26;
+      fogFar = onSummit ? (ctx.carryingCrystal ? 82 : 52) : 175;
     } else if (this.state === 'lluvia') {
-      fogNear = onSummit ? 24 : 42;
-      fogFar = onSummit ? 210 : 340;
+      fogNear = onSummit ? 26 : 52;
+      fogFar = onSummit ? 220 : 365;
     }
 
-    _fogTarget.copy(k0.fogColor).lerp(k1.fogColor, u).lerp(p.fogColor, p.weatherBlend * 0.72);
+    _fogTarget.copy(k0.fogColor).lerp(k1.fogColor, u).lerp(p.fogColor, dayWeatherInfluence * 0.72);
     targets.fog.near += (fogNear - targets.fog.near) * k;
     targets.fog.far += (fogFar - targets.fog.far) * k;
     targets.fog.color.lerp(_fogTarget, k);
 
-    // Capas de neblina baja + bruma adherida a las paredes de los tepuyes + nubes + vapor de selva
-    _groundFogTarget.copy(k0.mistTint).lerp(k1.mistTint, u).lerp(p.groundFogColor, p.weatherBlend * 0.65);
+    const expK = Math.min(1, ctx.dt * 0.95);
+    const nightExpBoost = 1 + this.nightFactor * 0.14;
+    this.curExposureScale += (p.exposureScale * nightExpBoost - this.curExposureScale) * expK;
+    if (targets.renderer) {
+      const baseExp = targets.baseExposure ?? 1.0;
+      targets.renderer.toneMappingExposure = baseExp * this.curExposureScale;
+    }
+
+    _groundFogTarget.copy(k0.mistTint).lerp(k1.mistTint, u).lerp(p.groundFogColor, dayWeatherInfluence * 0.65);
     const groundFogDensityTarget = p.groundFogDensity * fogBias;
     this.curGroundFogColor.lerp(_groundFogTarget, k);
     this.curGroundFogDensity += (groundFogDensityTarget - this.curGroundFogDensity) * k;
     targets.groundFog.setAtmosphere(this.curGroundFogColor, this.curGroundFogDensity);
 
-    _mistTarget.copy(k0.mistTint).lerp(k1.mistTint, u).lerp(p.fogColor, p.weatherBlend * 0.5);
+    _mistTarget.copy(k0.mistTint).lerp(k1.mistTint, u).lerp(p.fogColor, dayWeatherInfluence * 0.52);
     const wallMistDensityTarget = p.wallMistDensity * fogBias;
     this.curWallMistColor.lerp(_mistTarget, k);
     this.curWallMistDensity += (wallMistDensityTarget - this.curWallMistDensity) * k;
     targets.wallMist?.setAtmosphere(this.curWallMistColor, this.curWallMistDensity);
 
-    _cloudTarget.copy(k0.cloudTint).lerp(k1.cloudTint, u).lerp(p.fogColor, p.weatherBlend * 0.6);
+    const volDensTarget = p.volumetricDensity * fogBias * (stormHeavy ? 1.25 : 1.0);
+    this.curVolDensity += (volDensTarget - this.curVolDensity) * expK;
+    this.curVolScatter += (p.volumetricScatter - this.curVolScatter) * expK;
+    this.curVolHeightBias += (p.volumetricHeightBias - this.curVolHeightBias) * expK;
+    this.fogDensityNorm = THREE.MathUtils.clamp((this.curVolDensity - 0.65) / 1.6, 0, 1);
+
+    if (targets.volumetricFog) {
+      const summitBoost = onSummit
+        ? (this.state === 'niebla' ? 2.15 : this.state === 'lluvia' ? 1.55 : 1.25)
+        : (this.state === 'niebla' ? 1.65 : this.state === 'lluvia' ? 1.28 : 1.0);
+      const ambientLift = THREE.MathUtils.clamp(targets.hemi.intensity / 1.15, 0.45, 1.18);
+      targets.volumetricFog.setAtmosphere(
+        this.curWallMistColor,
+        targets.sun.color,
+        this.curVolDensity,
+        summitBoost,
+        this.curVolScatter,
+        this.curVolHeightBias,
+        ambientLift,
+      );
+    }
+
+    _cloudTarget.copy(k0.cloudTint).lerp(k1.cloudTint, u).lerp(p.fogColor, dayWeatherInfluence * 0.55);
     this.cloudTint.lerp(_cloudTarget, k);
 
     if (targets.vaporTint) {
@@ -522,11 +686,12 @@ export class DynamicWeather {
       targets.vaporTint(_vaporTarget);
     }
 
-    // Partículas de lluvia sincronizadas con el clima y teñidas por la luz ambiental del ciclo
+    const rainTarget = stormHeavy ? 1.0 : p.rainTarget;
     const rainRate = Math.min(1, ctx.dt * 0.55);
-    targets.rain.intensity += (p.rainTarget - targets.rain.intensity) * rainRate;
+    targets.rain.intensity += (rainTarget - targets.rain.intensity) * rainRate;
+    this.rainIntensity = targets.rain.intensity;
     targets.skyUniforms.uRain.value = targets.rain.intensity;
-    _rainTarget.copy(k0.rainTint).lerp(k1.rainTint, u).lerp(p.fogColor, p.weatherBlend * 0.4);
+    _rainTarget.copy(k0.rainTint).lerp(k1.rainTint, u).lerp(p.fogColor, dayWeatherInfluence * 0.4);
     targets.rain.setTint(_rainTarget);
 
     const gust = 0.75 + 0.35 * Math.sin(ctx.elapsed * 0.65) + 0.2 * Math.cos(ctx.elapsed * 1.4);
@@ -534,9 +699,8 @@ export class DynamicWeather {
     this.windX = wind * 0.9;
     this.windZ = wind * 0.55;
 
-    // Relámpagos ocasionales en lluvia (más frecuentes en la cima o con el cristal)
     if (this.state === 'lluvia') {
-      const boltChance = onSummit ? (ctx.carryingCrystal ? 0.35 : 0.14) : 0.04;
+      const boltChance = onSummit ? (ctx.carryingCrystal ? 0.35 : 0.08) : 0.018;
       if (Math.random() < ctx.dt * boltChance) {
         ctx.onLightning(onSummit && ctx.carryingCrystal);
       }

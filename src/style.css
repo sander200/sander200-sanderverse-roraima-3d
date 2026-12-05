@@ -3,8 +3,8 @@
 html, body { margin: 0; height: 100%; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; background: #0d0806; font-family: Montserrat, Arial, sans-serif; color: var(--sand); }
 #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 [hidden] { display: none !important; }
-button { font: inherit; cursor: pointer; border: 1px solid rgba(243, 215, 154, 0.5); background: rgba(20, 12, 8, 0.65); color: var(--sand); padding: 10px 18px; border-radius: 10px; transition: .15s; }
-button:hover { background: rgba(122, 51, 36, 0.8); border-color: var(--gold); }
+button, .menu-link-btn { font: inherit; cursor: pointer; border: 1px solid rgba(243, 215, 154, 0.5); background: rgba(20, 12, 8, 0.65); color: var(--sand); padding: 10px 18px; border-radius: 10px; transition: .15s; text-decoration: none; display: block; text-align: center; }
+button:hover, .menu-link-btn:hover { background: rgba(122, 51, 36, 0.8); border-color: var(--gold); }
 button.primary { background: linear-gradient(180deg, #b5462e, #7a3324); border-color: var(--gold); font-weight: 700; }
 .screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 20; }
 #menu { background: radial-gradient(ellipse at center, rgba(13,8,6,0.28), rgba(13,8,6,0.88)); overflow: hidden; }
@@ -97,21 +97,32 @@ button.primary { background: linear-gradient(180deg, #b5462e, #7a3324); border-c
 table.keys td { padding: 6px 14px 6px 0; font-size: 14px; }
 table.keys td:first-child { color: var(--gold); font-weight: 700; }
 
-/* ---------- Modo Foto (dock inferior colapsable sin obstruir el 3D) ---------- */
-#photo-ui { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: min(860px, 94vw); display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 16; pointer-events: none; }
+/* ---------- Modo Foto cinematográfico (dock inferior colapsable sin obstruir el 3D) ---------- */
+#photo-ui { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); width: min(920px, 95vw); display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 16; pointer-events: none; }
 #photo-ui .photo-toggle { pointer-events: auto; padding: 5px 14px; font-size: 12px; border-radius: 8px; background: rgba(14, 9, 7, 0.88); border: 1px solid rgba(243, 215, 154, 0.45); color: var(--gold); }
-#photo-ui .photo-dock { pointer-events: auto; width: 100%; background: rgba(14, 9, 7, 0.9); border: 1px solid rgba(243, 215, 154, 0.42); border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); }
-#photo-ui .photo-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-#photo-ui .photo-sliders { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; flex: 1; }
-#photo-ui .photo-sliders label { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--sand); }
-#photo-ui .photo-sliders span { color: var(--gold); font-weight: 700; min-width: 38px; }
-#photo-ui .photo-sliders input[type="range"] { accent-color: var(--gold); width: 118px; cursor: pointer; }
+#photo-ui .photo-dock { pointer-events: auto; width: 100%; background: rgba(12, 8, 6, 0.91); backdrop-filter: blur(8px); border: 1px solid rgba(243, 215, 154, 0.42); border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.58); }
+#photo-ui .photo-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+#photo-ui .photo-switches { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#photo-ui .photo-switches button { padding: 5px 10px; font-size: 11.5px; border-radius: 6px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(243, 215, 154, 0.28); color: var(--sand); letter-spacing: 0.3px; }
+#photo-ui .photo-switches button.active { background: rgba(122, 51, 36, 0.92); border-color: var(--gold); color: #fff; font-weight: 600; }
+#photo-ui .photo-sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(188px, 1fr)); gap: 10px 16px; align-items: center; }
+#photo-ui .photo-sliders label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--sand); }
+#photo-ui .photo-sliders span { color: var(--gold); font-weight: 700; min-width: 46px; text-align: right; font-variant-numeric: tabular-nums; }
+#photo-ui .photo-sliders input[type="range"] { accent-color: var(--gold); width: 96px; cursor: pointer; flex-shrink: 0; }
+#photo-ui .photo-sliders input[type="range"]:disabled { opacity: 0.35; cursor: not-allowed; }
 #photo-ui .photo-actions { display: flex; gap: 8px; }
-#photo-ui .photo-actions button { padding: 7px 14px; font-size: 13px; }
+#photo-ui .photo-actions button { padding: 6px 14px; font-size: 12.5px; }
 #photo-ui .photo-filters { display: flex; gap: 6px; flex-wrap: wrap; }
-#photo-ui .photo-filters button { padding: 5px 11px; font-size: 12px; border-radius: 6px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(243, 215, 154, 0.28); }
+#photo-ui .photo-filters button { padding: 5px 11px; font-size: 11.5px; border-radius: 6px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(243, 215, 154, 0.28); }
 #photo-ui .photo-filters button.active { background: #7a3324; border-color: var(--gold); color: #fff; font-weight: 600; }
-#photo-ui .photo-hint { font-size: 11px; opacity: 0.7; text-align: center; }
+#photo-ui .photo-hint { font-size: 11px; opacity: 0.72; text-align: center; }
+
+.photo-thirds-grid { position: fixed; inset: 0; pointer-events: none; z-index: 15; }
+.photo-thirds-grid span { position: absolute; background: rgba(243, 215, 154, 0.24); }
+.photo-thirds-grid span:nth-child(1) { top: 33.333%; left: 0; right: 0; height: 1px; }
+.photo-thirds-grid span:nth-child(2) { top: 66.666%; left: 0; right: 0; height: 1px; }
+.photo-thirds-grid span:nth-child(3) { left: 33.333%; top: 0; bottom: 0; width: 1px; }
+.photo-thirds-grid span:nth-child(4) { left: 66.666%; top: 0; bottom: 0; width: 1px; }
 
 /* ---------- Notificaciones de logros y pestaña de Logros ---------- */
 #achievement-banners { position: absolute; top: calc(16px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; z-index: 18; }

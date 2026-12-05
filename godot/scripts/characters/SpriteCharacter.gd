@@ -47,9 +47,9 @@ func setup(id := "") -> void:
 	kind = info[3]
 	var path := "res://assets/sprites/%s-sheet.png" % sprite_id
 	_tex_main = load(path)
-	if sprite_id == "sander":
-		var swim_path := "res://assets/sprites/sander-swim.png"
-		var act_path := "res://assets/sprites/sander-actions.png"
+	if sprite_id in ["sander", "ramon", "luna", "nayara", "montiel", "ernesto", "caiman"]:
+		var swim_path := "res://assets/sprites/%s-swim.png" % sprite_id
+		var act_path := "res://assets/sprites/%s-actions.png" % sprite_id
 		_tex_swim = load(swim_path) if ResourceLoader.exists(swim_path) else _tex_main
 		_tex_actions = load(act_path) if ResourceLoader.exists(act_path) else _tex_main
 	else:
@@ -151,15 +151,16 @@ func _update_frame(delta: float) -> void:
 	var col := 0
 	var y := 0.0
 	var target_tex: Texture2D = _tex_main
+	var has_act := sprite_id in ["sander", "ramon", "luna", "nayara", "montiel", "ernesto", "caiman"] and _tex_actions != null
 	match current:
 		"locomotion":
 			if speed > 0.15:
 				var rate := 10.5 if speed > 5.0 else 7.8
 				anim_t += delta * rate
-				if sprite_id == "sander" and speed > 5.0 and row != 1 and _tex_actions != null:
+				if sprite_id in ["sander", "luna", "ernesto"] and speed > 5.0 and row != 1 and _tex_actions != null:
 					target_tex = _tex_actions
 					row = 2
-					col = int(anim_t) % 3
+					col = int(anim_t) % 2
 				else:
 					col = int(anim_t) % 4
 			else:
@@ -169,40 +170,48 @@ func _update_frame(delta: float) -> void:
 				if kind == "bird":
 					col = 1 if fmod(bob_t, 3.0) > 2.8 else 0   # pulinho de vez em quando
 		"jump":
-			if sprite_id == "sander" and _tex_actions != null:
+			if has_act:
 				target_tex = _tex_actions
 				row = 0; col = 1
 			else:
 				col = 2
 		"fall":
-			if sprite_id == "sander" and _tex_actions != null:
+			if has_act:
 				target_tex = _tex_actions
 				row = 0; col = 2
 			else:
 				col = 2
 		"land":
-			if sprite_id == "sander" and _tex_actions != null:
+			if has_act:
 				target_tex = _tex_actions
 				row = 0; col = 3
 				y = -0.05
 			else:
 				col = 0
 		"pickup", "interact":
-			if sprite_id == "sander" and _tex_actions != null:
+			if has_act:
 				target_tex = _tex_actions
 				anim_t += delta * 3.5
 				row = 1; col = clampi(int(anim_t), 0, 3)
 			else:
 				col = 0
+		"talk":
+			if sprite_id in ["ramon", "luna", "nayara", "montiel", "ernesto", "caiman"] and _tex_actions != null:
+				target_tex = _tex_actions
+				anim_t += delta * 1.8
+				row = 2; col = 2 if sprite_id == "luna" else (int(anim_t) % 3)
+				flip = false
+			else:
+				col = 0
 		"crouch":
-			if sprite_id == "sander" and _tex_actions != null:
+			if has_act:
 				target_tex = _tex_actions
 				row = 2; col = 3
 				y = -0.06
 			else:
 				col = 0
 		"swim":
-			if sprite_id == "sander" and _tex_swim != null:
+			if sprite_id in ["sander", "ramon", "luna", "montiel", "ernesto", "caiman"] and _tex_swim != null:
 				target_tex = _tex_swim
 			anim_t += delta * 5.2
 			col = int(anim_t) % 4

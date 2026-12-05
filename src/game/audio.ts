@@ -8,10 +8,15 @@ export interface SpatialAudioContext {
   listenerForward: { x: number; y: number; z: number };
   listenerUp: { x: number; y: number; z: number };
   waterfallPos: { x: number; y: number; z: number };
+  waterfallBasePos?: { x: number; y: number; z: number };
+  riverPos?: { x: number; y: number; z: number };
   altitude: number;
   nearWall: number;
   inCanyon: number;
   windSpeed?: number;
+  rainIntensity?: number;
+  fogDensity?: number;
+  nightFactor?: number;
 }
 
 export class Ambience {
@@ -19,12 +24,22 @@ export class Ambience {
   private master!: GainNode;
   private fall!: GainNode;
   private fallPanner!: PannerNode;
+  private fallSplash!: GainNode;
+  private fallSplashPanner!: PannerNode;
   private river!: GainNode;
+  private riverPanner!: PannerNode;
   private rain!: GainNode;
+  private rainFilter!: BiquadFilterNode;
+  private jungle!: GainNode;
+  private junglePanner!: PannerNode;
+  private sabanaWind!: GainNode;
+  private sabanaWindFilter!: BiquadFilterNode;
+  private sabanaWindPanner!: PannerNode;
   private nextBird = 0;
+  private nextNightFrog = 0;
   private music!: GainNode;
 
-  // Camadas de vento responsivo à altitude
+  // Camadas de vento responsivo à altitude (Vale/Sabana → Encosta/Rampa → Cume do Monte Roraima)
   private windLow!: GainNode;
   private windLowFilter!: BiquadFilterNode;
   private windHigh!: GainNode;
@@ -32,9 +47,11 @@ export class Ambience {
   private windHighPanner!: PannerNode;
   private windHowl!: GainNode;
   private windHowlFilter!: BiquadFilterNode;
+  private windHowlPanner!: PannerNode;
 
   private trickle!: GainNode;
   private trickleFilter!: BiquadFilterNode;
+  private tricklePanner!: PannerNode;
 
   // Reverberação 3D de cânion (Convolver estéreo + eco ping-pong rochoso)
   private echoSend!: GainNode;
@@ -49,6 +66,7 @@ export class Ambience {
   private lastListenerPos = { x: 0, y: 2, z: 0 };
   private lastAltitudeNorm = 0;
   private lastCanyonFactor = 0;
+  private lastAltitudeZone: 'vale' | 'encosta' | 'cume' = 'vale';
 
   volume = 0.6;
   musicOn = true;
@@ -188,14 +206,56 @@ export class Ambience {
     delayR.connect(dampR); dampR.connect(panR); panR.connect(this.master);
     dampR.connect(fbR); fbR.connect(delayL);
 
-    // Cachoeira 3D espacializada (Salto Ángel)
-    this.fallPanner = this.createPanner(42, 650, 0.85);
+    // Cachoeira 3D espacializada (Salto Ángel: cortina alta + poza de impacto na base)
+    this.fallPanner = this.createPanner(42, 680, 0.85);
     this.fallPanner.connect(this.master);
     this.fallPanner.connect(this.canyonReverbSend);
     this.fall = mk(460, 'lowpass', 0.7, this.fallPanner);
 
-    this.river = mk(900, 'bandpass', 0.4);
-    this.rain = mk(3000, 'highpass');
+    this.fallSplashPanner = this.createPanner(18, 280, 1.05);
+    this.fallSplashPanner.connect(this.master);
+    this.fallSplashPanner.connect(this.canyonReverbSend);
+    this.fallSplash = mk(1650, 'bandpass', 0.65, this.fallSplashPanner);
+
+    // Rio 3D posicional acompanhando o ponto mais próximo do leito Carrao/Churún
+    this.riverPanner = this.createPanner(10, 140, 1.15);
+    this.riverPanner.connect(this.master);
+    this.riverPanner.connect(this.canyonReverbSend);
+    this.river = mk(880, 'bandpass', 0.45, this.riverPanner);
+
+    // Chuva leve de montanha (filtro modulável conforme intensidade e neblina)
+    {
+      const src = this.ctx.createBufferSource(); src.buffer = noise; src.loop = true;
+      this.rainFilter = this.ctx.createBiquadFilter();
+      this.rainFilter.type = 'highpass'; this.rainFilter.frequency.value = 2600;
+      this.rain = this.ctx.createGain(); this.rain.gain.value = 0;
+      src.connect(this.rainFilter); this.rainFilter.connect(this.rain); this.rain.connect(this.master);
+      src.start();
+    }
+
+    // Coro de selva / cigarras de baixa altitude (0..55m) espacializado na copa ao redor
+    {
+      const src = this.ctx.createBufferSource(); src.buffer = noise; src.loop = true; src.playbackRate.value = 1.85;
+      const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 4400; f.Q.value = 4.2;
+      this.jungle = this.ctx.createGain(); this.jungle.gain.value = 0;
+      this.junglePanner = this.createPanner(8, 95, 0.8);
+      src.connect(f); f.connect(this.jungle); this.jungle.connect(this.junglePanner);
+      this.junglePanner.connect(this.master);
+      src.start();
+    }
+
+    // Viento cálido barriendo los pastizales abiertos de la Gran Sabana (emisor 3D dedicado)
+    {
+      const src = this.ctx.createBufferSource(); src.buffer = noise; src.loop = true; src.playbackRate.value = 0.92;
+      this.sabanaWindFilter = this.ctx.createBiquadFilter();
+      this.sabanaWindFilter.type = 'bandpass'; this.sabanaWindFilter.frequency.value = 540; this.sabanaWindFilter.Q.value = 1.6;
+      this.sabanaWind = this.ctx.createGain(); this.sabanaWind.gain.value = 0;
+      this.sabanaWindPanner = this.createPanner(7, 110, 0.85);
+      src.connect(this.sabanaWindFilter); this.sabanaWindFilter.connect(this.sabanaWind);
+      this.sabanaWind.connect(this.sabanaWindPanner);
+      this.sabanaWindPanner.connect(this.master);
+      src.start();
+    }
 
     this.music = this.ctx.createGain();
     this.music.gain.value = this.musicOn ? 0.11 : 0;
@@ -230,28 +290,32 @@ export class Ambience {
       src.start();
     }
 
-    // Camada 3: assobio fino de vento cortando rochas e paredões em grandes altitudes (Rampa e Cume)
+    // Camada 3: assobio fino de vento cortando rochas e fendas no cume do Monte Roraima (emissor 3D independente)
     {
       const src = this.ctx.createBufferSource(); src.buffer = noise; src.loop = true; src.playbackRate.value = 1.5;
       this.windHowlFilter = this.ctx.createBiquadFilter();
       this.windHowlFilter.type = 'bandpass'; this.windHowlFilter.frequency.value = 980; this.windHowlFilter.Q.value = 7.5;
       this.windHowl = this.ctx.createGain(); this.windHowl.gain.value = 0;
+      this.windHowlPanner = this.createPanner(5, 110, 0.75);
       src.connect(this.windHowlFilter); this.windHowlFilter.connect(this.windHowl);
-      this.windHowl.connect(this.windHighPanner);
-      this.windHowl.connect(this.echoSend);
+      this.windHowl.connect(this.windHowlPanner);
+      this.windHowlPanner.connect(this.master);
+      this.windHowlPanner.connect(this.echoSend);
       src.start();
     }
 
-    // Água escorrendo entre pedras (com envio ao eco de cânion)
+    // Água escorrendo entre pedras e margens (espacializada 3D na direção do rio/cachoeira)
     {
       const src = this.ctx.createBufferSource(); src.buffer = noise; src.loop = true;
       this.trickleFilter = this.ctx.createBiquadFilter();
       this.trickleFilter.type = 'bandpass'; this.trickleFilter.frequency.value = 1800; this.trickleFilter.Q.value = 9;
       this.trickle = this.ctx.createGain(); this.trickle.gain.value = 0;
+      this.tricklePanner = this.createPanner(5, 70, 1.1);
       src.connect(this.trickleFilter); this.trickleFilter.connect(this.trickle);
-      this.trickle.connect(this.master);
-      this.trickle.connect(this.echoSend);
-      this.trickle.connect(this.canyonReverbSend);
+      this.trickle.connect(this.tricklePanner);
+      this.tricklePanner.connect(this.master);
+      this.tricklePanner.connect(this.echoSend);
+      this.tricklePanner.connect(this.canyonReverbSend);
       src.start();
     }
   }
@@ -380,13 +444,16 @@ export class Ambience {
   getState() {
     return {
       altitudeNorm: this.lastAltitudeNorm,
+      altitudeZone: this.lastAltitudeZone,
       canyonFactor: this.lastCanyonFactor,
       running: this.ctx?.state === 'running',
     };
   }
 
   /**
-   * Atualiza o áudio 3D responsivo à altitude de Ka, vento forte e reverberação de cânion.
+   * Atualiza o áudio posicional 3D dinâmico conforme a altitude no Monte Roraima
+   * (vale/selva baixa → encosta/cânion → ventos fortes no cume) e a distância real
+   * para a cachoeira e o rio.
    */
   update(
     t: number,
@@ -398,62 +465,120 @@ export class Ambience {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
 
-    // 1. Sincroniza ouvinte 3D e fonte espacial da cachoeira
+    // 1. Sincroniza ouvinte 3D e fontes espaciais de água (cachoeira alta, poza base e rio)
     this.updateListener(spatial, now);
     this.setNodePos(this.fallPanner, spatial.waterfallPos.x, spatial.waterfallPos.y, spatial.waterfallPos.z, now);
+    const basePos = spatial.waterfallBasePos ?? { x: spatial.waterfallPos.x, y: 2.0, z: spatial.waterfallPos.z + 12 };
+    this.setNodePos(this.fallSplashPanner, basePos.x, basePos.y, basePos.z, now);
+    const rPos = spatial.riverPos ?? { x: spatial.listenerPos.x, y: 0.5, z: spatial.listenerPos.z };
+    this.setNodePos(this.riverPanner, rPos.x, rPos.y, rPos.z, now);
+    this.setNodePos(this.tricklePanner, rPos.x, Math.max(0.5, spatial.listenerPos.y - 1.2), rPos.z, now);
 
-    // 2. Altura normalizada (0 na Laguna de Canaima → 1 no cume do tepuy ~175m)
+    // 2. Perfis de altitude do Monte Roraima (0m Vale/Laguna → 40..135m Encosta/Rampa → 135..185m+ Cume)
     const altNorm = Math.min(1, Math.max(0, spatial.altitude / 175));
-    const windBoost = Math.min(1.6, 1 + (spatial.windSpeed ?? 0) * 0.22);
-    // Fator de cânion: paredes de tepuy + garganta do Churún + corredor de La Rampa
+    const lowlandFactor = Math.max(0, 1 - Math.max(0, spatial.altitude - 18) / 48);
+    const summitFactor = Math.min(1, Math.max(0, (spatial.altitude - 115) / 55));
+    const windBoost = Math.min(1.8, 1 + (spatial.windSpeed ?? 0) * 0.25);
     const canyonFactor = Math.min(1, Math.max(spatial.nearWall, spatial.inCanyon, altNorm > 0.22 && altNorm < 0.85 ? 0.55 : 0));
+    const fogDamp = 1 - Math.min(0.35, (spatial.fogDensity ?? 0) * 0.35);
     this.lastAltitudeNorm = altNorm;
     this.lastCanyonFactor = canyonFactor;
+    this.lastAltitudeZone = spatial.altitude > 135 ? 'cume' : spatial.altitude > 40 ? 'encosta' : 'vale';
 
-    // 3. Cachoeira, rio e chuva
-    this.fall.gain.setTargetAtTime(Math.min(1, 165 / Math.max(distFall, 26)) * 0.92, now, 0.25);
-    this.river.gain.setTargetAtTime(Math.max(0, 1 - distWater / 42) * 0.24, now, 0.3);
-    this.rain.gain.setTargetAtTime(raining ? 0.18 : 0, now, 1);
+    // 3. Cachoeira (estrondo da parede + spray da poza), rio 3D e chuva leve/forte
+    const fallGain = Math.min(1, 175 / Math.max(distFall, 24)) * 0.94;
+    const baseDist = Math.hypot(
+      spatial.listenerPos.x - basePos.x,
+      spatial.listenerPos.y - basePos.y,
+      spatial.listenerPos.z - basePos.z,
+    );
+    const splashGain = Math.min(1, 85 / Math.max(baseDist, 14)) * 0.32;
+    this.fall.gain.setTargetAtTime(fallGain, now, 0.25);
+    this.fallSplash.gain.setTargetAtTime(splashGain, now, 0.25);
+    this.river.gain.setTargetAtTime(Math.max(0, 1 - distWater / 52) * 0.30, now, 0.3);
 
-    // 4. Vento 3D responsivo à altitude: rajadas fortes + assobio em rochas e cume
+    const rainAmt = spatial.rainIntensity ?? (raining ? 0.65 : 0);
+    this.rain.gain.setTargetAtTime(rainAmt * 0.22, now, 0.7);
+    this.rainFilter.frequency.setTargetAtTime(3200 - rainAmt * 850 - (spatial.fogDensity ?? 0) * 450, now, 0.5);
+
+    // 4. Coro de selva e insetos nas baixas altitudes + viento de la Gran Sabana (espacializados en 3D)
+    const night = Math.min(1, Math.max(0, spatial.nightFactor ?? 0));
+    const jungleAngle = t * 0.16;
+    this.setNodePos(
+      this.junglePanner,
+      spatial.listenerPos.x + Math.cos(jungleAngle) * 14,
+      spatial.listenerPos.y + 3.5,
+      spatial.listenerPos.z + Math.sin(jungleAngle) * 14,
+      now,
+    );
+    const junglePulse = 0.68 + 0.32 * Math.sin(t * 0.85) * Math.cos(t * 0.29);
+    const jungleRainMute = Math.max(0.25, 1 - rainAmt * 0.75);
+    this.jungle.gain.setTargetAtTime(lowlandFactor * (0.036 + night * 0.024) * junglePulse * jungleRainMute * fogDamp, now, 0.5);
+
+    const sabanaAngle = -t * 0.14 + 0.9;
+    this.setNodePos(
+      this.sabanaWindPanner,
+      spatial.listenerPos.x + Math.cos(sabanaAngle) * 16,
+      spatial.listenerPos.y + 1.8,
+      spatial.listenerPos.z + Math.sin(sabanaAngle) * 16,
+      now,
+    );
+    const sabanaWave = 0.52 + 0.48 * Math.sin(t * 0.34 + 0.7) * Math.cos(t * 0.19);
+    this.sabanaWind.gain.setTargetAtTime(lowlandFactor * 0.075 * sabanaWave * windBoost, now, 0.45);
+    this.sabanaWindFilter.frequency.setTargetAtTime(380 + sabanaWave * 360 + (spatial.windSpeed ?? 0) * 180, now, 0.45);
+
+    // 5. Vento 3D estratificado por altitude: brisa mansa no vale → rajadas fortes e uivo no topo
     const gustSlow = 0.55 + 0.45 * Math.sin(t * 0.27) * Math.sin(t * 0.091 + 1.3);
     const gustFast = 0.5 + 0.5 * Math.sin(t * 0.72 + 2.1) * Math.cos(t * 0.33);
-    const rainMul = raining ? 1.32 : 1.0;
+    const rainMul = 1 + rainAmt * 0.38;
 
-    // Vento grave contínuo cresce de brisa suave (0.04) até rajada forte no cume (0.28)
-    this.windLow.gain.setTargetAtTime((0.045 + altNorm * 0.22) * gustSlow * rainMul * windBoost, now, 0.45);
-    this.windLowFilter.frequency.setTargetAtTime(220 + altNorm * 240 + gustSlow * 180, now, 0.6);
+    this.windLow.gain.setTargetAtTime((0.04 + altNorm * 0.20 + summitFactor * 0.14) * gustSlow * rainMul * windBoost, now, 0.4);
+    this.windLowFilter.frequency.setTargetAtTime(210 + altNorm * 230 + summitFactor * 140 + gustSlow * 160, now, 0.5);
 
-    // Vento forte de altitude girando espacialmente ao redor de Ka
-    const windAngle = t * (0.25 + altNorm * 0.42);
-    const windR = 7.5 - altNorm * 2.5;
+    const windAngle = t * (0.24 + altNorm * 0.48 + summitFactor * 0.25);
+    const windR = 7.8 - altNorm * 2.6;
     this.setNodePos(
       this.windHighPanner,
       spatial.listenerPos.x + Math.cos(windAngle) * windR,
-      spatial.listenerPos.y + 1.4 + altNorm * 2.0,
+      spatial.listenerPos.y + 1.4 + altNorm * 2.2,
       spatial.listenerPos.z + Math.sin(windAngle) * windR,
       now,
     );
-    const highIntensity = Math.pow(altNorm, 1.15) * 0.26 + canyonFactor * 0.05;
-    this.windHigh.gain.setTargetAtTime(highIntensity * (0.45 + 0.55 * gustFast) * rainMul * windBoost, now, 0.35);
-    this.windHighFilter.frequency.setTargetAtTime(480 + altNorm * 580 + gustFast * 320, now, 0.4);
+    const highIntensity = Math.pow(altNorm, 1.1) * 0.24 + summitFactor * 0.16 + canyonFactor * 0.05;
+    this.windHigh.gain.setTargetAtTime(highIntensity * (0.48 + 0.52 * gustFast) * rainMul * windBoost, now, 0.35);
+    this.windHighFilter.frequency.setTargetAtTime(480 + altNorm * 560 + summitFactor * 260 + gustFast * 300, now, 0.4);
 
-    // Assobio agudo nas fendas e paredões acima de ~35m (La Rampa + Cume)
+    const howlAngle = -t * 0.31 + 1.8;
+    this.setNodePos(
+      this.windHowlPanner,
+      spatial.listenerPos.x + Math.cos(howlAngle) * 11,
+      spatial.listenerPos.y + 2.5,
+      spatial.listenerPos.z + Math.sin(howlAngle) * 11,
+      now,
+    );
     const howlFactor = Math.max(0, (altNorm - 0.18) / 0.82);
-    this.windHowl.gain.setTargetAtTime(howlFactor * (0.045 + canyonFactor * 0.045) * gustFast * gustSlow, now, 0.4);
-    this.windHowlFilter.frequency.setTargetAtTime(760 + altNorm * 520 + Math.sin(t * 0.55) * 190, now, 0.5);
+    this.windHowl.gain.setTargetAtTime(
+      (howlFactor * (0.045 + canyonFactor * 0.045) + summitFactor * 0.065) * gustFast * gustSlow,
+      now,
+      0.4,
+    );
+    this.windHowlFilter.frequency.setTargetAtTime(760 + altNorm * 520 + Math.sin(t * 0.55) * 210, now, 0.5);
 
-    // 5. Reverberação de cânion + eco entre paredões
-    this.canyonReverbSend.gain.setTargetAtTime(0.06 + canyonFactor * 0.48 + altNorm * 0.12, now, 0.45);
-    this.echoSend.gain.setTargetAtTime(0.08 + canyonFactor * 0.42, now, 0.45);
+    // 6. Reverberação de cânion + eco entre paredões
+    this.canyonReverbSend.gain.setTargetAtTime(0.06 + canyonFactor * 0.48 + altNorm * 0.14, now, 0.45);
+    this.echoSend.gain.setTargetAtTime(0.08 + canyonFactor * 0.42 + summitFactor * 0.12, now, 0.45);
 
-    // 6. Aves espaciais 3D (mais raras no cume de alta altitude)
+    // 7. Pájaros amazónicos espaciales 3D (más activos de día/amanecer; ranas nocturnas de noche)
     if (t > this.nextBird) {
-      if (altNorm < 0.78) this.chirp3D(canyonFactor);
-      this.nextBird = t + (altNorm > 0.45 ? 5 : 2.2) + Math.random() * 6;
+      if (altNorm < 0.72 && night < 0.78) this.amazonBird3D(canyonFactor, fogDamp * (1 - night * 0.65));
+      this.nextBird = t + (altNorm > 0.42 ? 5.2 : 1.9) + Math.random() * 4.8;
+    }
+    if (night > 0.35 && altNorm < 0.65 && t > this.nextNightFrog) {
+      this.nightFrog3D(canyonFactor, night * fogDamp);
+      this.nextNightFrog = t + 1.6 + Math.random() * 3.2;
     }
 
-    // 7. Trilha procedural com eco no cânion
+    // 8. Trilha procedural com eco no cânion
     if (this.musicOn && t > this.nextChord) { this.playChord(); this.nextChord = t + 8; }
     if (this.musicOn && t > this.nextShaker) {
       const c = this.ctx.currentTime;
@@ -462,37 +587,124 @@ export class Ambience {
     }
     if (this.musicOn && t > this.nextFlute) { this.playPhrase(); this.nextFlute = t + 14 + Math.random() * 10; }
 
-    this.trickle.gain.setTargetAtTime(Math.max(0, 1 - distWater / 25) * 0.05, now, 0.3);
+    this.trickle.gain.setTargetAtTime(Math.max(0, 1 - distWater / 26) * 0.065, now, 0.3);
     if (Math.random() < 0.25) this.trickleFilter.frequency.setValueAtTime(900 + Math.random() * 2600, now);
   }
 
-  /** Canto de ave posicionado em 3D ao redor de Ka e refletido no cânion */
-  private chirp3D(canyonFactor: number) {
+  /** Cantos de aves amazónicas y guayanesas posicionados en 3D en las copas (Campanero, Turpial, Guacamaya, Gallito). */
+  private amazonBird3D(canyonFactor: number, ampScale = 1.0) {
     const ctx = this.ctx!;
     const now = ctx.currentTime;
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    const p = this.createPanner(6, 70, 1.0);
+    const p = this.createPanner(7, 85, 1.0);
     const angle = Math.random() * Math.PI * 2;
-    const dist = 8 + Math.random() * 18;
+    const dist = 9 + Math.random() * 22;
     this.setNodePos(
       p,
       this.lastListenerPos.x + Math.cos(angle) * dist,
-      this.lastListenerPos.y + 3 + Math.random() * 7,
+      this.lastListenerPos.y + 4 + Math.random() * 9,
       this.lastListenerPos.z + Math.sin(angle) * dist,
       now,
     );
-    const base = 2100 + Math.random() * 1800;
-    o.frequency.setValueAtTime(base, now);
-    o.frequency.exponentialRampToValueAtTime(base * (0.6 + Math.random() * 0.8), now + 0.14);
-    g.gain.setValueAtTime(0, now);
-    g.gain.linearRampToValueAtTime(0.065, now + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
-    o.connect(g);
-    g.connect(p);
+    p.connect(this.master);
+    if (canyonFactor > 0.15) p.connect(this.canyonReverbSend);
+
+    const species = Math.floor(Math.random() * 4);
+    if (species === 0) {
+      // Pájaro campanero (Procnias albus): timbre metálico cristalino icónico del Escudo Guayanés
+      const o1 = ctx.createOscillator();
+      const o2 = ctx.createOscillator();
+      const g = ctx.createGain();
+      o1.type = 'sine';
+      o2.type = 'triangle';
+      const f0 = 2680 + Math.random() * 280;
+      o1.frequency.setValueAtTime(f0, now);
+      o2.frequency.setValueAtTime(f0 * 2.02, now);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.068 * ampScale, now + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.62);
+      o1.connect(g); o2.connect(g); g.connect(p);
+      o1.start(now); o2.start(now);
+      o1.stop(now + 0.68); o2.stop(now + 0.68);
+    } else if (species === 1) {
+      // Turpial / ave melodiosa de sabana: arpegio corto de 3 notas claras
+      const notes = [1760, 2217, 2637];
+      notes.forEach((f, idx) => {
+        const t0 = now + idx * 0.11;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(f * (0.95 + Math.random() * 0.1), t0);
+        o.frequency.exponentialRampToValueAtTime(f * 1.08, t0 + 0.09);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(0.052 * ampScale, t0 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14);
+        o.connect(g); g.connect(p);
+        o.start(t0); o.stop(t0 + 0.16);
+      });
+    } else if (species === 2) {
+      // Guacamaya amazónica lejana: graznido armónico cálido filtrado
+      const o = ctx.createOscillator();
+      const flt = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(680 + Math.random() * 140, now);
+      o.frequency.exponentialRampToValueAtTime(420, now + 0.26);
+      flt.type = 'bandpass';
+      flt.frequency.setValueAtTime(1450, now);
+      flt.Q.value = 3.2;
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.042 * ampScale, now + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+      o.connect(flt); flt.connect(g); g.connect(p);
+      o.start(now); o.stop(now + 0.32);
+    } else {
+      // Gallito de las rocas / trino rápido de dos pulsos en la selva de galería
+      for (let pulse = 0; pulse < 2; pulse++) {
+        const t0 = now + pulse * 0.14;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        const base = 2150 + Math.random() * 1400;
+        o.frequency.setValueAtTime(base, t0);
+        o.frequency.exponentialRampToValueAtTime(base * (0.68 + Math.random() * 0.65), t0 + 0.11);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(0.055 * ampScale, t0 + 0.018);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14);
+        o.connect(g); g.connect(p);
+        o.start(t0); o.stop(t0 + 0.16);
+      }
+    }
+  }
+
+  /** Ranitas arbóreas nocturnas de Canaima posicionadas en 3D cerca del suelo húmedo. */
+  private nightFrog3D(canyonFactor: number, ampScale = 1.0) {
+    const ctx = this.ctx!;
+    const now = ctx.currentTime;
+    const p = this.createPanner(5, 55, 1.15);
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 6 + Math.random() * 14;
+    this.setNodePos(
+      p,
+      this.lastListenerPos.x + Math.cos(angle) * dist,
+      this.lastListenerPos.y - 0.8,
+      this.lastListenerPos.z + Math.sin(angle) * dist,
+      now,
+    );
     p.connect(this.master);
     if (canyonFactor > 0.2) p.connect(this.canyonReverbSend);
-    o.start(now);
-    o.stop(now + 0.24);
+
+    for (let k = 0; k < 2; k++) {
+      const t0 = now + k * 0.13;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'triangle';
+      const f = 920 + Math.random() * 320;
+      o.frequency.setValueAtTime(f, t0);
+      o.frequency.exponentialRampToValueAtTime(f * 1.42, t0 + 0.06);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.036 * ampScale, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09);
+      o.connect(g); g.connect(p);
+      o.start(t0); o.stop(t0 + 0.11);
+    }
   }
 }

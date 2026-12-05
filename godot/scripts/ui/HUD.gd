@@ -51,6 +51,7 @@ var dlg_active := false
 var choice_active := false
 var map_rect := Rect2(-200, -200, 400, 400)
 var dialogue_cb: Callable
+var discovered_markers: Array = []   # [{pos: Vector2, kind: String, color: Color, pulse: float}]
 
 func _ready() -> void:
 	layer = 10
@@ -275,6 +276,31 @@ func _draw_minimap(c: Control, big: bool) -> void:
 			return rect.position + (w - map_rect.position) / map_rect.size * rect.size
 		var pp2 := Vector2(player.global_position.x, player.global_position.z) if player else Vector2.ZERO
 		return center + (w - pp2) / 120.0 * rect.size
+	# Indicadores visuais de pontos de interesse descobertos por proximidade (flora rara, rochas icônicas, cachoeira, cristais)
+	var now_s := Time.get_ticks_msec() * 0.001
+	for dm in discovered_markers:
+		var wpos: Vector2 = dm["pos"]
+		var mpx: Vector2 = to_px.call(wpos)
+		if not big and mpx.distance_to(center) > r - 8.0:
+			continue
+		var col: Color = dm["color"]
+		var kind: String = dm["kind"]
+		var pulse: float = float(dm.get("pulse", 0.0))
+		if pulse > 0.01:
+			var wave := fmod(now_s * 1.45, 1.0)
+			var ring_r := 5.0 + wave * (10.0 + pulse * 6.0)
+			c.draw_arc(mpx, ring_r, 0, TAU, 24, Color(col.r, col.g, col.b, (1.0 - wave) * (0.45 + pulse * 0.45)), 1.8)
+		var sz_m := 7.0 if big else 5.5
+		if kind == "flora":
+			c.draw_circle(mpx, sz_m, col)
+			c.draw_circle(mpx, sz_m * 0.42, Color(1.0, 0.98, 0.78))
+		elif kind == "rocha":
+			c.draw_colored_polygon(PackedVector2Array([mpx + Vector2(0, -sz_m), mpx + Vector2(sz_m, sz_m * 0.75), mpx + Vector2(-sz_m, sz_m * 0.75)]), col)
+		elif kind == "cristal":
+			c.draw_colored_polygon(PackedVector2Array([mpx + Vector2(0, -sz_m), mpx + Vector2(sz_m * 0.75, 0), mpx + Vector2(0, sz_m), mpx + Vector2(-sz_m * 0.75, 0)]), col)
+		else:
+			c.draw_circle(mpx, sz_m * 0.9, col)
+		c.draw_arc(mpx, sz_m + 1.0, 0, TAU, 16, Color(0.06, 0.08, 0.1, 0.85), 1.4)
 	if target_pos != null:
 		var tp: Vector3 = target_pos
 		var tpx: Vector2 = to_px.call(Vector2(tp.x, tp.z))

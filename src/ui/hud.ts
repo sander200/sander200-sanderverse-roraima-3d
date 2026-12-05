@@ -3,6 +3,16 @@ import { STORY_RELICS, MAWARI_TRIALS } from '../world/expedition';
 import type { SaveData } from '../game/state';
 import type { ActiveContextHint } from '../game/hints';
 import { WORLD_SIZE } from '../world/layout';
+import { DISCOVERY_POIS, type DiscoveryCategory } from '../world/discovery';
+
+export interface MinimapMarker {
+  x: number;
+  z: number;
+  color: string;
+  kind?: 'objective' | 'relic' | 'trial' | DiscoveryCategory;
+  pulse?: number;
+  clampToEdge?: boolean;
+}
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
@@ -144,7 +154,104 @@ export class HUD {
     setTimeout(() => el.remove(), 5200);
   }
 
-  minimap(px: number, pz: number, yaw: number, marks: { x: number; z: number; color: string }[]) {
+  private drawMapIcon(
+    ctx: CanvasRenderingContext2D,
+    mx: number,
+    my: number,
+    color: string,
+    kind: MinimapMarker['kind'],
+    pulse = 0,
+    nowSec = 0,
+  ) {
+    ctx.save();
+    ctx.translate(mx, my);
+
+    // Anel de pulso animado quando recém-descoberto ou muito próximo
+    if (pulse > 0.01) {
+      const wave = (nowSec * 1.45) % 1;
+      const ringR = 5.5 + wave * (10 + pulse * 6);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, (1 - wave) * (0.45 + pulse * 0.45));
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.fillStyle = color;
+    ctx.strokeStyle = 'rgba(10, 12, 16, 0.92)';
+    ctx.lineWidth = 1.5;
+
+    if (kind === 'flora') {
+      // Flor / folha de 4 pétalas para flora rara
+      ctx.beginPath();
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2 + Math.PI / 4;
+        ctx.ellipse(Math.cos(a) * 3.1, Math.sin(a) * 3.1, 2.7, 1.55, a, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff9c4';
+      ctx.beginPath();
+      ctx.arc(0, 0, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (kind === 'rocha') {
+      // Pico rochoso escalonado para formações rochosas icônicas
+      ctx.beginPath();
+      ctx.moveTo(0, -6.2);
+      ctx.lineTo(5.8, 4.4);
+      ctx.lineTo(-5.8, 4.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,244,225,0.65)';
+      ctx.beginPath();
+      ctx.moveTo(0, -4.4);
+      ctx.lineTo(1.8, -0.8);
+      ctx.lineTo(-1.8, -0.8);
+      ctx.closePath();
+      ctx.fill();
+    } else if (kind === 'cachoeira') {
+      // Gota d'água para cachoeira / poza
+      ctx.beginPath();
+      ctx.moveTo(0, -6.2);
+      ctx.bezierCurveTo(4.6, -1.2, 5.2, 4.8, 0, 5.4);
+      ctx.bezierCurveTo(-5.2, 4.8, -4.6, -1.2, 0, -6.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (kind === 'cristal') {
+      // Losango facetado para campo de cristais
+      ctx.beginPath();
+      ctx.moveTo(0, -6.5);
+      ctx.lineTo(4.6, 0);
+      ctx.lineTo(0, 6.5);
+      ctx.lineTo(-4.6, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (kind === 'objective') {
+      ctx.beginPath();
+      ctx.arc(0, 0, 5.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 245, 200, 0.75)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 8.0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  minimap(px: number, pz: number, yaw: number, marks: MinimapMarker[], nowSec = performance.now() * 0.001) {
     this.map.hidden = !this.showMap;
     if (!this.showMap || !this.mapImg) return;
     const ctx = this.map.getContext('2d')!;
@@ -161,9 +268,13 @@ export class HUD {
     for (const m of marks) {
       let [mx, my] = toMap(m.x, m.z);
       const dx = mx - S / 2, dy = my - S / 2, r = Math.hypot(dx, dy);
-      if (r > S / 2 - 8) { mx = S / 2 + (dx / r) * (S / 2 - 8); my = S / 2 + (dy / r) * (S / 2 - 8); }
-      ctx.fillStyle = m.color; ctx.beginPath(); ctx.arc(mx, my, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#000'; ctx.stroke();
+      const maxR = S / 2 - 9;
+      if (r > maxR) {
+        if (m.clampToEdge === false) continue;
+        mx = S / 2 + (dx / r) * maxR;
+        my = S / 2 + (dy / r) * maxR;
+      }
+      this.drawMapIcon(ctx, mx, my, m.color, m.kind, m.pulse ?? 0, nowSec);
     }
     ctx.translate(S / 2, S / 2); ctx.rotate(-yaw + Math.PI);
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(6, 7); ctx.lineTo(0, 3); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fill();
@@ -395,12 +506,25 @@ export class HUD {
         this.renderPanelTab(this.lastSave!);
       }));
     } else if (this.tab === 'mapa') {
+      const discovered = new Set(save.discoveredPois ?? []);
+      const discoveredList = DISCOVERY_POIS.filter(p => discovered.has(p.id));
       c.innerHTML = `<div style="display:flex;gap:20px;flex-wrap:wrap"><canvas id="bigmap" width="420" height="420" style="border-radius:12px;border:1px solid rgba(243,215,154,.4)"></canvas>
         <div style="flex:1;min-width:240px;font-size:14px;line-height:1.7">
-        <b style="color:var(--gold)">Sector Occidental — Canaima</b><br>● Laguna de Canaima (inicio y Carrera de la Sabana)<br>● Aldea Pemón (pista de Krim y Lucha)<br>● Río Carrao → Río Churún<br>● Isla Ratón (pista minera y embarcadero)<br>● Mirador Laime (Fogón Pemón y Senda del Estruendo)<br>● Auyantepuy, La Rampa y Ruinas del Wazacá<br><br>
-        <span style="opacity:.75">Consejo: usa <b>Q</b> (PC) o <b>🧭</b> (móvil/iPhone) para lanzar el Pulso de Ernesto y detectar la pista o prueba más cercana.</span></div></div>`;
+        <b style="color:var(--gold)">Sector Occidental — Canaima & Monte Roraima</b><br>● Laguna de Canaima (inicio y Carrera de la Sabana)<br>● Aldea Pemón (pista de Krim y Lucha)<br>● Río Carrao → Río Churún<br>● Isla Ratón (pista minera y embarcadero)<br>● Mirador Laime (Fogón Pemón y Senda del Estruendo)<br>● Auyantepuy, La Rampa y Ruinas del Wazacá<br><br>
+        <b style="color:#8ff2a2">Pontos de Interesse Descobertos (${discoveredList.length}/${DISCOVERY_POIS.length})</b><br>
+        <span style="font-size:12.5px;opacity:.88">🌿 Flora rara · 🪨 Formação rochosa · 💧 Queda d'água · 💎 Cristais</span><br>
+        ${discoveredList.length
+          ? `<div style="margin-top:6px;max-height:140px;overflow:auto;font-size:13px">${discoveredList.map(p => `<div style="color:${p.color}">• ${p.name}</div>`).join('')}</div>`
+          : `<div style="margin-top:6px;opacity:.7;font-size:13px">Aproxime-se de floras raras e formações rochosas icônicas para revelá-las no minimapa.</div>`}
+        <br><span style="opacity:.75">Consejo: usa <b>Q</b> (PC) o <b>🧭</b> (móvil/iPhone) para lanzar el Pulso de Ernesto.</span></div></div>`;
       const bm = c.querySelector<HTMLCanvasElement>('#bigmap')!;
-      if (this.mapImg) bm.getContext('2d')!.drawImage(this.mapImg, 0, 0, 420, 420);
+      const bctx = bm.getContext('2d')!;
+      if (this.mapImg) bctx.drawImage(this.mapImg, 0, 0, 420, 420);
+      for (const poi of discoveredList) {
+        const mx = ((poi.x + WORLD_SIZE / 2) / WORLD_SIZE) * 420;
+        const my = ((poi.z + WORLD_SIZE / 2) / WORLD_SIZE) * 420;
+        this.drawMapIcon(bctx, mx, my, poi.color, poi.category, 0, 0);
+      }
     } else {
       c.innerHTML = `<div class="section-heading" style="margin-top:0;padding-top:0;border-top:none"><span>Teclado y Ratón (Web / PC)</span></div>
       <table class="keys">${CONTROLS.map(([k, d]) => `<tr><td>${k}</td><td>${d}</td></tr>`).join('')}</table>

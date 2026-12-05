@@ -41,6 +41,8 @@ export interface SaveData {
   relics: string[];
   /** pruebas de luz Mawari completadas */
   trials: string[];
+  /** pontos de interesse (flora rara e formações rochosas) descobertos por proximidade no minimapa */
+  discoveredPois: string[];
   /** decisiones del jugador: cambian eventos, actitudes, clima y rutas; se guardan para el Capítulo IV */
   flags: Record<string, string | number | boolean>;
   choices: { id: string; label: string }[];
@@ -63,6 +65,7 @@ export function newSave(): SaveData {
     achievements: [],
     relics: [],
     trials: [],
+    discoveredPois: [],
     flags: {},
     choices: [],
     seed: Math.floor(Math.random() * 1e9),
@@ -89,6 +92,7 @@ export function exportForNextChapter(d: SaveData) {
         achievements: d.achievements,
         relics: d.relics,
         trials: d.trials,
+        discoveredPois: d.discoveredPois,
         outfit: d.outfit,
         savedAt: new Date().toISOString(),
       }),

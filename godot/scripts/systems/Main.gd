@@ -17,6 +17,16 @@ var cine_cam: Camera3D
 var state := "menu"        # menu | play | talk | choice | cine | pause | end
 var t := 0.0
 var menu_orbit := 0.0
+var poi_pulses: Dictionary = {}
+
+const DISCOVERY_POIS := [
+	{"id": "flora_playa", "name": "Bosque de Dormideras", "kind": "flora", "pos": Vector2(-24, 165), "r": 18.0, "color": Color(0.36, 0.95, 0.48)},
+	{"id": "flora_mirador", "name": "Orquídeas do Mirante Laime", "kind": "flora", "pos": Vector2(62, -72), "r": 22.0, "color": Color(0.36, 0.95, 0.48)},
+	{"id": "rocha_rampa", "name": "Paredão de La Rampa", "kind": "rocha", "pos": Vector2(44, -105), "r": 24.0, "color": Color(0.90, 0.59, 0.32)},
+	{"id": "cachoeira_poza", "name": "Poça de Kerepakupai Vená", "kind": "cachoeira", "pos": Vector2(26, -103), "r": 28.0, "color": Color(0.36, 0.89, 1.0)},
+	{"id": "cristal_valle", "name": "Vale dos Cristais", "kind": "cristal", "pos": Vector2(64, -172), "r": 24.0, "color": Color(0.79, 0.55, 1.0)},
+	{"id": "rocha_wazaca", "name": "Ruínas da Árvore Wazacá", "kind": "rocha", "pos": Vector2(8, -206), "r": 26.0, "color": Color(0.96, 0.75, 0.42)},
+]
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -27,6 +37,14 @@ func _ready() -> void:
 	world.build(q)
 	atmo = AtmosphereScript.new(); atmo.name = "Atmosphere"; add_child(atmo)
 	atmo.build(q)
+	atmo.weather_changed.connect(func(w: String):
+		if state != "play": return
+		var msgs := {
+			"sol": "☀️ Céu limpo sobre o Monte Roraima.",
+			"lluvia": "🌦️ Chuva leve de montanha sobre os tepuys.",
+			"niebla": "🌫️ Neblina densa envolve o topo e as encostas.",
+		}
+		if msgs.has(w): hud.toast(msgs[w], 3.4))
 	player = PlayerScene.instantiate()
 	player.world = world; player.main = self
 	add_child(player)
@@ -274,6 +292,41 @@ func _process(delta: float) -> void:
 		return
 	if state == "play":
 		GameState.data["playtime"] = float(GameState.data.get("playtime", 0.0)) + delta
+		_update_discovery_pois(delta)
+	# Áudio 3D posicional dinâmico responsivo à altitude do Monte Roraima e cânions
+	if player:
+		var ppos := player.global_position
+		var dist_river := Terrain.dist_to_river(ppos.x, ppos.z)
+		var canyon := clampf(1.0 - dist_river / 38.0, 0.0, 1.0) if ppos.z < 10.0 and ppos.z > -110.0 else 0.0
+		if ppos.y > 22.0 and ppos.y < 64.0:
+			canyon = maxf(canyon, 0.55)
+		AudioManager.update_altitude_ambience(ppos.y, canyon, atmo.get_wind_strength())
 	story.tick(delta)
 	var reduce: bool = GameState.settings["reduce_motion"]
 	player.camera.fov = lerpf(player.camera.fov, 62.0 + (0.0 if reduce else clampf(Vector2(player.velocity.x, player.velocity.z).length() - 4.0, 0.0, 3.0) * 2.0), 0.1)
+
+func _update_discovery_pois(delta: float) -> void:
+	if player == null:
+		return
+	var p2 := Vector2(player.global_position.x, player.global_position.z)
+	for id in poi_pulses.keys():
+		poi_pulses[id] = maxf(0.0, float(poi_pulses[id]) - delta)
+	var discovered: Array = GameState.data.get("discovered_pois", [])
+	var marks: Array = []
+	for poi in DISCOVERY_POIS:
+		var id: String = poi["id"]
+		var pos: Vector2 = poi["pos"]
+		var rad: float = float(poi["r"])
+		var d := p2.distance_to(pos)
+		if not discovered.has(id) and d <= rad:
+			if GameState.discover_poi(id):
+				poi_pulses[id] = 4.5
+				AudioManager.play_sfx("chime", -8.0)
+				var ico := "🌿" if poi["kind"] == "flora" else ("🪨" if poi["kind"] == "rocha" else ("💧" if poi["kind"] == "cachoeira" else "💎"))
+				hud.toast("%s Descoberto: %s" % [ico, poi["name"]], 3.8)
+				discovered = GameState.data.get("discovered_pois", [])
+		if discovered.has(id):
+			var rem := float(poi_pulses.get(id, 0.0))
+			var pulse := clampf(rem / 4.5, 0.0, 1.0) if rem > 0.0 else (0.35 if d <= rad * 1.45 else 0.0)
+			marks.append({"pos": pos, "kind": poi["kind"], "color": poi["color"], "pulse": pulse})
+	hud.discovered_markers = marks

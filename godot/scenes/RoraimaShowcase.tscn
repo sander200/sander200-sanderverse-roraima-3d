@@ -1,0 +1,67 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/RoraimaSceneBuilder.gd" id="1_builder"]
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_builder")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+
+[node name="CameraRig" type="Node3D" parent="."]
+
+[node name="MainCamera" type="Camera3D" parent="CameraRig"]
+current = true
+
+[node name="AtmosphereFog" type="Node3D" parent="."]
+
+[node name="BaseCloudFog" type="FogVolume" parent="AtmosphereFog"]
+
+[node name="SummitMistFog" type="FogVolume" parent="AtmosphereFog"]
+
+[node name="TerrainMesh" type="MeshInstance3D" parent="."]
+
+[node name="MonteRoraima" type="Node3D" parent="."]
+
+[node name="TepuyMesa" type="MeshInstance3D" parent="MonteRoraima"]
+
+[node name="CliffButtresses" type="MultiMeshInstance3D" parent="MonteRoraima"]
+
+[node name="QuebradaDeJaspe" type="Node3D" parent="."]
+
+[node name="JasperSlabsMM" type="MultiMeshInstance3D" parent="QuebradaDeJaspe"]
+
+[node name="WaterSystem" type="Node3D" parent="."]
+
+[node name="LagoonAndRiver" type="MeshInstance3D" parent="WaterSystem"]
+
+[node name="WaterfallSystem" type="Node3D" parent="."]
+
+[node name="WaterfallCurtain" type="MeshInstance3D" parent="WaterfallSystem"]
+
+[node name="WaterfallMist" type="GPUParticles3D" parent="WaterfallSystem"]
+
+[node name="WaterfallSpray" type="GPUParticles3D" parent="WaterfallSystem"]
+
+[node name="WaterfallSplash" type="GPUParticles3D" parent="WaterfallSystem"]
+
+[node name="PemonCultureProps" type="Node3D" parent="."]
+
+[node name="ChuruataPemon" type="Node3D" parent="PemonCultureProps"]
+
+[node name="CuriaraCanoe" type="MeshInstance3D" parent="PemonCultureProps"]
+
+[node name="StoneCairn" type="Node3D" parent="PemonCultureProps"]
+
+[node name="Vegetation" type="Node3D" parent="."]
+
+[node name="SavannaGrassMM" type="MultiMeshInstance3D" parent="Vegetation"]
+
+[node name="FernsMM" type="MultiMeshInstance3D" parent="Vegetation"]
+
+[node name="WetRocksMM" type="MultiMeshInstance3D" parent="Vegetation"]
+
+[node name="HangingLianasMM" type="MultiMeshInstance3D" parent="Vegetation"]
+
+[node name="MorichePalmsMM" type="MultiMeshInstance3D" parent="Vegetation"]

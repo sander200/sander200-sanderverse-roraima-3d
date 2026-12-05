@@ -24,7 +24,7 @@ func _ready() -> void:
 	_build_streams()
 	music = AudioStreamPlayer.new(); music.bus = "Music"; music.stream = get_stream("music"); music.volume_db = -14
 	add_child(music)
-	for n in ["jungle", "wind", "rain"]:
+	for n in ["jungle", "wind", "wind_summit", "rain"]:
 		var p := AudioStreamPlayer.new(); p.bus = "Ambience"; p.stream = get_stream(n); p.volume_db = -80
 		add_child(p); amb_players[n] = p
 	apply_volumes()
@@ -57,6 +57,20 @@ func set_layer(n: String, level: float) -> void:
 		return
 	var target := -60.0 if level <= 0.01 else linear_to_db(level) - 6.0
 	p.volume_db = lerpf(p.volume_db, target, 0.05)
+
+## Mistura dinâmica por altitude do Monte Roraima (vale de selva -> encosta -> vento forte no cume)
+func update_altitude_ambience(altitude: float, canyon_factor: float, wind_strength: float) -> void:
+	var alt_norm := clampf(altitude / 70.0, 0.0, 1.0)
+	var lowland := clampf(1.0 - maxf(0.0, altitude - 10.0) / 30.0, 0.0, 1.0)
+	var summit := clampf((altitude - 42.0) / 26.0, 0.0, 1.0)
+	set_layer("jungle", lowland * 0.72)
+	set_layer("wind", clampf(0.14 + alt_norm * 0.55 + wind_strength * 0.28, 0.0, 1.0))
+	set_layer("wind_summit", clampf(summit * (0.68 + wind_strength * 0.32) + canyon_factor * 0.18, 0.0, 1.0))
+	var bus_idx := AudioServer.get_bus_index("Ambience")
+	if bus_idx >= 0 and AudioServer.get_bus_effect_count(bus_idx) > 0:
+		var fx := AudioServer.get_bus_effect(bus_idx, 0)
+		if fx is AudioEffectReverb:
+			fx.wet = lerpf(fx.wet, 0.10 + canyon_factor * 0.36 + summit * 0.14, 0.06)
 
 func play_sfx(n: String, vol_db := 0.0, pitch := 1.0) -> void:
 	var p := AudioStreamPlayer.new()
@@ -129,6 +143,13 @@ func _build_streams() -> void:
 	streams["river"] = _wav(_noise(6.0, 0.08, 1.6, 0.35, 0.25), true)
 	streams["waterfall"] = _wav(_noise(5.0, 0.22, 1.4, 0.8, 0.15), true)
 	streams["wind"] = _wav(_noise(8.0, 0.03, 3.0, 0.12, 0.8), true)
+	# Vento forte + assobio agudo de altitude para o topo do Monte Roraima
+	var gale := _noise(7.0, 0.14, 1.9, 0.24, 0.55)
+	for i in gale.size():
+		var ph := float(i) / RATE
+		var howl := sin(TAU * (640.0 + 180.0 * sin(TAU * 0.19 * ph)) * ph) * (0.5 + 0.5 * sin(TAU * 0.31 * ph))
+		gale[i] = clampf(gale[i] + howl * 0.085, -1.0, 1.0)
+	streams["wind_summit"] = _wav(gale, true)
 	var rain := _noise(4.0, 0.6, 0.35)
 	for k in 260:
 		var p := _rng.randi_range(0, rain.size() - 200)

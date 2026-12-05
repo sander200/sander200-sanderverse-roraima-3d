@@ -160,6 +160,22 @@ export const DIALOGUES: Record<string, { who: string; text: string }[]> = {
     { who: 'Sander', text: 'Ahí está el abuelo Ramón, junto a las piedras.' },
   ],
   primer_hallazgo: [{ who: 'Sander', text: 'Luna diría: «Foto, tío, no lo toques». Llévate solo fotos, deja solo huellas.' }],
+  luna_playa: [
+    { who: 'Luna', text: '¡Tío Sander! Anoté en mi libreta las orquídeas y las ranitas negras de arenisca que vimos junto a la laguna.' },
+    { who: 'Luna', text: 'Recuerda nuestra regla de exploradores: «Foto, tío, no lo toques». ¡Si encuentras una reliquia brillante, tómale foto para el diario!' },
+  ],
+  montiel_campo: [
+    { who: 'Dra. Montiel', text: 'Sander, qué bueno verte antes de que subas por el Carrao. Estoy midiendo los sedimentos y cristales de cuarzo en la orilla.' },
+    { who: 'Dra. Montiel', text: 'Mi radio está en el canal de Guardaparques. Si ves balsas ilegales o agua turbia por mercurio en el Cañón del Diablo, avísame de inmediato.' },
+  ],
+  krim_playa: [
+    { who: 'Krim', text: '¡Ey, Sander! ¿Vas a subir en la curiara hasta el salto? El abuelo Ramón dice que hoy las nubes del Auyantepuy guardan un brillo raro.' },
+    { who: 'Krim', text: 'Ojo con ese señor de camisa de flores cerca del embarcadero… anda preguntando por oro y por los mapas de tu papá.' },
+  ],
+  caiman_playa: [
+    { who: 'Caimán', text: 'Así que tú eres el muchacho de Ernesto… Qué pequeño es Canaima, ¿eh? Todos buscando piedras brillantes en el mismo río.' },
+    { who: 'Caimán', text: 'Un consejo gratis, chamo: el tepuy es demasiado grande para andar metiendo las narices donde ya hay dueños. Sigue con tus foticos y no te cruces con mis balsas.' },
+  ],
   pista_enigma: [{ who: 'Abuelo Ramón', text: 'Mira la cara blanca tallada en cada piedra: por ahí sale la luz. Haz que mire a la siguiente piedra, y la última, al altar.' }],
   luz_cima: [
     { who: 'Sander', text: '¿Qué es esa columna de luz sobre el Auyantepuy? Papá la dibujó en la última página del diario…' },
@@ -534,22 +550,52 @@ export interface PhotoFilterDef {
   saturation: number;
   contrast: number;
   vignette: number;
+  /** Soft romantic highlight halation/diffusion (e.g. Telenovela) */
+  dreamGlow?: number;
+  /** Subtle 35mm organic film grain (e.g. Cine Documental / Analógica) */
+  grain?: number;
+  /** Shadow split-toning RGB offset */
+  shadowTint?: [number, number, number];
 }
 
 export const PHOTO_FILTERS: PhotoFilterDef[] = [
   { id: 'natural', name: 'Natural', tint: [1.0, 1.0, 1.0], sunset: [0.0, 0.0, 0.0], saturation: 1.0, contrast: 1.0, vignette: 0.14 },
-  { id: 'atardecer', name: 'Atardecer Roraima', tint: [1.14, 0.94, 0.78], sunset: [0.22, 0.06, 0.12], saturation: 1.22, contrast: 1.12, vignette: 0.34 },
-  { id: 'kerepakupai', name: 'Bruma Kerepakupai', tint: [0.88, 1.02, 1.12], sunset: [0.02, 0.08, 0.14], saturation: 0.92, contrast: 1.06, vignette: 0.28 },
+  {
+    id: 'telenovela',
+    name: 'Telenovela',
+    tint: [1.14, 1.02, 0.88],
+    sunset: [0.24, 0.14, 0.06],
+    saturation: 1.24,
+    contrast: 0.94,
+    vignette: 0.24,
+    dreamGlow: 0.44,
+    grain: 0.012,
+    shadowTint: [0.05, 0.02, -0.01],
+  },
+  {
+    id: 'documental',
+    name: 'Cine Documental',
+    tint: [0.96, 1.02, 1.03],
+    sunset: [0.08, 0.04, 0.0],
+    saturation: 0.90,
+    contrast: 1.18,
+    vignette: 0.34,
+    dreamGlow: 0.04,
+    grain: 0.042,
+    shadowTint: [-0.04, 0.015, 0.055],
+  },
+  { id: 'atardecer', name: 'Atardecer Roraima', tint: [1.16, 0.92, 0.76], sunset: [0.26, 0.06, 0.10], saturation: 1.22, contrast: 1.12, vignette: 0.34, dreamGlow: 0.12 },
+  { id: 'kerepakupai', name: 'Bruma Kerepakupai', tint: [0.88, 1.02, 1.12], sunset: [0.02, 0.08, 0.14], saturation: 0.92, contrast: 1.06, vignette: 0.28, shadowTint: [-0.02, 0.02, 0.05] },
   { id: 'sabana', name: 'Oro de Sabana', tint: [1.16, 1.04, 0.76], sunset: [0.16, 0.10, 0.0], saturation: 1.18, contrast: 1.08, vignette: 0.24 },
-  { id: 'cuarzo', name: 'Cuarzo Rosado', tint: [1.12, 0.90, 1.02], sunset: [0.18, 0.05, 0.14], saturation: 1.1, contrast: 1.05, vignette: 0.30 },
-  { id: 'ernesto', name: 'Analógica Ernesto', tint: [1.08, 0.96, 0.80], sunset: [0.10, 0.06, 0.02], saturation: 0.52, contrast: 1.16, vignette: 0.48 },
+  { id: 'cuarzo', name: 'Cuarzo Rosado', tint: [1.12, 0.90, 1.02], sunset: [0.18, 0.05, 0.14], saturation: 1.1, contrast: 1.05, vignette: 0.30, dreamGlow: 0.16 },
+  { id: 'ernesto', name: 'Analógica Ernesto', tint: [1.08, 0.96, 0.80], sunset: [0.10, 0.06, 0.02], saturation: 0.52, contrast: 1.16, vignette: 0.48, grain: 0.068, shadowTint: [0.03, 0.01, -0.02] },
 ];
 
 export const CONTROLS: [string, string][] = [
   ['W A S D / flechas', 'Moverse / remar'], ['Ratón / rueda', 'Cámara (clic para capturar) / acercar-alejar'], ['Shift', 'Correr (gasta resistencia)'],
   ['Espacio', 'Saltar'], ['E', 'Interactuar / pistas / pruebas / curiara'], ['Q', 'Pulso de Ernesto (detecta pistas, pruebas y objetivos)'],
   ['1', 'Beber de la cantimplora'], ['J', 'Abrir Diario de Viaje directamente'],
-  ['Tab o I', 'Galería, Diario de Viaje, logros, mochila, vestimentas, mapa'], ['M', 'Minimapa'], ['P', 'Modo foto (bokeh, filtros y captura)'], ['T', 'Avanzar ciclo atmosférico (amanecer → atardecer)'], ['Esc', 'Pausa'],
+  ['Tab o I', 'Galería, Diario de Viaje, logros, mochila, vestimentas, mapa'], ['M', 'Minimapa'], ['P', 'Modo foto cinematográfico (DOF, apertura, enfoque, filtros)'], ['T', 'Avanzar ciclo solar de 24 horas'], ['Esc', 'Pausa'],
 ];
 
 export const TOUCH_HELP: [string, string][] = [

@@ -3,6 +3,7 @@ import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUti
 import { heightAt, mesaInfo, RAMP } from './terrain';
 import { mulberry32 } from './noise';
 import { MESAS } from './layout';
+import { createInstancedLOD, type LODController } from './lod';
 
 // Cima del Auyantepuy (estilo Roraima): laberinto de roca negra, grietas con nubes,
 // Valle de los Cristales, flora endémica y las ruinas del árbol Wazacá.
@@ -52,7 +53,7 @@ function distToPath(x: number, z: number) {
 
 export interface Blocker { x: number; z: number; r: number; }
 
-export function buildSummit(density = 1) {
+export function buildSummit(density = 1, lod?: LODController) {
   const group = new THREE.Group(); group.name = 'cima';
   const rnd = mulberry32(42);
   const d = new THREE.Object3D();
@@ -73,6 +74,18 @@ export function buildSummit(density = 1) {
     for (let i = 0; i < p.count; i++) { const n = Math.sin(p.getX(i) * 3.1 + p.getY(i) * 1.7) * 0.12; p.setX(i, p.getX(i) * (1 + n)); p.setZ(i, p.getZ(i) * (1 - n)); }
     g.computeVertexNormals(); return g;
   })();
+  const rockL1 = (() => {
+    const g = new THREE.CylinderGeometry(1.3, 1.15, 8.8, 5, 1);
+    g.translate(0, 4.4, 0);
+    g.computeVertexNormals();
+    return g;
+  })();
+  const rockL2 = (() => {
+    const g = new THREE.BoxGeometry(2.2, 8.6, 2.2);
+    g.translate(0, 4.3, 0);
+    g.computeVertexNormals();
+    return g;
+  })();
   const rockMat = new THREE.MeshStandardMaterial({ color: 0x2b2826, roughness: 0.95, flatShading: true });
   rockMat.onBeforeCompile = sh => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n\n#ifdef USE_INSTANCING\nvW = (modelMatrix * instanceMatrix * vec4(transformed,1.0)).xyz;\n#else\nvW = (modelMatrix * vec4(transformed,1.0)).xyz;\n#endif\n');
@@ -81,9 +94,18 @@ export function buildSummit(density = 1) {
       float band = 0.5 + 0.5 * sin(vW.y * 3.0);
       diffuseColor.rgb = mix(vec3(0.33, 0.25, 0.22), vec3(0.06, 0.06, 0.06), 0.55 + 0.35 * streak) * (0.85 + 0.25 * band);`);
   };
+  const rockFarMat = new THREE.MeshLambertMaterial({ color: 0x1d1b1a });
   const nRocks = Math.round(140 * Math.max(0.6, density));
-  const rocks = new THREE.InstancedMesh(rockGeo, rockMat, nRocks);
-  rocks.castShadow = true; rocks.receiveShadow = true;
+  const rocksLOD = createInstancedLOD(nRocks, {
+    lod0Geo: rockGeo, lod0Mat: rockMat,
+    lod1Geo: rockL1, lod1Mat: rockMat,
+    lod2Geo: rockL2, lod2Mat: rockFarMat,
+    distances: [85, 195, 360],
+    castShadow: true, receiveShadow: true, name: 'LOD_SummitRocks',
+  });
+  group.add(rocksLOD.group);
+  lod?.register(rocksLOD);
+
   let placed = 0, tries = 0;
   const mc = at(85, 0);
   while (placed < nRocks && tries < 6000) {
@@ -93,10 +115,10 @@ export function buildSummit(density = 1) {
     if (!onTop(x, z) || distToPath(x, z) < 4.2 || Math.hypot(x - SUMMIT.wazaca.x, z - SUMMIT.wazaca.z) < 26 || Math.hypot(x - SUMMIT.crystals.x, z - SUMMIT.crystals.z) < 14) continue;
     const sc = 1.6 + rnd() * 2.2, sy = 1.2 + rnd() * 1.8;
     d.position.set(x, heightAt(x, z) - 0.5, z); d.rotation.set(0, rnd() * 6.28, 0); d.scale.set(sc, sy, sc * (0.8 + rnd() * 0.4)); d.updateMatrix();
-    rocks.setMatrixAt(placed++, d.matrix);
+    rocksLOD.setInstance(placed++, d.matrix);
     blockers.push({ x, z, r: sc * 1.15 });
   }
-  rocks.count = placed; group.add(rocks);
+  rocksLOD.finalize(placed);
 
   // --- grieta con nubes (abismo) ---
   {
