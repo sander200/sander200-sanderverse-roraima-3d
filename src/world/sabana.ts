@@ -15,6 +15,9 @@ export function buildSabana(quality: 'alta' | 'baja', lod?: LODController) {
   const rnd = mulberry32(99);
   const uTime = { value: 0 };
   const uWind = { value: new THREE.Vector2(0.25, 0.12) };
+  const uSunDir = { value: new THREE.Vector3(0.58, 0.42, 0.38).normalize() };
+  const uSunColor = { value: new THREE.Color(0xffd699) };
+  const uNight = { value: 0.0 };
   // Posición actual de Ka, dirección/velocidad suavizada y estela elástica para rebote natural
   const uPlayerPos = { value: new THREE.Vector3(0, -999, 0) };
   const uPlayerMove = { value: new THREE.Vector3(0, 0, 0) }; // x,z = dir movimiento, y = rapidez 0..1
@@ -41,6 +44,9 @@ export function buildSabana(quality: 'alta' | 'baja', lod?: LODController) {
   grassMat.onBeforeCompile = sh => {
     sh.uniforms.uTime = uTime;
     sh.uniforms.uWind = uWind;
+    sh.uniforms.uSunDir = uSunDir;
+    sh.uniforms.uSunColor = uSunColor;
+    sh.uniforms.uNight = uNight;
     sh.uniforms.uPlayerPos = uPlayerPos;
     sh.uniforms.uPlayerMove = uPlayerMove;
     sh.uniforms.uWake = uWake;
@@ -51,17 +57,26 @@ uniform vec2 uWind;
 uniform vec3 uPlayerPos;
 uniform vec3 uPlayerMove;
 uniform vec4 uWake;
-varying float vH;`)
+varying float vH;
+varying vec3 vGrassWPos;
+float gHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float gNoise(vec2 p){
+  vec2 i = floor(p); vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), f.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vH = position.y;
         vec3 ip = instanceMatrix[3].xyz;
         float hNorm = clamp(position.y / 0.6, 0.0, 1.0);
         float bend = hNorm * hNorm;
-        float wMag = length(uWind);
-        float sway = sin(uTime * (1.8 + wMag * 1.4) + ip.x * 0.15 + ip.z * 0.11) * (0.5 + wMag * 0.45) + sin(uTime * 3.4 + ip.x * 0.4) * 0.22;
-        vec3 worldDisp = vec3(sway * 0.16 + uWind.x * 0.2, 0.0, sway * 0.08 + uWind.y * 0.2);
+        float wMag = max(length(uWind), 0.12);
+        vec2 wDir = uWind / wMag;
+        float gustN = gNoise(ip.xz * 0.055 - wDir * uTime * (0.55 + wMag * 0.55)) * 2.0 - 1.0;
+        float sway = gustN * (0.45 + wMag * 0.55) + sin(uTime * 3.1 + ip.x * 0.35 + ip.z * 0.28) * 0.22;
+        vec3 worldDisp = vec3(wDir.x * (sway * 0.24 + wMag * 0.18), 0.0, wDir.y * (sway * 0.24 + wMag * 0.18));
 
-        // Reacción física al paso de Ka (empuje radial real en espacio mundo + estela de retorno)
+        // Reacción física al paso de Sander (empuje radial real en espacio mundo + estela de retorno)
         vec2 toPlant = ip.xz - uPlayerPos.xz;
         float distP = length(toPlant);
         float yMaskP = 1.0 - smoothstep(1.2, 3.0, abs(ip.y - uPlayerPos.y));
@@ -89,15 +104,20 @@ varying float vH;`)
         vec3 az = normalize(instanceMatrix[2].xyz + vec3(0.0, 0.0, 1e-5));
         transformed.x += dot(worldDisp, ax) * bend;
         transformed.z += dot(worldDisp, az) * bend;
-        transformed.y *= 1.0 - clamp(totalPush, 0.0, 1.0) * 0.44 * bend;`);
+        transformed.y *= 1.0 - clamp(totalPush, 0.0, 1.0) * 0.44 * bend;
+        vGrassWPos = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vH;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uSunDir;\nuniform vec3 uSunColor;\nuniform float uNight;\nvarying float vH;\nvarying vec3 vGrassWPos;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         float tip = clamp(vH / 0.72, 0.0, 1.0);
-        // Raiz esmeralda profunda -> pontas dourado-lima iluminadas (realismo anime)
-        diffuseColor.rgb *= mix(vec3(0.36, 0.46, 0.28), vec3(1.26, 1.24, 0.86), smoothstep(0.0, 0.92, tip));`);
+        diffuseColor.rgb *= mix(vec3(0.36, 0.48, 0.26), vec3(1.26, 1.24, 0.86), smoothstep(0.0, 0.92, tip));`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        vec3 gView = normalize(cameraPosition - vGrassWPos);
+        float gBack = pow(clamp(dot(gView, -normalize(uSunDir)), 0.0, 1.0), 3.0);
+        float dayG = 1.0 - smoothstep(0.25, 0.82, uNight);
+        totalEmissiveRadiance += diffuseColor.rgb * uSunColor * (0.14 + gBack * 0.85) * tip * 0.58 * dayG;`);
   };
-  grassMat.customProgramCacheKey = () => 'sabana-grass-pbr-anime-v3';
+  grassMat.customProgramCacheKey = () => 'sabana-grass-pbr-sss-v4';
   const CELLS = quality === 'alta' ? 50 : 32, SP = quality === 'alta' ? 1.65 : 2.15;
   const grass = new THREE.InstancedMesh(grassGeo, grassMat, CELLS * CELLS);
   grass.frustumCulled = false; grass.receiveShadow = true;
@@ -165,6 +185,9 @@ varying float vH;`)
   fernMat.onBeforeCompile = sh => {
     sh.uniforms.uTime = uTime;
     sh.uniforms.uWind = uWind;
+    sh.uniforms.uSunDir = uSunDir;
+    sh.uniforms.uSunColor = uSunColor;
+    sh.uniforms.uNight = uNight;
     sh.uniforms.uPlayerPos = uPlayerPos;
     sh.uniforms.uPlayerMove = uPlayerMove;
     sh.uniforms.uWake = uWake;
@@ -174,15 +197,18 @@ uniform float uTime;
 uniform vec2 uWind;
 uniform vec3 uPlayerPos;
 uniform vec3 uPlayerMove;
-uniform vec4 uWake;`)
+uniform vec4 uWake;
+varying vec3 vFernWPos;
+varying float vFernTip;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vec3 ip = instanceMatrix[3].xyz;
         float frondReach = clamp(length(position.xz) * 0.85 + max(position.y, 0.0) * 0.65, 0.0, 1.25);
+        vFernTip = clamp(frondReach, 0.0, 1.0);
         float tipFlex = frondReach * frondReach;
 
         float wMag = length(uWind);
-        float fSway = sin(uTime * (1.6 + wMag * 1.1) + ip.x * 0.22 + ip.z * 0.17) * (0.06 + wMag * 0.06);
-        vec3 worldDisp = vec3(fSway + uWind.x * 0.1, 0.0, fSway * 0.65 + uWind.y * 0.1);
+        float fSway = sin(uTime * (1.6 + wMag * 1.1) + ip.x * 0.22 + ip.z * 0.17) * (0.07 + wMag * 0.07);
+        vec3 worldDisp = vec3(fSway + uWind.x * 0.12, 0.0, fSway * 0.65 + uWind.y * 0.12);
 
         vec2 toFern = ip.xz - uPlayerPos.xz;
         float distP = length(toFern);
@@ -210,13 +236,19 @@ uniform vec4 uWake;`)
         vec3 az = normalize(instanceMatrix[2].xyz + vec3(0.0, 0.0, 1e-5));
         transformed.x += dot(worldDisp, ax) * tipFlex;
         transformed.z += dot(worldDisp, az) * tipFlex;
-        transformed.y -= clamp(totalPush, 0.0, 1.1) * 0.34 * tipFlex;`);
+        transformed.y -= clamp(totalPush, 0.0, 1.1) * 0.34 * tipFlex;
+        vFernWPos = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <dithering_fragment>', `#include <dithering_fragment>
-        // Translucidez solar sutil nas frondes úmidas de samambaia
-        gl_FragColor.rgb += diffuseColor.rgb * vec3(0.08, 0.12, 0.03);`);
+      .replace('#include <common>', '#include <common>\nuniform vec3 uSunDir;\nuniform vec3 uSunColor;\nuniform float uNight;\nvarying vec3 vFernWPos;\nvarying float vFernTip;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        // Subsurface Scattering verde-esmeralda vibrante nas frondes úmidas de samambaia
+        vec3 fView = normalize(cameraPosition - vFernWPos);
+        float fBack = pow(clamp(dot(fView, -normalize(uSunDir)), 0.0, 1.0), 2.6);
+        float dayF = 1.0 - smoothstep(0.25, 0.82, uNight);
+        vec3 sssCol = mix(diffuseColor.rgb * vec3(0.42, 1.48, 0.36), vec3(0.18, 0.92, 0.36), 0.32);
+        totalEmissiveRadiance += sssCol * uSunColor * (0.16 + fBack * 0.88) * (0.35 + 0.65 * vFernTip) * 0.72 * dayF;`);
   };
-  fernMat.customProgramCacheKey = () => 'sabana-fern-feathery-v4';
+  fernMat.customProgramCacheKey = () => 'sabana-fern-sss-v5';
 
   const nF = quality === 'alta' ? 1120 : 480;
   const ferns = new THREE.InstancedMesh(fernGeo, fernMat, nF);
@@ -539,9 +571,22 @@ float bNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(b
 
   const prevPlayer = new THREE.Vector3();
   let hasPrev = false;
-  const update = (t: number, player: THREE.Vector3, windX = 0.25, windZ = 0.12, dt = 0.016, playerSpeed = 0) => {
+  const update = (
+    t: number,
+    player: THREE.Vector3,
+    windX = 0.25,
+    windZ = 0.12,
+    dt = 0.016,
+    playerSpeed = 0,
+    sunDir?: THREE.Vector3,
+    sunColor?: THREE.Color,
+    nightFactor = 0,
+  ) => {
     uTime.value = t;
     uWind.value.set(windX, windZ);
+    if (sunDir) uSunDir.value.copy(sunDir).normalize();
+    if (sunColor) uSunColor.value.copy(sunColor);
+    uNight.value = nightFactor;
     if (!hasPrev) {
       prevPlayer.copy(player);
       uPlayerPos.value.copy(player);

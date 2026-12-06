@@ -8,6 +8,7 @@ extends Node3D
 
 const GrassShader := preload("res://shaders/grass.gdshader")
 const FoliageShader := preload("res://shaders/foliage.gdshader")
+const PandoraFoliageShader := preload("res://shaders/pandora_foliage.gdshader")
 const FoliageWindShader := preload("res://shaders/foliage_wind.gdshader")
 const FoliageSpawnerScript := preload("res://scripts/foliage_spawner.gd")
 
@@ -29,7 +30,9 @@ func build(w, quality: String) -> void:
 
 	_grass(density)
 	_trees()
+	_colossal_aerial_trees(density)
 	_ferns(density)
+	_heliamphora_and_bromeliads(density)
 	_lianas(density)
 	_bushes(density)
 	_rocks()
@@ -669,3 +672,182 @@ func _roraima_orchid_clusters(density: float) -> void:
 	spawner.set("instance_count", int(1200 * density))
 	spawner.set("area_size", Vector2(90.0, 90.0))
 	add_child(spawner)
+
+# ---------- 8. Árvores Colossais, Heliamphora, Drosera roraimae, Orquídeas Selvagens e Bromélias (Canaima 4K) ----------
+func _canaima_foliage_mat(base_c: Color, tip_c: Color, wind: float, sway_h: float, clearcoat := 0.24) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = PandoraFoliageShader
+	m.set_shader_parameter("base_color", base_c)
+	m.set_shader_parameter("tip_color", tip_c)
+	m.set_shader_parameter("wind_strength", wind)
+	m.set_shader_parameter("sway_height_ref", sway_h)
+	m.set_shader_parameter("clearcoat_val", clearcoat)
+	return m
+
+func _colossal_tree_mesh(lod1 := false) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var H := 17.0
+	var segs := 5 if lod1 else 8
+	var rings := 2 if lod1 else 6
+	var bark := Color(0.30, 0.24, 0.18, 0.0)
+	for k in rings:
+		var t0 := float(k) / rings; var t1 := float(k + 1) / rings
+		var r0 := lerpf(1.55, 0.65, pow(t0, 0.55)); var r1 := lerpf(1.55, 0.65, pow(t1, 0.55))
+		for s in segs:
+			var a0 := TAU * s / segs; var a1 := TAU * (s + 1) / segs
+			var p := [
+				Vector3(cos(a0) * r0, t0 * H * 0.82, sin(a0) * r0),
+				Vector3(cos(a1) * r0, t0 * H * 0.82, sin(a1) * r0),
+				Vector3(cos(a1) * r1, t1 * H * 0.82, sin(a1) * r1),
+				Vector3(cos(a0) * r1, t1 * H * 0.82, sin(a0) * r1),
+			]
+			for v in [p[0], p[2], p[1], p[0], p[3], p[2]]:
+				st.set_color(bark); st.add_vertex(v)
+	if not lod1:
+		for i in 5:
+			var a := TAU * float(i) / 5.0
+			var d := Vector3(cos(a), 0.0, sin(a))
+			var side := Vector3(-d.z, 0.0, d.x) * 0.16
+			var p_top := d * 1.0 + Vector3(0.0, H * 0.50, 0.0)
+			var p_mid := d * 2.8 + Vector3(0.0, H * 0.24, 0.0)
+			var p_bot := d * 3.8
+			for seg in [[p_top, p_mid], [p_mid, p_bot]]:
+				var a_pt: Vector3 = seg[0]; var b_pt: Vector3 = seg[1]
+				for v in [a_pt - side, a_pt + side, b_pt + side, a_pt - side, b_pt + side, b_pt - side]:
+					st.set_color(bark); st.add_vertex(v)
+	var canopy_pts := [Vector3(0.0, H * 0.90, 0.0), Vector3(3.4, H * 0.82, 1.6), Vector3(-3.2, H * 0.84, -1.8)]
+	for idx in (1 if lod1 else canopy_pts.size()):
+		_blob(st, canopy_pts[idx], 4.6 if idx == 0 else 3.4, Color(0.18, 0.44, 0.17, 0.35), 0 if lod1 else 1, 0.20)
+	st.generate_normals()
+	return st.commit()
+
+func _colossal_aerial_trees(density: float) -> void:
+	var l0 := _colossal_tree_mesh(false)
+	var l1 := _colossal_tree_mesh(true)
+	var l2 := _tree_lod2_mesh(17.0, 5.2, Color(0.18, 0.44, 0.17))
+	var xf := []
+	var target_n := int(38 * density)
+	var tries := 0
+	while xf.size() < target_n and tries < 1800:
+		tries += 1
+		var x := rng.randf_range(-175.0, 175.0); var z := rng.randf_range(-165.0, 175.0)
+		var y: float = world.h_at(x, z)
+		if y < 0.8 or Terrain.on_summit(x, z, y): continue
+		if Terrain.trail(x, z) > 0.12 or Terrain.sand(x, z) > 0.35 or _near_poi(x, z, 11.0): continue
+		if Terrain.moisture(x, z) < 0.56 or world.normal_at(x, z).y < 0.82: continue
+		var s := rng.randf_range(0.88, 1.38)
+		xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(x, y - 0.35, z)))
+		_trunk(x, y, z, 1.25 * s)
+		liana_anchors.append(Vector3(x, y + 11.2 * s, z))
+	_add_mm_lod(l0, l1, l2, xf, 95.0, 200.0, 340.0, true, _foliage_mat(), _far_mat(), 85.0)
+
+func _heliamphora_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for p in 5:
+		var ang := TAU * float(p) / 5.0
+		var dir := Vector3(cos(ang), 0.0, sin(ang))
+		var side := Vector3(-dir.z, 0.0, dir.x)
+		var h := 0.72 + float(p % 2) * 0.24
+		var base := dir * 0.08
+		var mid := dir * 0.22 + Vector3(0.0, h * 0.58, 0.0)
+		var rim := dir * 0.32 + Vector3(0.0, h, 0.0)
+		for v in [base - side * 0.05, base + side * 0.05, mid + side * 0.13, base - side * 0.05, mid + side * 0.13, mid - side * 0.13, mid - side * 0.13, mid + side * 0.13, rim]:
+			st.set_color(Color(1.0, 1.0, 1.0, 1.0)); st.add_vertex(v)
+	st.generate_normals()
+	return st.commit()
+
+func _drosera_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 10:
+		var ang := TAU * float(i) / 10.0
+		var dir := Vector3(cos(ang), 0.0, sin(ang))
+		var side := Vector3(-dir.z, 0.0, dir.x) * 0.045
+		var len_r := 0.30 if i % 2 == 0 else 0.20
+		var mid := dir * (len_r * 0.55) + Vector3(0.0, 0.09, 0.0)
+		var tip := dir * len_r + Vector3(0.0, 0.12 if i % 2 == 1 else 0.06, 0.0)
+		for v in [Vector3.ZERO - side * 0.4, Vector3.ZERO + side * 0.4, mid + side, Vector3.ZERO - side * 0.4, mid + side, mid - side, mid - side, mid + side, tip]:
+			st.set_color(Color(1.0, 1.0, 1.0, 1.0)); st.add_vertex(v)
+	st.generate_normals()
+	return st.commit()
+
+func _wild_orchid_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var leaf_col := Color(0.20, 0.44, 0.17, 1.0)
+	var petal_col := Color(0.84, 0.48, 0.70, 1.0)
+	var lip_col := Color(0.58, 0.16, 0.38, 1.0)
+	for l in 4:
+		var ang := TAU * float(l) / 4.0 + 0.3
+		var d := Vector3(cos(ang), 0.0, sin(ang))
+		var s := Vector3(-d.z, 0.0, d.x) * 0.08
+		var mid := d * 0.26 + Vector3(0.0, 0.24, 0.0)
+		var tip := d * 0.48 + Vector3(0.0, 0.14, 0.0)
+		for v in [Vector3.ZERO - s * 0.4, Vector3.ZERO + s * 0.4, mid + s, Vector3.ZERO - s * 0.4, mid + s, mid - s, mid - s, mid + s, tip]:
+			st.set_color(leaf_col); st.add_vertex(v)
+	# Haste floral e pétalas de Cattleya / Sobralia
+	var top := Vector3(0.08, 0.72, 0.04)
+	for p in 5:
+		var pa := TAU * float(p) / 5.0
+		var pd := Vector3(cos(pa), 0.25, sin(pa)).normalized()
+		var ps := Vector3(-pd.z, 0.0, pd.x) * 0.055
+		var pt := top + pd * 0.16
+		var col := lip_col if p == 0 else petal_col
+		for v in [top - ps, top + ps, pt]:
+			st.set_color(col); st.add_vertex(v)
+	st.generate_normals()
+	return st.commit()
+
+func _bromeliad_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for b in 9:
+		var ang := TAU * float(b) / 9.0
+		var dir := Vector3(cos(ang), 0.0, sin(ang))
+		var side := Vector3(-dir.z, 0.0, dir.x) * 0.14
+		var mid := dir * 0.45 + Vector3(0.0, 0.36, 0.0)
+		var tip := dir * 0.88 + Vector3(0.0, 0.12, 0.0)
+		for v in [Vector3.ZERO - side * 0.5, Vector3.ZERO + side * 0.5, mid + side, Vector3.ZERO - side * 0.5, mid + side, mid - side, mid - side, mid + side, tip]:
+			st.set_color(Color(1.0, 1.0, 1.0, 1.0)); st.add_vertex(v)
+	st.generate_normals()
+	return st.commit()
+
+func _heliamphora_and_bromeliads(density: float) -> void:
+	var heli_xf := []
+	var drosera_xf := []
+	var orchid_xf := []
+	var brom_xf := []
+	var target_h := int(240 * density)
+	var target_d := int(200 * density)
+	var target_o := int(180 * density)
+	var target_b := int(320 * density)
+	for _i in range(4800):
+		if heli_xf.size() >= target_h and drosera_xf.size() >= target_d and orchid_xf.size() >= target_o and brom_xf.size() >= target_b:
+			break
+		var x := rng.randf_range(-185.0, 185.0); var z := rng.randf_range(-175.0, 185.0)
+		var y: float = world.h_at(x, z)
+		if y < 0.35 or Terrain.trail(x, z) > 0.35: continue
+		if world.normal_at(x, z).y < 0.66: continue
+		var on_sum := Terrain.on_summit(x, z, y)
+		var moist := Terrain.moisture(x, z)
+		var s := rng.randf_range(0.75, 1.45)
+		var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(x, y - 0.04, z))
+		if (on_sum or moist > 0.64) and heli_xf.size() < target_h:
+			heli_xf.append(xf)
+		elif (on_sum or moist > 0.60) and drosera_xf.size() < target_d:
+			drosera_xf.append(xf)
+		elif moist > 0.54 and orchid_xf.size() < target_o:
+			orchid_xf.append(xf)
+		elif moist > 0.46 and brom_xf.size() < target_b:
+			brom_xf.append(xf)
+
+	var heli_mat := _canaima_foliage_mat(Color(0.22, 0.42, 0.16), Color(0.68, 0.22, 0.26), 0.24, 0.95, 0.32)
+	var drosera_mat := _canaima_foliage_mat(Color(0.36, 0.12, 0.10), Color(0.76, 0.16, 0.18), 0.14, 0.35, 0.92)
+	var orchid_mat := _canaima_foliage_mat(Color(0.92, 0.94, 0.92), Color(1.0, 0.98, 1.0), 0.22, 0.85, 0.18)
+	var brom_mat := _canaima_foliage_mat(Color(0.15, 0.44, 0.15), Color(0.74, 0.30, 0.16), 0.26, 0.85, 0.24)
+	_add_mm_lod(_heliamphora_mesh(), null, null, heli_xf, 56.0, 56.0, 56.0, false, heli_mat, _far_mat(), 55.0)
+	_add_mm_lod(_drosera_mesh(), null, null, drosera_xf, 42.0, 42.0, 42.0, false, drosera_mat, _far_mat(), 45.0)
+	_add_mm_lod(_wild_orchid_mesh(), null, null, orchid_xf, 52.0, 52.0, 52.0, false, orchid_mat, _far_mat(), 50.0)
+	_add_mm_lod(_bromeliad_mesh(), null, null, brom_xf, 62.0, 62.0, 62.0, false, brom_mat, _far_mat(), 55.0)

@@ -16,27 +16,56 @@ const FILTERS := [
 	{
 		"id": "natural", "name": "Natural",
 		"tint": Vector3(1.0, 1.0, 1.0), "sunset": Vector3(0.0, 0.0, 0.0), "shadow": Vector3(0.0, 0.0, 0.0),
-		"sat": 1.0, "contrast": 1.0, "vig": 0.14, "glow": 0.0, "grain": 0.0,
+		"sat": 1.02, "contrast": 1.04, "sharpness": 0.25, "clarity": 0.15, "polarize": 0.08, "mono": 0.0,
+		"vig": 0.14, "glow": 0.0, "grain": 0.0,
+	},
+	{
+		"id": "polarizador_cpl", "name": "Polarizador CPL",
+		"tint": Vector3(0.99, 1.01, 1.03), "sunset": Vector3(0.06, 0.04, 0.0), "shadow": Vector3(-0.015, 0.01, 0.025),
+		"sat": 1.15, "contrast": 1.18, "sharpness": 0.62, "clarity": 0.44, "polarize": 0.82, "mono": 0.0,
+		"vig": 0.24, "glow": 0.0, "grain": 0.0,
+	},
+	{
+		"id": "zeiss_geologico", "name": "Zeiss Geológico",
+		"tint": Vector3(1.03, 1.01, 0.98), "sunset": Vector3(0.08, 0.04, 0.01), "shadow": Vector3(-0.018, 0.008, 0.024),
+		"sat": 1.08, "contrast": 1.24, "sharpness": 0.86, "clarity": 0.64, "polarize": 0.38, "mono": 0.0,
+		"vig": 0.28, "glow": 0.0, "grain": 0.012,
+	},
+	{
+		"id": "velvia_tepuy", "name": "Velvia 50 Tepuy",
+		"tint": Vector3(1.04, 1.01, 0.99), "sunset": Vector3(0.14, 0.05, 0.03), "shadow": Vector3(-0.025, 0.01, 0.032),
+		"sat": 1.28, "contrast": 1.26, "sharpness": 0.66, "clarity": 0.48, "polarize": 0.56, "mono": 0.0,
+		"vig": 0.30, "glow": 0.0, "grain": 0.016,
+	},
+	{
+		"id": "kodachrome_64", "name": "Kodachrome 64",
+		"tint": Vector3(1.07, 1.0, 0.91), "sunset": Vector3(0.14, 0.07, 0.01), "shadow": Vector3(0.02, 0.005, -0.015),
+		"sat": 1.14, "contrast": 1.22, "sharpness": 0.56, "clarity": 0.40, "polarize": 0.26, "mono": 0.0,
+		"vig": 0.34, "glow": 0.0, "grain": 0.028,
+	},
+	{
+		"id": "leica_monocromo", "name": "Leica P&B",
+		"tint": Vector3(1.01, 1.0, 0.98), "sunset": Vector3(0.02, 0.02, 0.01), "shadow": Vector3(-0.01, -0.008, -0.005),
+		"sat": 0.0, "contrast": 1.38, "sharpness": 0.92, "clarity": 0.74, "polarize": 0.58, "mono": 1.0,
+		"vig": 0.38, "glow": 0.0, "grain": 0.034,
+	},
+	{
+		"id": "documental", "name": "Cine Documental",
+		"tint": Vector3(0.97, 1.02, 1.03), "sunset": Vector3(0.08, 0.04, 0.0), "shadow": Vector3(-0.035, 0.015, 0.05),
+		"sat": 0.94, "contrast": 1.20, "sharpness": 0.48, "clarity": 0.36, "polarize": 0.24, "mono": 0.0,
+		"vig": 0.32, "glow": 0.03, "grain": 0.038,
 	},
 	{
 		"id": "telenovela", "name": "Telenovela",
 		"tint": Vector3(1.14, 1.02, 0.88), "sunset": Vector3(0.24, 0.14, 0.06), "shadow": Vector3(0.05, 0.02, -0.01),
-		"sat": 1.24, "contrast": 0.94, "vig": 0.24, "glow": 0.44, "grain": 0.012,
-	},
-	{
-		"id": "documental", "name": "Cine Documental",
-		"tint": Vector3(0.96, 1.02, 1.03), "sunset": Vector3(0.08, 0.04, 0.0), "shadow": Vector3(-0.04, 0.015, 0.055),
-		"sat": 0.90, "contrast": 1.18, "vig": 0.34, "glow": 0.04, "grain": 0.042,
+		"sat": 1.24, "contrast": 0.94, "sharpness": 0.0, "clarity": 0.0, "polarize": 0.0, "mono": 0.0,
+		"vig": 0.24, "glow": 0.44, "grain": 0.012,
 	},
 	{
 		"id": "atardecer", "name": "Atardecer Roraima",
-		"tint": Vector3(1.16, 0.92, 0.76), "sunset": Vector3(0.26, 0.06, 0.10), "shadow": Vector3(0.02, 0.0, -0.02),
-		"sat": 1.22, "contrast": 1.12, "vig": 0.34, "glow": 0.12, "grain": 0.015,
-	},
-	{
-		"id": "kerepakupai", "name": "Bruma Kerepakupai",
-		"tint": Vector3(0.88, 1.02, 1.12), "sunset": Vector3(0.02, 0.08, 0.14), "shadow": Vector3(-0.02, 0.02, 0.05),
-		"sat": 0.92, "contrast": 1.06, "vig": 0.28, "glow": 0.04, "grain": 0.018,
+		"tint": Vector3(1.16, 0.93, 0.78), "sunset": Vector3(0.26, 0.07, 0.10), "shadow": Vector3(0.02, 0.0, -0.02),
+		"sat": 1.22, "contrast": 1.16, "sharpness": 0.48, "clarity": 0.34, "polarize": 0.30, "mono": 0.0,
+		"vig": 0.32, "glow": 0.10, "grain": 0.015,
 	},
 ]
 
@@ -45,6 +74,8 @@ var dof_enabled := true
 var f_stop := 2.8
 var focus_distance := 22.0
 var focal_mm := 35.0
+var sharpness_val := 0.25
+var contrast_val := 1.04
 var letterbox := false
 var active_filter_idx := 0
 var _saved_fov := 52.0
@@ -62,9 +93,13 @@ var _dock: PanelContainer
 var _lbl_aperture: Label
 var _lbl_focus: Label
 var _lbl_lens: Label
+var _lbl_sharpness: Label
+var _lbl_contrast: Label
 var _lbl_hour: Label
 var _lbl_status: Label
 var _sl_focus: HSlider
+var _sl_sharpness: HSlider
+var _sl_contrast: HSlider
 var _sl_hour: HSlider
 var _btn_dof: Button
 var _btn_scope: Button
@@ -141,17 +176,34 @@ func _apply_camera_optics() -> void:
 func _apply_filter(idx: int) -> void:
 	active_filter_idx = clampi(idx, 0, FILTERS.size() - 1)
 	var f: Dictionary = FILTERS[active_filter_idx]
+	sharpness_val = float(f["sharpness"])
+	contrast_val = float(f["contrast"])
+	if _sl_sharpness != null:
+		_sl_sharpness.set_value_no_signal(sharpness_val)
+		_lbl_sharpness.text = "%d%%" % int(round(sharpness_val * 100.0))
+	if _sl_contrast != null:
+		_sl_contrast.set_value_no_signal(contrast_val)
+		_lbl_contrast.text = "%d%%" % int(round(contrast_val * 100.0))
+	_sync_grade_uniforms()
+	for i in _filter_buttons.size():
+		_filter_buttons[i].button_pressed = (i == active_filter_idx)
+
+func _sync_grade_uniforms() -> void:
+	var f: Dictionary = FILTERS[active_filter_idx]
 	_grade_mat.set_shader_parameter("tint", f["tint"])
 	_grade_mat.set_shader_parameter("sunset_glow", f["sunset"])
 	_grade_mat.set_shader_parameter("shadow_tint", f["shadow"])
 	_grade_mat.set_shader_parameter("saturation", f["sat"])
-	_grade_mat.set_shader_parameter("contrast", f["contrast"])
+	_grade_mat.set_shader_parameter("contrast", contrast_val)
+	_grade_mat.set_shader_parameter("sharpness", sharpness_val)
+	var clarity_boost := maxf(0.0, sharpness_val - float(f["sharpness"])) * 0.35
+	_grade_mat.set_shader_parameter("clarity", clampf(float(f["clarity"]) + clarity_boost, 0.0, 1.0))
+	_grade_mat.set_shader_parameter("polarize", f["polarize"])
+	_grade_mat.set_shader_parameter("monochrome", f["mono"])
 	_grade_mat.set_shader_parameter("vignette", f["vig"])
 	_grade_mat.set_shader_parameter("dream_glow", f["glow"])
 	_grade_mat.set_shader_parameter("grain", f["grain"])
 	_grade_mat.set_shader_parameter("letterbox", 1.0 if letterbox else 0.0)
-	for i in _filter_buttons.size():
-		_filter_buttons[i].button_pressed = (i == active_filter_idx)
 
 func _autofocus_center() -> void:
 	if cam == null: return
@@ -205,7 +257,7 @@ func _build_overlay_and_ui() -> void:
 	_dock.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_dock.offset_left = 40
 	_dock.offset_right = -40
-	_dock.offset_top = -175
+	_dock.offset_top = -205
 	_dock.offset_bottom = -16
 	_hud_layer.add_child(_dock)
 
@@ -289,9 +341,31 @@ func _build_overlay_and_ui() -> void:
 	_lbl_hour = hour_pair[0]
 	_sl_hour = hour_pair[1]
 
-	# Fila 3: Filtros de color cinematográficos
-	var filter_row := HBoxContainer.new()
-	filter_row.add_theme_constant_override("separation", 6)
+	# Fila 2B: Nitidez óptica y Contraste geológico
+	var grade_row := HBoxContainer.new()
+	grade_row.add_theme_constant_override("separation", 14)
+	vbox.add_child(grade_row)
+
+	var sharp_pair := _add_slider_with_node(grade_row, "Nitidez", 0.0, 1.5, 0.05, sharpness_val, "25%", func(v: float):
+		sharpness_val = v
+		_lbl_sharpness.text = "%d%%" % int(round(v * 100.0))
+		_sync_grade_uniforms()
+	)
+	_lbl_sharpness = sharp_pair[0]
+	_sl_sharpness = sharp_pair[1]
+
+	var contrast_pair := _add_slider_with_node(grade_row, "Contraste", 0.75, 1.60, 0.02, contrast_val, "104%", func(v: float):
+		contrast_val = v
+		_lbl_contrast.text = "%d%%" % int(round(v * 100.0))
+		_sync_grade_uniforms()
+	)
+	_lbl_contrast = contrast_pair[0]
+	_sl_contrast = contrast_pair[1]
+
+	# Fila 3: Filtros ópticos y cinematográficos
+	var filter_row := HFlowContainer.new()
+	filter_row.add_theme_constant_override("h_separation", 6)
+	filter_row.add_theme_constant_override("v_separation", 4)
 	vbox.add_child(filter_row)
 	_filter_buttons.clear()
 	for i in FILTERS.size():

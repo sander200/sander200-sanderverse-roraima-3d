@@ -1,9 +1,11 @@
-import { GALLERY, ANIME_ARTWORKS, OUTFITS, MAIN_MISSION, CONTROLS, TOUCH_HELP, JOURNAL_ENTRIES, ACHIEVEMENTS, type AchievementDef } from '../data/content';
+import { GALLERY, ANIME_ARTWORKS, OUTFITS, MAIN_MISSION, CONTROLS, TOUCH_HELP, JOURNAL_ENTRIES, ACHIEVEMENTS, type AchievementDef, type GalleryItem } from '../data/content';
 import { STORY_RELICS, MAWARI_TRIALS } from '../world/expedition';
 import type { SaveData } from '../game/state';
 import type { ActiveContextHint } from '../game/hints';
 import { WORLD_SIZE } from '../world/layout';
 import { DISCOVERY_POIS, type DiscoveryCategory } from '../world/discovery';
+import { i18n } from '../game/i18n';
+import { getAchievementDesc, getAchievementTitle } from '../game/achievements';
 
 export interface MinimapMarker {
   x: number;
@@ -26,6 +28,10 @@ export class HUD {
   panelOpen = false;
   private tab = 'galeria';
   private journalFilter: 'all' | 'poi' | 'mision' = 'all';
+  private bagFilter: 'all' | 'flora' | 'fauna' | 'gear' | 'relics' = 'all';
+  private selectedSpecimenId: string | null = null;
+  private achQueue: AchievementDef[] = [];
+  private achBusy = false;
   private lastHintKey = '';
   onOutfit: (id: string) => void = () => {};
   onDeletePhoto: (id: string) => void = () => {};
@@ -141,17 +147,39 @@ export class HUD {
   }
 
   achievement(ach: AchievementDef) {
+    this.achQueue.push(ach);
+    if (!this.achBusy) this.flushAchievementBanner();
+  }
+
+  private flushAchievementBanner() {
+    const ach = this.achQueue.shift();
+    if (!ach) {
+      this.achBusy = false;
+      return;
+    }
+    this.achBusy = true;
     const host = $('#achievement-banners');
+    const lang = i18n.textLang;
+    const title = getAchievementTitle(ach, lang);
+    const desc = getAchievementDesc(ach, lang);
     const el = document.createElement('div');
     el.className = 'ach-banner';
     el.innerHTML = `<div class="ach-ico">${ach.icon}</div>
       <div>
-        <div class="ach-kicker">🏆 Logro desbloqueado · ${ach.category}</div>
-        <div class="ach-title">${ach.title}</div>
-        <div class="ach-desc">${ach.desc}</div>
+        <div class="ach-kicker">${i18n.t.achUnlockedKicker} · ${ach.category}</div>
+        <div class="ach-title">${title}</div>
+        <div class="ach-desc">${desc}</div>
       </div>`;
     host.appendChild(el);
-    setTimeout(() => el.remove(), 5200);
+    const audioTitle = getAchievementTitle(ach, i18n.audioLang);
+    i18n.speak(`${i18n.audioStrings.achToastPrefix} ${audioTitle}`);
+    setTimeout(() => {
+      el.classList.add('out');
+      setTimeout(() => {
+        el.remove();
+        this.flushAchievementBanner();
+      }, 320);
+    }, 4600);
   }
 
   private drawMapIcon(
@@ -454,43 +482,154 @@ export class HUD {
         };
       });
     } else if (this.tab === 'logros') {
-      const unlockedIds = new Set((save.achievements ?? []).map(a => a.id));
+      const lang = i18n.textLang;
+      const unlockedMap = new Map((save.achievements ?? []).map(a => [a.id, a.unlockedAt]));
       c.innerHTML = `<div class="journal-header">
-          <h3>Logros de expedición</h3>
-          <span class="journal-count">${unlockedIds.size} / ${ACHIEVEMENTS.length} desbloqueados</span>
+          <div>
+            <h3>${i18n.t.achSectionTitle}</h3>
+            <div class="journal-sub">${i18n.t.achStoredLocally}</div>
+          </div>
+          <span class="journal-count">${unlockedMap.size} / ${ACHIEVEMENTS.length} ${i18n.t.achUnlockedCount}</span>
         </div>
         <div class="grid">${ACHIEVEMENTS.map(a => {
-          const ok = unlockedIds.has(a.id);
-          const hiddenDesc = a.secret && !ok ? 'Zona secreta por descubrir explorando Canaima y los tepuyes.' : a.desc;
+          const unlockedAt = unlockedMap.get(a.id);
+          const ok = !!unlockedAt;
+          const title = ok || !a.secret ? getAchievementTitle(a, lang) : '???';
+          const hiddenDesc = a.secret && !ok ? i18n.t.achSecretHint : getAchievementDesc(a, lang);
+          const dateMeta = unlockedAt ? ` · ${new Date(unlockedAt).toLocaleDateString()}` : '';
           return `<div class="card ach-card ${ok ? 'unlocked' : 'locked'}">
             <div class="ach-ico">${ok ? a.icon : '🔒'}</div>
             <div>
-              <div class="kind">${a.category}${ok ? ' · completado' : ''}</div>
-              <h4>${ok || !a.secret ? a.title : 'Zona secreta ???'}</h4>
+              <div class="kind">${a.category}${ok ? ` · ${i18n.t.achCompleted}${dateMeta}` : ''}</div>
+              <h4>${title}</h4>
               <p>${hiddenDesc}</p>
             </div>
           </div>`;
         }).join('')}</div>`;
     } else if (this.tab === 'mochila') {
+      const lang = i18n.textLang;
+      const t = i18n.t;
       const inv = save.inventory;
       const maxWater = save.flags.cantimplora_plus ? 5 : 3;
       const foundRelics = new Set(save.relics ?? []);
+      const foundGallery = new Set(save.gallery ?? []);
+
+      const specimenName = (g: GalleryItem) => g.localizedName?.[lang] ?? g.name;
+      const specimenHabitat = (g: GalleryItem) => g.habitat?.[lang] ?? g.dato;
+      const specimenEcology = (g: GalleryItem) => g.ecology?.[lang] ?? g.desc;
+      const specimenPemon = (g: GalleryItem) => g.pemonNote?.[lang] ?? g.dato;
+
+      const selectedItem = this.selectedSpecimenId
+        ? GALLERY.find(g => g.id === this.selectedSpecimenId && foundGallery.has(g.id)) ?? null
+        : null;
+
+      const specimens = GALLERY.filter(g => {
+        if (this.bagFilter === 'flora') return g.kind === 'flora';
+        if (this.bagFilter === 'fauna') return g.kind === 'fauna';
+        if (this.bagFilter === 'gear' || this.bagFilter === 'relics') return false;
+        return true;
+      });
+
       const items: [string, string, string][] = [
         ['Machete', `${inv.machete ?? 0}`, 'Abre trocha en la selva (próximo capítulo: cortar lianas).'],
         ['Linterna frontal', `${inv.linterna ?? 0}`, 'Imprescindible en las cuevas de cuarcita del Chimantá.'],
         ['Mapa de Ernesto', `${inv.mapa ?? 0}`, 'Activa el minimapa (tecla M) y el Pulso de Ernesto (tecla Q / 🧭).'],
-        ['Cantimplora', inv.cantimplora ? `${inv.agua ?? 0}/${maxWater} tragos` : 'no encontrada', `Tecla 1 o botón 💧: recupera resistencia. Rellénala en el río o en el Fogón Pemón.`],
+        ['Cantimplora', inv.cantimplora ? `${inv.agua ?? 0}/${maxWater}` : '0', 'Tecla 1 / 💧: recupera resistencia en la travesía.'],
       ];
-      c.innerHTML = `<div class="grid">${items.map(([n, q, d]) => `<div class="card"><h4>${n}</h4><div class="kind">${q}</div><p>${d}</p></div>`).join('')}</div>
-      <div class="section-heading"><span>Reliquias y pistas de los arcos narrativos</span><span class="journal-count">${foundRelics.size} / ${STORY_RELICS.length}</span></div>
-      <div class="grid">${STORY_RELICS.map(r => {
-        const has = foundRelics.has(r.id);
-        return `<div class="card ${has ? '' : 'locked'}">
-          <div class="kind">${r.arc}</div>
-          <h4>${has ? r.title : 'Pista por descubrir ???'}</h4>
-          <p>${has ? `Encontrada en ${r.location}. Revisa el Diario de Viaje para leer las notas de Ka.` : `Usa el Pulso de Ernesto (Q / 🧭) cerca de ${r.location}.`}</p>
-        </div>`;
-      }).join('')}</div>`;
+
+      const detailHtml = selectedItem
+        ? `<section class="bag-inspector" id="bag-inspector">
+            <img src="${selectedItem.image}" alt="${specimenName(selectedItem)}" referrerpolicy="no-referrer" />
+            <div class="bag-inspector-body">
+              <div class="bag-inspector-head">
+                <div>
+                  <div class="kind">${selectedItem.kind} · ${selectedItem.scientificName ?? ''}</div>
+                  <h3>${specimenName(selectedItem)}</h3>
+                </div>
+                <div class="bag-inspector-actions">
+                  <button type="button" id="bag-listen-btn" class="primary">${t.bagListenBtn}</button>
+                  <button type="button" id="bag-close-detail">${t.bagCloseDetail}</button>
+                </div>
+              </div>
+              <div class="bag-facts">
+                <div><b>${t.bagHabitat}:</b> ${specimenHabitat(selectedItem)}</div>
+                ${selectedItem.altitude ? `<div><b>${t.bagAltitude}:</b> ${selectedItem.altitude}</div>` : ''}
+              </div>
+              <p class="bag-ecology"><b>${t.bagEcology}:</b> ${specimenEcology(selectedItem)}</p>
+              <p class="bag-pemon"><b>${t.bagPemonNote}:</b> ${specimenPemon(selectedItem)}</p>
+            </div>
+          </section>`
+        : '';
+
+      const showSpecimens = this.bagFilter === 'all' || this.bagFilter === 'flora' || this.bagFilter === 'fauna';
+      const showGear = this.bagFilter === 'all' || this.bagFilter === 'gear';
+      const showRelics = this.bagFilter === 'all' || this.bagFilter === 'relics';
+
+      c.innerHTML = `<div class="journal-header">
+          <div>
+            <h3>${t.bagTitle}</h3>
+            <div class="journal-sub">${t.bagSubtitle}</div>
+          </div>
+          <span class="journal-count">${foundGallery.size} / ${GALLERY.length}</span>
+        </div>
+        <div class="journal-filters">
+          <button type="button" data-bfilter="all" class="${this.bagFilter === 'all' ? 'active' : ''}">${t.bagFilterAll}</button>
+          <button type="button" data-bfilter="flora" class="${this.bagFilter === 'flora' ? 'active' : ''}">${t.bagFilterFlora}</button>
+          <button type="button" data-bfilter="fauna" class="${this.bagFilter === 'fauna' ? 'active' : ''}">${t.bagFilterFauna}</button>
+          <button type="button" data-bfilter="gear" class="${this.bagFilter === 'gear' ? 'active' : ''}">${t.bagFilterGear}</button>
+          <button type="button" data-bfilter="relics" class="${this.bagFilter === 'relics' ? 'active' : ''}">${t.bagFilterRelics}</button>
+        </div>
+        ${detailHtml}
+        ${showSpecimens ? `<div class="section-heading" style="margin-top:8px"><span>${t.bagSpecimensHeading}</span><span class="journal-count">${t.bagInspectHint}</span></div>
+        <div class="grid">${specimens.map(g => {
+          const has = foundGallery.has(g.id);
+          const active = this.selectedSpecimenId === g.id;
+          return `<div class="card bag-item ${has ? 'discovered' : 'locked'} ${active ? 'selected' : ''}" data-specimen="${g.id}">
+            <img class="gallery-art" src="${g.image}" alt="${has ? specimenName(g) : '???'}" referrerpolicy="no-referrer" />
+            <div class="kind">${g.kind}${has && g.scientificName ? ` · <i>${g.scientificName}</i>` : ''}</div>
+            <h4>${has ? specimenName(g) : '???'}</h4>
+            <p>${has ? specimenEcology(g) : t.bagUndiscovered}</p>
+            ${has && g.altitude ? `<div class="stats">${g.altitude}</div>` : ''}
+          </div>`;
+        }).join('')}</div>` : ''}
+        ${showGear ? `<div class="section-heading"><span>${t.bagGearHeading}</span></div>
+        <div class="grid">${items.map(([n, q, d]) => `<div class="card"><h4>${n}</h4><div class="kind">${q}</div><p>${d}</p></div>`).join('')}</div>` : ''}
+        ${showRelics ? `<div class="section-heading"><span>${t.bagRelicsHeading}</span><span class="journal-count">${foundRelics.size} / ${STORY_RELICS.length}</span></div>
+        <div class="grid">${STORY_RELICS.map(r => {
+          const has = foundRelics.has(r.id);
+          return `<div class="card ${has ? '' : 'locked'}">
+            <div class="kind">${r.arc}</div>
+            <h4>${has ? r.title : '???'}</h4>
+            <p>${has ? `${r.location}` : `Q / 🧭 · ${r.location}`}</p>
+          </div>`;
+        }).join('')}</div>` : ''}`;
+
+      c.querySelectorAll<HTMLButtonElement>('[data-bfilter]').forEach(btn => {
+        btn.onclick = () => {
+          this.bagFilter = btn.dataset.bfilter as 'all' | 'flora' | 'fauna' | 'gear' | 'relics';
+          this.renderPanelTab(this.lastSave!);
+        };
+      });
+      c.querySelectorAll<HTMLElement>('[data-specimen]').forEach(card => {
+        card.onclick = () => {
+          const id = card.dataset.specimen!;
+          if (!foundGallery.has(id)) return;
+          this.selectedSpecimenId = this.selectedSpecimenId === id ? null : id;
+          this.renderPanelTab(this.lastSave!);
+        };
+      });
+      c.querySelector<HTMLButtonElement>('#bag-close-detail')?.addEventListener('click', () => {
+        this.selectedSpecimenId = null;
+        this.renderPanelTab(this.lastSave!);
+      });
+      c.querySelector<HTMLButtonElement>('#bag-listen-btn')?.addEventListener('click', () => {
+        if (!selectedItem) return;
+        const aLang = i18n.audioLang;
+        const spokenName = selectedItem.localizedName?.[aLang] ?? selectedItem.name;
+        const spokenEco = selectedItem.ecology?.[aLang] ?? selectedItem.desc;
+        const spokenNote = selectedItem.pemonNote?.[aLang] ?? selectedItem.dato;
+        i18n.speak(`${spokenName}. ${spokenEco} ${spokenNote}`, true);
+      });
     } else if (this.tab === 'vestimentas') {
       c.innerHTML = `<div class="grid">${OUTFITS.map(o => {
         const locked = o.unlock === 'gallery4' && save.gallery.length < 4;

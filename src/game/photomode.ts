@@ -6,6 +6,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { PHOTO_FILTERS, type PhotoFilterDef } from '../data/content';
 import type { PhotoRecord } from './state';
+import { i18n } from './i18n';
 
 const TepuyGradeShader = {
   uniforms: {
@@ -16,6 +17,10 @@ const TepuyGradeShader = {
     uShadowTint: { value: new THREE.Vector3(0, 0, 0) },
     uSat: { value: 1.0 },
     uContrast: { value: 1.0 },
+    uSharpness: { value: 0.25 },
+    uClarity: { value: 0.15 },
+    uPolarize: { value: 0.08 },
+    uMonochrome: { value: 0.0 },
     uVignette: { value: 0.14 },
     uDreamGlow: { value: 0.0 },
     uGrain: { value: 0.0 },
@@ -37,6 +42,10 @@ const TepuyGradeShader = {
     uniform vec3 uShadowTint;
     uniform float uSat;
     uniform float uContrast;
+    uniform float uSharpness;
+    uniform float uClarity;
+    uniform float uPolarize;
+    uniform float uMonochrome;
     uniform float uVignette;
     uniform float uDreamGlow;
     uniform float uGrain;
@@ -57,12 +66,66 @@ const TepuyGradeShader = {
         return;
       }
 
+      vec2 invRes = 1.0 / max(uResolution, vec2(1.0));
       vec4 tex = texture2D(tDiffuse, vUv);
       vec3 col = tex.rgb;
 
-      // Difusión / halación suave tipo "Telenovela" en altas luces
+      // 1) Nitidez óptica adaptativa (Unsharp Mask tipo lente Zeiss/Leica para estratos de arenisca)
+      if (uSharpness > 0.01) {
+        vec3 n = texture2D(tDiffuse, vUv + vec2(0.0, invRes.y)).rgb;
+        vec3 s = texture2D(tDiffuse, vUv - vec2(0.0, invRes.y)).rgb;
+        vec3 e = texture2D(tDiffuse, vUv + vec2(invRes.x, 0.0)).rgb;
+        vec3 w = texture2D(tDiffuse, vUv - vec2(invRes.x, 0.0)).rgb;
+        vec3 ne = texture2D(tDiffuse, vUv + vec2(invRes.x, invRes.y)).rgb;
+        vec3 sw = texture2D(tDiffuse, vUv - vec2(invRes.x, invRes.y)).rgb;
+        vec3 localAvg = (n + s + e + w) * 0.18 + (ne + sw) * 0.14;
+        vec3 detail = col - localAvg;
+        // Limita halos en bordes extremos de cielo/roca (edge-preserving CAS)
+        vec3 minN = min(col, min(min(n, s), min(e, w)));
+        vec3 maxN = max(col, max(max(n, s), max(e, w)));
+        float localRange = length(maxN - minN);
+        float haloGuard = 1.0 - smoothstep(0.32, 0.88, localRange);
+        col += clamp(detail, -0.18, 0.18) * uSharpness * (0.95 + 0.55 * haloGuard);
+      }
+
+      // 2) Claridad geológica / micro-contraste de medio radio (relieve escultórico en paredones)
+      if (uClarity > 0.01) {
+        vec2 r = invRes * 3.8;
+        vec3 wide =
+          texture2D(tDiffuse, vUv + vec2( r.x,  0.0)).rgb +
+          texture2D(tDiffuse, vUv + vec2(-r.x,  0.0)).rgb +
+          texture2D(tDiffuse, vUv + vec2( 0.0,  r.y)).rgb +
+          texture2D(tDiffuse, vUv + vec2( 0.0, -r.y)).rgb +
+          texture2D(tDiffuse, vUv + vec2( r.x,  r.y) * 0.75).rgb +
+          texture2D(tDiffuse, vUv + vec2(-r.x,  r.y) * 0.75).rgb +
+          texture2D(tDiffuse, vUv + vec2( r.x, -r.y) * 0.75).rgb +
+          texture2D(tDiffuse, vUv + vec2(-r.x, -r.y) * 0.75).rgb;
+        wide *= 0.125;
+        float midLuma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+        float midMask = smoothstep(0.05, 0.26, midLuma) * (1.0 - smoothstep(0.76, 0.97, midLuma));
+        col += clamp(col - wide, -0.22, 0.22) * uClarity * 0.72 * midMask;
+      }
+
+      // 3) Polarizador Circular (CPL): corta neblina/reflejo, profundiza cielo azul y arenisca roja
+      if (uPolarize > 0.01) {
+        float pLuma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+        // Profundización de cielo y reflejos especulares en el tercio superior
+        float blueDominance = clamp(col.b - max(col.r, col.g) * 0.86, 0.0, 1.0);
+        float skyBand = smoothstep(0.32, 0.96, vUv.y);
+        col *= 1.0 - blueDominance * skyBand * uPolarize * 0.48;
+        col.b += blueDominance * skyBand * uPolarize * 0.09;
+        // Supresión de velo atmosférico (dehaze) y realce de arenisca ocre/rojiza y musgo esmeralda
+        float hazeLift = smoothstep(0.22, 0.78, pLuma) * (1.0 - abs(col.r - col.b) * 1.4);
+        col = mix(col, (col - vec3(0.035)) * 1.07, clamp(hazeLift, 0.0, 1.0) * uPolarize * 0.38);
+        float sandstoneWarm = clamp((col.r - col.b) * 1.4, 0.0, 1.0);
+        float foliageGreen = clamp((col.g - max(col.r, col.b) * 0.85) * 1.5, 0.0, 1.0);
+        col += vec3(0.045, 0.014, -0.018) * sandstoneWarm * uPolarize * 0.45;
+        col += vec3(-0.012, 0.042, -0.010) * foliageGreen * uPolarize * 0.45;
+      }
+
+      // 4) Difusión / halación suave tipo "Telenovela" en altas luces
       if (uDreamGlow > 0.01) {
-        vec2 px = 4.5 / max(uResolution, vec2(1.0));
+        vec2 px = invRes * 4.5;
         vec3 blur =
           texture2D(tDiffuse, vUv + vec2( px.x,  px.y)).rgb +
           texture2D(tDiffuse, vUv + vec2(-px.x,  px.y)).rgb +
@@ -76,29 +139,41 @@ const TepuyGradeShader = {
         col += blur * hi * vec3(1.08, 0.94, 0.78) * uDreamGlow * 0.48;
       }
 
-      // Saturación
+      col = max(col, vec3(0.0));
+
+      // 5) Saturación / Monocromo con filtro rojo óptico (Leica P&B para contraste de roca vs cielo)
       float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
-      col = mix(vec3(luma), col, uSat);
+      if (uMonochrome > 0.01) {
+        float redFilterLuma = dot(col, vec3(0.46, 0.42, 0.12));
+        col = mix(mix(vec3(luma), col, uSat), vec3(redFilterLuma), uMonochrome);
+      } else {
+        col = mix(vec3(luma), col, uSat);
+      }
 
-      // Contraste fílmico
-      col = (col - 0.5) * uContrast + 0.5;
+      // 6) Contraste fílmico con curva S suave (conserva detalle en sombras y nubes brillantes)
+      vec3 linContrast = (col - 0.5) * uContrast + 0.5;
+      vec3 c01 = clamp(col, 0.0, 1.0);
+      vec3 sCurve = c01 * c01 * (3.0 - 2.0 * c01);
+      float sBlend = clamp((uContrast - 1.0) * 0.85, 0.0, 0.48);
+      col = mix(linContrast, mix(col, sCurve, 0.85) * (0.94 + 0.08 * uContrast), sBlend);
 
-      // Split-toning en sombras (Cine Documental / película)
-      float shadowWeight = 1.0 - smoothstep(0.05, 0.52, luma);
+      // 7) Split-toning en sombras (Cine Documental / película)
+      float postLuma = dot(clamp(col, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
+      float shadowWeight = 1.0 - smoothstep(0.05, 0.52, postLuma);
       col += uShadowTint * shadowWeight;
 
-      // Tinte principal y gradiente cálido de atardecer en los tepuyes
+      // 8) Tinte principal y gradiente cálido de atardecer en los tepuyes
       col *= uTint;
-      float skyWeight = smoothstep(0.25, 0.95, vUv.y) * 0.55 + smoothstep(0.45, 1.0, luma) * 0.45;
+      float skyWeight = smoothstep(0.25, 0.95, vUv.y) * 0.55 + smoothstep(0.45, 1.0, postLuma) * 0.45;
       col += uSunset * skyWeight * 0.42;
 
-      // Grano orgánico de película 35mm
+      // 9) Grano orgánico de película 35mm
       if (uGrain > 0.002) {
         float g = hash12(floor(gl_FragCoord.xy) + fract(uTime * 17.3) * 120.0) - 0.5;
         col += g * uGrain;
       }
 
-      // Viñeta óptica suave
+      // 10) Viñeta óptica suave
       vec2 centered = vUv - 0.5;
       float vig = 1.0 - dot(centered, centered) * uVignette * 2.2;
       col *= clamp(vig, 0.25, 1.0);
@@ -121,8 +196,8 @@ function formatHourClock(hour: number): string {
 
 /**
  * Modo Foto cinematográfico con profundidad de campo física (DOF + apertura f/1.4–f/16),
- * enfoque manual + autoenfoque (AF), lente focal (24–105mm), control de hora 24h y
- * gradación de color (incluyendo Telenovela y Cine Documental).
+ * enfoque manual + autoenfoque (AF), lente focal (24–105mm), control de hora 24h,
+ * nitidez óptica adaptativa, claridad geológica, polarizador CPL y lentes profesionales.
  */
 export class PhotoModeController {
   private composer: EffectComposer;
@@ -135,6 +210,8 @@ export class PhotoModeController {
   private fStop = 2.8; // f/1.4 (bokeh profundo) .. f/16 (todo nítido)
   private focusDist = 18;
   private focalMm = 35; // 24mm .. 105mm (mapeado a FOV)
+  private sharpness = PHOTO_FILTERS[0].sharpness ?? 0.25;
+  private contrast = PHOTO_FILTERS[0].contrast;
   private letterbox = false;
   private showGrid = false;
   private savedFov = 60;
@@ -227,27 +304,33 @@ export class PhotoModeController {
       <div class="photo-dock" id="photo-dock">
         <div class="photo-row photo-row-top">
           <div class="photo-switches">
-            <button type="button" id="photo-dof-btn" class="active" title="Activar o desactivar profundidad de campo">DOF: ON</button>
-            <button type="button" id="photo-af-btn" title="Autoenfoque automático hacia Sander">AF Sujeto</button>
-            <button type="button" id="photo-scope-btn" title="Formato panorámico 2.39:1">2.39:1</button>
-            <button type="button" id="photo-grid-btn" title="Guía de regla de tercios">Tercios</button>
+            <button type="button" id="photo-dof-btn" class="active">DOF: ON</button>
+            <button type="button" id="photo-af-btn">${i18n.t.photoAf}</button>
+            <button type="button" id="photo-scope-btn">2.39:1</button>
+            <button type="button" id="photo-grid-btn">${i18n.t.photoGrid}</button>
           </div>
           <div class="photo-actions">
-            <button type="button" id="photo-snap" class="primary">📷 Capturar</button>
-            <button type="button" id="photo-exit">Salir (P)</button>
+            <button type="button" id="photo-snap" class="primary">${i18n.t.photoCapture}</button>
+            <button type="button" id="photo-exit">${i18n.t.photoExit}</button>
           </div>
         </div>
         <div class="photo-sliders">
-          <label>Apertura <span id="photo-aperture-val">f/2.8</span>
+          <label><em id="photo-lbl-aperture">${i18n.t.photoAperture}</em> <span id="photo-aperture-val">f/2.8</span>
             <input id="photo-aperture" type="range" min="1.4" max="16" step="0.2" value="2.8" />
           </label>
-          <label>Enfoque <span id="photo-focus-val">18 m</span>
+          <label><em id="photo-lbl-focus">${i18n.t.photoFocus}</em> <span id="photo-focus-val">18 m</span>
             <input id="photo-focus" type="range" min="1.5" max="200" step="0.5" value="18" />
           </label>
-          <label>Lente <span id="photo-lens-val">35 mm</span>
+          <label><em id="photo-lbl-lens">${i18n.t.photoLens}</em> <span id="photo-lens-val">35 mm</span>
             <input id="photo-lens" type="range" min="24" max="105" step="1" value="35" />
           </label>
-          <label>Hora 24h <span id="photo-hour-val">16:45</span>
+          <label><em id="photo-lbl-sharpness">${i18n.t.photoSharpness}</em> <span id="photo-sharpness-val">${Math.round(this.sharpness * 100)}%</span>
+            <input id="photo-sharpness" type="range" min="0" max="1.5" step="0.05" value="${this.sharpness.toFixed(2)}" />
+          </label>
+          <label><em id="photo-lbl-contrast">${i18n.t.photoContrast}</em> <span id="photo-contrast-val">${Math.round(this.contrast * 100)}%</span>
+            <input id="photo-contrast" type="range" min="0.75" max="1.6" step="0.02" value="${this.contrast.toFixed(2)}" />
+          </label>
+          <label><em id="photo-lbl-hour">${i18n.t.photoHour}</em> <span id="photo-hour-val">16:45</span>
             <input id="photo-hour" type="range" min="0" max="24" step="0.1" value="16.75" />
           </label>
         </div>
@@ -256,7 +339,7 @@ export class PhotoModeController {
             (f, i) => `<button type="button" data-filter="${f.id}" class="${i === 0 ? 'active' : ''}">${f.name}</button>`,
           ).join('')}
         </div>
-        <div class="photo-hint">WASD/QE mover cámara · Arrastrar para encuadrar · C capturar · P salir</div>
+        <div class="photo-hint" id="photo-hint">${i18n.t.photoHint}</div>
       </div>
     `;
 
@@ -270,6 +353,10 @@ export class PhotoModeController {
     const focusVal = this.ui.querySelector('#photo-focus-val') as HTMLElement;
     const lensInput = this.ui.querySelector('#photo-lens') as HTMLInputElement;
     const lensVal = this.ui.querySelector('#photo-lens-val') as HTMLElement;
+    const sharpnessInput = this.ui.querySelector('#photo-sharpness') as HTMLInputElement;
+    const sharpnessVal = this.ui.querySelector('#photo-sharpness-val') as HTMLElement;
+    const contrastInput = this.ui.querySelector('#photo-contrast') as HTMLInputElement;
+    const contrastVal = this.ui.querySelector('#photo-contrast-val') as HTMLElement;
     const hourInput = this.ui.querySelector('#photo-hour') as HTMLInputElement;
     const hourVal = this.ui.querySelector('#photo-hour-val') as HTMLElement;
     const collapseBtn = this.ui.querySelector('#photo-collapse') as HTMLButtonElement;
@@ -329,6 +416,18 @@ export class PhotoModeController {
       this.applyLensFov();
     };
 
+    sharpnessInput.oninput = () => {
+      this.sharpness = Number(sharpnessInput.value);
+      sharpnessVal.textContent = `${Math.round(this.sharpness * 100)}%`;
+      this.applySettings();
+    };
+
+    contrastInput.oninput = () => {
+      this.contrast = Number(contrastInput.value);
+      contrastVal.textContent = `${Math.round(this.contrast * 100)}%`;
+      this.applySettings();
+    };
+
     hourInput.oninput = () => {
       const h = Number(hourInput.value);
       hourVal.textContent = formatHourClock(h);
@@ -339,9 +438,7 @@ export class PhotoModeController {
       btn.onclick = () => {
         const found = PHOTO_FILTERS.find(f => f.id === btn.dataset.filter);
         if (!found) return;
-        this.activeFilter = found;
-        this.ui.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach(b => b.classList.toggle('active', b === btn));
-        this.applySettings();
+        this.selectFilterPreset(found);
       };
     });
 
@@ -350,8 +447,44 @@ export class PhotoModeController {
     collapseBtn.onclick = () => {
       this.collapsed = !this.collapsed;
       dock.hidden = this.collapsed;
-      collapseBtn.textContent = this.collapsed ? '▴ Mostrar cámara cinematográfica' : '▾ Ocultar cámara cinematográfica';
+      collapseBtn.textContent = this.collapsed ? i18n.t.photoCollapseShow : i18n.t.photoCollapseHide;
     };
+  }
+
+  private selectFilterPreset(found: PhotoFilterDef) {
+    this.activeFilter = found;
+    this.sharpness = found.sharpness ?? 0.25;
+    this.contrast = found.contrast;
+    const sharpnessInput = this.ui.querySelector('#photo-sharpness') as HTMLInputElement | null;
+    const sharpnessVal = this.ui.querySelector('#photo-sharpness-val') as HTMLElement | null;
+    const contrastInput = this.ui.querySelector('#photo-contrast') as HTMLInputElement | null;
+    const contrastVal = this.ui.querySelector('#photo-contrast-val') as HTMLElement | null;
+    if (sharpnessInput) sharpnessInput.value = this.sharpness.toFixed(2);
+    if (sharpnessVal) sharpnessVal.textContent = `${Math.round(this.sharpness * 100)}%`;
+    if (contrastInput) contrastInput.value = this.contrast.toFixed(2);
+    if (contrastVal) contrastVal.textContent = `${Math.round(this.contrast * 100)}%`;
+    this.ui.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach(b => b.classList.toggle('active', b.dataset.filter === found.id));
+    this.applySettings();
+  }
+
+  refreshLanguage() {
+    const t = i18n.t;
+    const set = (sel: string, txt: string) => {
+      const el = this.ui.querySelector(sel);
+      if (el) el.textContent = txt;
+    };
+    set('#photo-collapse', this.collapsed ? t.photoCollapseShow : t.photoCollapseHide);
+    set('#photo-af-btn', t.photoAf);
+    set('#photo-grid-btn', t.photoGrid);
+    set('#photo-snap', t.photoCapture);
+    set('#photo-exit', t.photoExit);
+    set('#photo-lbl-aperture', t.photoAperture);
+    set('#photo-lbl-focus', t.photoFocus);
+    set('#photo-lbl-lens', t.photoLens);
+    set('#photo-lbl-sharpness', t.photoSharpness);
+    set('#photo-lbl-contrast', t.photoContrast);
+    set('#photo-lbl-hour', t.photoHour);
+    set('#photo-hint', t.photoHint);
   }
 
   private applyLensFov() {
@@ -376,7 +509,12 @@ export class PhotoModeController {
     const st = f.shadowTint ?? [0, 0, 0];
     this.gradePass.uniforms.uShadowTint.value.set(st[0], st[1], st[2]);
     this.gradePass.uniforms.uSat.value = f.saturation;
-    this.gradePass.uniforms.uContrast.value = f.contrast;
+    this.gradePass.uniforms.uContrast.value = this.contrast;
+    this.gradePass.uniforms.uSharpness.value = this.sharpness;
+    const clarityBoost = Math.max(0, this.sharpness - (f.sharpness ?? 0.25)) * 0.35;
+    this.gradePass.uniforms.uClarity.value = THREE.MathUtils.clamp((f.clarity ?? 0.12) + clarityBoost, 0, 1.0);
+    this.gradePass.uniforms.uPolarize.value = f.polarize ?? 0.0;
+    this.gradePass.uniforms.uMonochrome.value = f.monochrome ?? 0.0;
     this.gradePass.uniforms.uVignette.value = f.vignette;
     this.gradePass.uniforms.uDreamGlow.value = f.dreamGlow ?? 0;
     this.gradePass.uniforms.uGrain.value = f.grain ?? 0;
@@ -386,9 +524,7 @@ export class PhotoModeController {
   setFilter(filterId: string) {
     const found = PHOTO_FILTERS.find(f => f.id === filterId);
     if (!found) return;
-    this.activeFilter = found;
-    this.ui.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach(b => b.classList.toggle('active', b.dataset.filter === filterId));
-    this.applySettings();
+    this.selectFilterPreset(found);
   }
 
   setAperture(fStop: number) {

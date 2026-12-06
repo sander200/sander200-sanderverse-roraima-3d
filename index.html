@@ -56,6 +56,22 @@
         <button id="btn-controls">Controles</button>
         <button id="btn-credits">Créditos</button>
       </div>
+      <div class="menu-lang-row" aria-label="Idioma">
+        <label><span id="lbl-menu-text-lang">Escritura (UI)</span>
+          <select id="menu-text-lang">
+            <option value="es-VE">Español (Venezuela)</option>
+            <option value="pt-BR">Português</option>
+            <option value="en-US">English</option>
+          </select>
+        </label>
+        <label><span id="lbl-menu-audio-lang">Audio / Voz</span>
+          <select id="menu-audio-lang">
+            <option value="es-VE">Español (Venezuela)</option>
+            <option value="pt-BR">Português</option>
+            <option value="en-US">English</option>
+          </select>
+        </label>
+      </div>
       <p class="chapter">Capítulo III — Kerepakupai Vená (Salto Ángel) · 100% 3D</p>
     </div>
   </div>
@@ -74,6 +90,16 @@
       <div id="status-icons"></div>
     </div>
     <canvas id="minimap" width="170" height="170"></canvas>
+    <div id="scenic-nav">
+      <button type="button" id="btn-scenic-toggle" title="Viajar para os cenários icônicos (V)">📍 Cenários</button>
+      <div id="scenic-drawer" hidden>
+        <div class="scenic-head">
+          <span id="scenic-title">Cenários de Canaima e Roraima</span>
+          <button type="button" id="btn-scenic-close">✕</button>
+        </div>
+        <div id="scenic-list"></div>
+      </div>
+    </div>
     <div id="achievement-banners"></div>
     <div id="ka-comments"></div>
     <div id="prompt" hidden></div>
@@ -120,16 +146,37 @@
 
   <div id="pause" class="screen" hidden>
     <div class="menu-inner small">
-      <h2>Pausa</h2>
+      <h2 id="pause-title">Pausa y Configuración</h2>
       <button id="btn-resume" class="primary">Continuar</button>
       <button id="btn-pause-diary">Diario de Viaje</button>
-      <button id="btn-panel">Galería y mochila</button>
-      <button id="btn-time-cycle">Ciclo atmosférico: Mañana ↻</button>
+      <button id="btn-panel">Galería y Mochila</button>
+      <button id="btn-time-cycle">Ciclo 24h: Mañana ↻</button>
       <button id="btn-ctrl-mode">Controles: Automático</button>
       <button id="btn-pause-install" data-install-app hidden>📲 Instalar App</button>
-      <label class="row">Sensibilidad <input id="sens" type="range" min="0.001" max="0.006" step="0.0005" value="0.0025" /></label>
-      <label class="row">Volumen <input id="vol" type="range" min="0" max="1" step="0.05" value="0.6" /></label>
+      <label class="row"><span id="lbl-sens">Sensibilidad</span> <input id="sens" type="range" min="0.001" max="0.006" step="0.0005" value="0.0025" /></label>
+      <label class="row"><span id="lbl-vol">Volumen</span> <input id="vol" type="range" min="0" max="1" step="0.05" value="0.6" /></label>
       <button id="btn-music">Música: Sí</button>
+      <div class="lang-settings" id="lang-settings-box">
+        <div class="lang-settings-title" id="lbl-lang-title">Idioma de Escritura y Audio</div>
+        <label class="row"><span id="lbl-text-lang">Escritura (UI)</span>
+          <select id="sel-text-lang">
+            <option value="es-VE">Español (Venezuela)</option>
+            <option value="pt-BR">Português</option>
+            <option value="en-US">English</option>
+          </select>
+        </label>
+        <label class="row"><span id="lbl-audio-lang">Audio / Voz</span>
+          <select id="sel-audio-lang">
+            <option value="es-VE">Español (Venezuela)</option>
+            <option value="pt-BR">Português</option>
+            <option value="en-US">English</option>
+          </select>
+        </label>
+        <div class="lang-voice-row">
+          <button type="button" id="btn-voice">Voz: Sí</button>
+          <button type="button" id="btn-voice-test">🔊 Probar voz</button>
+        </div>
+      </div>
       <button id="btn-quality">Gráficos</button>
       <button id="btn-reset">Reiniciar progreso</button>
       <button id="btn-menu">Menú principal</button>

@@ -1,8 +1,20 @@
 // Contenido del vertical slice "Capítulo III — Kerepakupai Vená" (todo en español).
 
+export interface LocalizedText {
+  'es-VE': string;
+  'pt-BR': string;
+  'en-US': string;
+}
+
 export interface GalleryItem {
   id: string; name: string; kind: 'flora' | 'fauna' | 'cultura' | 'geología' | 'historia';
   pos: { x: number; z: number }; desc: string; dato: string; color: number; image: string;
+  scientificName?: string;
+  habitat?: LocalizedText;
+  altitude?: string;
+  localizedName?: LocalizedText;
+  ecology?: LocalizedText;
+  pemonNote?: LocalizedText;
 }
 
 export interface AnimeArtwork {
@@ -58,32 +70,264 @@ export const ANIME_ARTWORKS: AnimeArtwork[] = [
   },
 ];
 
-// "Llévate solo fotos": la galería registra hallazgos; nada natural se extrae.
+// "Llévate solo fotos": la galería y la mochila registran hallazgos; nada natural se extrae.
 export const GALLERY: GalleryItem[] = [
-  { id: 'diario', name: 'Página del diario de Ernesto', kind: 'historia', pos: { x: -8, z: 446 }, color: 0xf2e6c8,
+  {
+    id: 'diario',
+    name: 'Página del diario de Ernesto',
+    kind: 'historia',
+    pos: { x: -8, z: 446 },
+    color: 0xf2e6c8,
     image: '/src/assets/images/laguna_canaima_anime_1795920463249.jpg',
+    scientificName: 'Manuscrito · Archivo Familiar',
+    altitude: '420 m · Laguna de Canaima',
+    localizedName: {
+      'es-VE': 'Página del diario de Ernesto',
+      'pt-BR': 'Página do diário de Ernesto',
+      'en-US': "Ernesto's Field Journal Page",
+    },
+    habitat: {
+      'es-VE': 'Embarcadero occidental de la Laguna de Canaima',
+      'pt-BR': 'Cais ocidental da Laguna de Canaima',
+      'en-US': 'Western pier of Canaima Lagoon',
+    },
     desc: '«Si alguna vez lees esto, Sander: el río sabe el camino. Sube por el Carrao, entra al Churún. Donde cae el agua, la luz abre la puerta.»',
-    dato: 'Tu padre volaba avionetas entre Ciudad Bolívar y Canaima. Esta página estaba escondida bajo el embarcadero.' },
-  { id: 'orquidea', name: 'Orquídea de sabana (Epidendrum)', kind: 'flora', pos: { x: -62, z: 452 }, color: 0xd96bc4,
+    dato: 'Tu padre volaba avionetas entre Ciudad Bolívar y Canaima. Esta página estaba escondida bajo el embarcadero.',
+    ecology: {
+      'es-VE': 'Anotaciones de vuelo de tu papá trazando la ruta aérea entre la Laguna de Canaima, el Cañón del Diablo y las nubes del Auyantepuy.',
+      'pt-BR': 'Anotações de voo do seu pai traçando a rota entre a Laguna de Canaima, o Cânion do Diabo e as nuvens do Auyantepuy.',
+      'en-US': "Your father's flight notes charting the route from Canaima Lagoon through Devil's Canyon up to Auyantepui's cloud wall.",
+    },
+    pemonNote: {
+      'es-VE': 'Las bitácoras de los pilotos pioneros de Canaima nacieron de los mapas orales de los navegantes pemón.',
+      'pt-BR': 'Os diários dos pilotos pioneiros de Canaima nasceram dos mapas orais dos navegadores pemón.',
+      'en-US': 'Pioneer bush pilots in Canaima relied on oral river charts passed down by Pemón navigators.',
+    },
+  },
+  {
+    id: 'orquidea',
+    name: 'Orquídea de sabana (Epidendrum)',
+    kind: 'flora',
+    pos: { x: -62, z: 452 },
+    color: 0xd96bc4,
     image: '/src/assets/images/flora_tepuy_anime_1795920464641.jpg',
+    scientificName: 'Epidendrum secundum',
+    altitude: '450 – 1.800 m · Gran Sabana',
+    localizedName: {
+      'es-VE': 'Orquídea de Sabana (Epidendrum)',
+      'pt-BR': 'Orquídea da Sabana (Epidendrum)',
+      'en-US': 'Savanna Orchid (Epidendrum)',
+    },
+    habitat: {
+      'es-VE': 'Afloramientos de arenisca húmeda y bordes de morichales',
+      'pt-BR': 'Afloramentos de arenito úmido e bordas de buritizais',
+      'en-US': 'Damp sandstone outcrops and moriche palm groves',
+    },
     desc: 'Flores pequeñas, intensas, que crecen sobre rocas y troncos en la Gran Sabana y Canaima.',
-    dato: 'Venezuela tiene más de 1.500 especies de orquídeas. La flor nacional es la Cattleya mossiae.' },
-  { id: 'petroglifo', name: 'Petroglifo de Makunaima', kind: 'cultura', pos: { x: -52, z: 66 }, color: 0xb88a5a,
+    dato: 'Venezuela tiene más de 1.500 especies de orquídeas. La flor nacional es la Cattleya mossiae.',
+    ecology: {
+      'es-VE': 'Orquídea litófita y epífita capaz de absorber humedad directamente de la neblina matinal mediante sus raíces aéreas con velamen.',
+      'pt-BR': 'Orquídea litófita e epífita capaz de absorver umidade diretamente da neblina matinal através de suas raízes aéreas.',
+      'en-US': 'Lithophytic and epiphytic orchid that captures moisture directly from morning mist using spongy aerial velamen roots.',
+    },
+    pemonNote: {
+      'es-VE': 'Su floración anuncia el pico de lluvias en la Gran Sabana; jamás debe arrancarse de la roca.',
+      'pt-BR': 'Sua floração anuncia o auge das chuvas na Gran Sabana; nunca deve ser arrancada da rocha.',
+      'en-US': 'Its bloom heralds peak rainy season across the Gran Sabana; wild orchids are strictly protected.',
+    },
+  },
+  {
+    id: 'petroglifo',
+    name: 'Petroglifo de Makunaima',
+    kind: 'cultura',
+    pos: { x: -52, z: 66 },
+    color: 0xb88a5a,
     image: '/src/assets/images/petroglifo_tepuy_anime_1795920465781.jpg',
+    scientificName: 'Arte Rupestre · Escudo Guayanés',
+    altitude: '430 m · Orilla del Río Carrao',
+    localizedName: {
+      'es-VE': 'Petroglifo de Makunaima',
+      'pt-BR': 'Petróglifo de Makunaima',
+      'en-US': 'Makunaima Petroglyph',
+    },
+    habitat: {
+      'es-VE': 'Lajas de arenisca roja pulidas por la corriente del Carrao',
+      'pt-BR': 'Lajes de arenito vermelho polidas pela correnteza do Carrao',
+      'en-US': 'Red sandstone slabs polished by the Carrao River',
+    },
     desc: 'Espirales grabadas en arenisca en la orilla del Carrao (puedes fotografiarlas desde la curiara). Para los pemón, Makunaima y sus hermanos, hijos del Sol, dieron forma a la tierra.',
-    dato: 'Respeta los sitios sagrados: no se tocan, no se marcan, no se mueven.' },
-  { id: 'gallito', name: 'Gallito de las rocas', kind: 'fauna', pos: { x: 74, z: -100 }, color: 0xff6a00,
+    dato: 'Respeta los sitios sagrados: no se tocan, no se marcan, no se mueven.',
+    ecology: {
+      'es-VE': 'Grabados prehispánicos tallados sobre cuarcita y arenisca de la Formación Roraima, una de las rocas más antiguas del planeta (~1.800 millones de años).',
+      'pt-BR': 'Gravuras pré-hispânicas esculpidas em quartzito e arenito da Formação Roraima, uma das rochas mais antigas da Terra.',
+      'en-US': 'Pre-Hispanic spirals carved into Roraima Formation sandstone, among the oldest exposed geological strata on Earth (~1.8 billion years).',
+    },
+    pemonNote: {
+      'es-VE': 'En la cosmovisión pemón, las espirales representan el flujo del agua y la memoria del árbol sagrado Wazacá.',
+      'pt-BR': 'Na cosmovisão pemón, as espirais representam o fluxo das águas e a memória da árvore sagrada Wazacá.',
+      'en-US': 'In Pemón cosmology, spirals evoke flowing water and the sacred memory of the Wazacá tree of life.',
+    },
+  },
+  {
+    id: 'gallito',
+    name: 'Gallito de las rocas',
+    kind: 'fauna',
+    pos: { x: 74, z: -100 },
+    color: 0xff6a00,
     image: '/src/assets/images/gallito_rocas_anime_1795920466037.jpg',
+    scientificName: 'Rupicola rupicola',
+    altitude: '450 – 1.400 m · Selvas de Galería',
+    localizedName: {
+      'es-VE': 'Gallito de las Rocas Guayanés',
+      'pt-BR': 'Galo-da-serra-do-pará',
+      'en-US': 'Guianan Cock-of-the-Rock',
+    },
+    habitat: {
+      'es-VE': 'Quebradas boscosas y paredes rocosas sombreadas de Isla Ratón',
+      'pt-BR': 'Grotas florestais e paredões rochosos sombreados da Ilha Ratón',
+      'en-US': 'Shaded forest ravines and rocky ledges around Isla Ratón',
+    },
     desc: 'Un destello naranja entre los árboles de Isla Ratón: el macho exhibe su cresta en forma de abanico.',
-    dato: 'Rupicola rupicola anida en paredes rocosas y cuevas del Escudo Guayanés.' },
-  { id: 'heliamphora', name: 'Heliamphora (planta jarra del sol)', kind: 'flora', pos: { x: 118, z: -158 }, color: 0xc0392b,
+    dato: 'Rupicola rupicola anida en paredes rocosas y cuevas del Escudo Guayanés.',
+    ecology: {
+      'es-VE': 'Ave frugívora clave para dispersar semillas de palmas y árboles de selva. Los machos realizan danzas nupciales en claros llamados leks.',
+      'pt-BR': 'Ave frugívora essencial na dispersão de sementes da floresta. Os machos realizam danças nupciais em clareiras chamadas leks.',
+      'en-US': 'Key frugivorous seed disperser of Guiana Shield rainforests. Males gather in sunlit forest arenas called leks for vibrant courtship dances.',
+    },
+    pemonNote: {
+      'es-VE': 'Para los viajeros del Churún, ver su plumaje encendido entre la bruma es señal de buena ruta.',
+      'pt-BR': 'Para os viajantes do Churún, avistar sua plumagem vibrante na bruma é sinal de bom caminho.',
+      'en-US': 'River guides along the Churún consider a flash of its bright orange crest in the mist a sign of safe passage.',
+    },
+  },
+  {
+    id: 'heliamphora',
+    name: 'Heliamphora (planta jarra del sol)',
+    kind: 'flora',
+    pos: { x: 118, z: -158 },
+    color: 0xc0392b,
     image: '/src/assets/images/flora_tepuy_anime_1795920464641.jpg',
+    scientificName: 'Heliamphora nutans',
+    altitude: '1.900 – 2.800 m · Cumbres de Tepuyes',
+    localizedName: {
+      'es-VE': 'Heliamphora (Planta Jarra del Sol)',
+      'pt-BR': 'Heliamphora (Planta Jarro-do-Sol)',
+      'en-US': 'Heliamphora (Sun Pitcher Plant)',
+    },
+    habitat: {
+      'es-VE': 'Turberas húmedas y grietas expuestas a la lluvia en Roraima y Auyantepuy',
+      'pt-BR': 'Turfeiras úmidas e fendas expostas à chuva no Roraima e Auyantepuy',
+      'en-US': 'Rain-soaked peat bogs and sandstone fissures atop Roraima and Auyantepui',
+    },
     desc: 'Planta carnívora en forma de jarra, con "cucharita" de néctar. Atrapa insectos en el agua de lluvia que acumula.',
-    dato: 'Casi todas las especies de Heliamphora son endémicas de los tepuyes.' },
-  { id: 'rana', name: 'Ranita negra del tepuy (Oreophrynella)', kind: 'fauna', pos: { x: 90, z: -180 }, color: 0x1d1d1d,
+    dato: 'Casi todas las especies de Heliamphora son endémicas de los tepuyes.',
+    ecology: {
+      'es-VE': 'Al crecer en suelos de arenisca lavados por lluvias constantes y pobres en nitrógeno, evolucionó hojas tubulares con pelos hacia abajo y un drenaje natural para no rebosarse.',
+      'pt-BR': 'Por crescer em solos de arenito pobres em nitrogênio, evoluiu folhas tubulares com pelos voltados para baixo e uma fenda de drenagem contra chuvas intensas.',
+      'en-US': 'Thriving on nutrient-poor quartz soils washed by relentless rain, its tubular leaves feature downward hairs and a built-in overflow slit to trap insects.',
+    },
+    pemonNote: {
+      'es-VE': 'Joya botánica única en el planeta: solo existe en las cimas aisladas del Escudo Guayanés.',
+      'pt-BR': 'Joia botânica única no planeta: existe apenas nos cumes isolados do Escudo das Guianas.',
+      'en-US': 'A botanical treasure found nowhere else on Earth outside the sky-islands of the Guiana Shield.',
+    },
+  },
+  {
+    id: 'rana',
+    name: 'Ranita negra del tepuy (Oreophrynella)',
+    kind: 'fauna',
+    pos: { x: 90, z: -180 },
+    color: 0x3b4252,
     image: '/src/assets/images/salto_angel_anime_1795920461389.jpg',
+    scientificName: 'Oreophrynella quelchii',
+    altitude: '2.300 – 2.810 m · Cumbre del Monte Roraima',
+    localizedName: {
+      'es-VE': 'Ranita Negra del Roraima (Oreophrynella)',
+      'pt-BR': 'Sapinho-Negro do Roraima (Oreophrynella)',
+      'en-US': 'Roraima Bush Toad (Oreophrynella)',
+    },
+    habitat: {
+      'es-VE': 'Rocas oscuras cubiertas de algas y musgo en la meseta superior',
+      'pt-BR': 'Rochas escuras cobertas de algas e musgo no platô superior',
+      'en-US': 'Dark algae-covered sandstone slabs on the summit plateau',
+    },
     desc: 'Diminuta y negra, no salta bien: camina sobre la roca. Si se asusta, se hace bolita y rueda.',
-    dato: 'Las Oreophrynella viven aisladas en cimas de tepuyes: islas en el cielo.' },
+    dato: 'Las Oreophrynella viven aisladas en cimas de tepuyes: islas en el cielo.',
+    ecology: {
+      'es-VE': 'Anfibio prehistórico de apenas 2,5 cm con desarrollo directo (sin fase de renacuajo libre en agua), adaptado al frío nocturno y los fuertes vientos de la cumbre.',
+      'pt-BR': 'Anfíbio pré-histórico de apenas 2,5 cm com desenvolvimento direto, adaptado ao frio noturno e aos ventos fortes do cume.',
+      'en-US': 'An ancient 2.5 cm toad that crawls instead of hopping, curls into a pebble to roll away from predators, and hatches directly from eggs without a tadpole stage.',
+    },
+    pemonNote: {
+      'es-VE': 'Al caminar por las rocas del tepuy hay que mirar siempre dónde se pisa para protegerlas.',
+      'pt-BR': 'Ao caminhar pelas rochas do tepui, observe sempre onde pisa para protegê-las.',
+      'en-US': 'Hikers on Roraima watch every footstep carefully, as these tiny endemic toads blend completely into dark summit rock.',
+    },
+  },
+  {
+    id: 'drosera',
+    name: 'Rocío del sol del Roraima (Drosera)',
+    kind: 'flora',
+    pos: { x: 42, z: 320 },
+    color: 0xe84a5f,
+    image: '/src/assets/images/flora_tepuy_anime_1795920464641.jpg',
+    scientificName: 'Drosera roraimae',
+    altitude: '1.100 – 2.750 m · Sabana Alta y Tepuyes',
+    localizedName: {
+      'es-VE': 'Rocío del Sol del Roraima (Drosera)',
+      'pt-BR': 'Orvalhinha do Roraima (Drosera)',
+      'en-US': 'Roraima Sundew (Drosera)',
+    },
+    habitat: {
+      'es-VE': 'Bordes arenosos húmedos y quebradas de jaspe bañadas por sol y neblina',
+      'pt-BR': 'Margens arenosas úmidas e lajes de jaspe banhadas por sol e neblina',
+      'en-US': 'Moist sandy ledges and jasper creek banks kissed by sun and mist',
+    },
+    desc: 'Rosetas carmesí cubiertas de gotitas brillantes que parecen rocío pero son mucílago pegajoso para capturar mosquitos.',
+    dato: 'Sus tentáculos glandulares se curvan lentamente alrededor de la presa para digerir nutrientes.',
+    ecology: {
+      'es-VE': 'Pequeña planta carnívora rubí que brilla bajo la hora dorada; complementa la escasez de minerales del suelo cuarcítico capturando diminutos dípteros.',
+      'pt-BR': 'Pequena planta carnívora rubi que brilha na hora dourada; compensa a pobreza mineral do solo quartzítico capturando insetos diminutos.',
+      'en-US': 'A ruby-red carnivorous rosette sparkling in golden-hour light; sticky dew-like tentacles supply vital nitrogen on acidic sandstone soils.',
+    },
+    pemonNote: {
+      'es-VE': 'Forma alfombras rojizas junto a los arroyos claros de la Gran Sabana.',
+      'pt-BR': 'Forma tapetes avermelhados junto aos riachos cristalinos da Gran Sabana.',
+      'en-US': 'Forms shimmering crimson carpets along clear streams of the Gran Sabana.',
+    },
+  },
+  {
+    id: 'campanero',
+    name: 'Pájaro Campanero (Procnias albus)',
+    kind: 'fauna',
+    pos: { x: 18, z: 220 },
+    color: 0xf4f6f8,
+    image: '/src/assets/images/gran_sabana_anime_1795920462159.jpg',
+    scientificName: 'Procnias albus',
+    altitude: '500 – 1.700 m · Bosques del Escudo Guayanés',
+    localizedName: {
+      'es-VE': 'Pájaro Campanero Blanco',
+      'pt-BR': 'Araponga-da-Amazônia',
+      'en-US': 'White Bellbird',
+    },
+    habitat: {
+      'es-VE': 'Copas altas de la selva nublada rodeando los pies de los tepuyes',
+      'pt-BR': 'Copas altas da mata nublada que cerca a base dos tepuis',
+      'en-US': 'High cloud-forest canopy ringing the bases of the tepuis',
+    },
+    desc: 'Blanco como la espuma de la cascada, su canto metálico resuena como una campana a más de un kilómetro.',
+    dato: 'Posee el canto más potente registrado en un ave (hasta 125 decibelios).',
+    ecology: {
+      'es-VE': 'El macho luce una carúncula negra colgante sobre el pico y emite un tañido cristalino que atraviesa la neblina densa de los valles guayaneses.',
+      'pt-BR': 'O macho exibe uma carúncula negra sobre o bico e emite um toque metálico cristalino que atravessa a neblina dos vales guianenses.',
+      'en-US': 'Named for its resonant metallic chime—the loudest bird call ever measured—carrying effortlessly through dense tepui mist.',
+    },
+    pemonNote: {
+      'es-VE': 'Su eco en el monte avisa a los caminantes que la selva sigue intacta y viva.',
+      'pt-BR': 'Seu eco na mata avisa aos viajantes que a floresta permanece intacta e viva.',
+      'en-US': 'Hearing its bell-like call echoing off cliff walls tells travelers the surrounding forest remains healthy and wild.',
+    },
+  },
 ];
 
 export interface Outfit {
@@ -505,24 +749,71 @@ export interface AchievementDef {
   category: 'narrativa' | 'exploración' | 'secreto';
   icon: string;
   secret?: boolean;
+  localizedTitle?: LocalizedText;
+  localizedDesc?: LocalizedText;
 }
 
 export const ACHIEVEMENTS: AchievementDef[] = [
-  { id: 'primer_paso', title: 'Rumbo al Carrao', desc: 'Habla con Nayara e inicia la travesía desde Canaima.', category: 'narrativa', icon: '🛶' },
-  { id: 'navegante', title: 'Piloto de Curiara', desc: 'Remonta los ríos Carrao y Churún hasta desembarcar en Isla Ratón.', category: 'narrativa', icon: '🌊' },
-  { id: 'luz_mawari', title: 'Portador de la Luz', desc: 'Alinea las Piedras de Mawari y revela el arcoíris sobre Kerepakupai Vená.', category: 'narrativa', icon: '🌈' },
-  { id: 'respeto_tepuy', title: 'Huésped de los Mawari', desc: 'Pide permiso al tepuy junto al abuelo Ramón antes de ascender.', category: 'narrativa', icon: '🪶' },
-  { id: 'techo_mundo', title: 'Sobre las Nubes', desc: 'Escala La Rampa y conquista la cima del Auyantepuy.', category: 'narrativa', icon: '⛰️' },
-  { id: 'umbral_cap4', title: 'Ecos del Wazacá', desc: 'Despierta el altar del Wazacá y alcanza el desenlace del Capítulo III.', category: 'narrativa', icon: '✨' },
-  { id: 'solo_fotos', title: 'Llévate solo fotos', desc: 'Fotografía 4 hallazgos de la Galería y desbloquea la Franela Vinotinto.', category: 'exploración', icon: '📷' },
-  { id: 'fotografo_tepuy', title: 'Ojo de los Tepuyes', desc: 'Captura y guarda una fotografía en la Galería usando el Modo Foto.', category: 'exploración', icon: '🎞️' },
-  { id: 'flora_viva', title: 'Susurro de la Sabana', desc: 'Despierta la flora interactiva de la Gran Sabana (dormideras o flores de esporas).', category: 'exploración', icon: '🌺' },
-  { id: 'buscador_pistas', title: 'Hilos del Sanderverse', desc: 'Descubre 3 reliquias o pistas conectadas a los arcos narrativos (Ernesto, Krim y Lucha, mineros).', category: 'exploración', icon: '🧭' },
-  { id: 'prueba_luz', title: 'Paso del Relámpago', desc: 'Supera tu primera Prueba de Luz Mawari antes de que se agote el tiempo.', category: 'exploración', icon: '⚡' },
-  { id: 'maestro_luz', title: 'Corredor de los Tepuyes', desc: 'Supera las 3 Pruebas de Luz Mawari repartidas entre Canaima y la cima.', category: 'exploración', icon: '🏅' },
-  { id: 'secreto_aldea', title: 'Aldea entre Churuatas', desc: 'Descubre la zona secreta de la comunidad pemón junto a la laguna.', category: 'secreto', icon: '🏕️', secret: true },
-  { id: 'secreto_poza', title: 'Al pie del Trueno', desc: 'Descubre la zona secreta de la poza brumosa bajo el Salto Ángel.', category: 'secreto', icon: '💧', secret: true },
-  { id: 'secreto_orilla', title: 'Jardín de Orquídeas', desc: 'Descubre la orilla occidental oculta de Canaima cubierta de flores silvestres.', category: 'secreto', icon: '🌸', secret: true },
+  { id: 'primer_paso', title: 'Rumbo al Carrao', desc: 'Habla con Nayara e inicia la travesía desde Canaima.', category: 'narrativa', icon: '🛶',
+    localizedTitle: { 'es-VE': 'Rumbo al Carrao', 'pt-BR': 'Rumo ao Carrao', 'en-US': 'Bound for the Carrao' },
+    localizedDesc: { 'es-VE': 'Habla con Nayara e inicia la travesía desde Canaima.', 'pt-BR': 'Fale com Nayara e inicie a travessia desde Canaima.', 'en-US': 'Speak with Nayara and begin your journey from Canaima.' } },
+  { id: 'navegante', title: 'Piloto de Curiara', desc: 'Remonta los ríos Carrao y Churún hasta desembarcar en Isla Ratón.', category: 'narrativa', icon: '🌊',
+    localizedTitle: { 'es-VE': 'Piloto de Curiara', 'pt-BR': 'Piloto de Curiara', 'en-US': 'Curiara Navigator' },
+    localizedDesc: { 'es-VE': 'Remonta los ríos Carrao y Churún hasta desembarcar en Isla Ratón.', 'pt-BR': 'Navegue pelos rios Carrao e Churún até desembarcar na Ilha Ratón.', 'en-US': 'Paddle up the Carrao and Churún rivers to reach Isla Ratón.' } },
+  { id: 'luz_mawari', title: 'Portador de la Luz', desc: 'Alinea las Piedras de Mawari y revela el arcoíris sobre Kerepakupai Vená.', category: 'narrativa', icon: '🌈',
+    localizedTitle: { 'es-VE': 'Portador de la Luz', 'pt-BR': 'Portador da Luz', 'en-US': 'Light Bearer' },
+    localizedDesc: { 'es-VE': 'Alinea las Piedras de Mawari y revela el arcoíris sobre Kerepakupai Vená.', 'pt-BR': 'Alinhe as Pedras de Mawari e revele o arco-íris sobre Kerepakupai Vená.', 'en-US': 'Align the Mawari Stones and awaken the rainbow over Angel Falls.' } },
+  { id: 'respeto_tepuy', title: 'Huésped de los Mawari', desc: 'Pide permiso al tepuy junto al abuelo Ramón antes de ascender.', category: 'narrativa', icon: '🪶',
+    localizedTitle: { 'es-VE': 'Huésped de los Mawari', 'pt-BR': 'Hóspede dos Mawari', 'en-US': 'Guest of the Mawari' },
+    localizedDesc: { 'es-VE': 'Pide permiso al tepuy junto al abuelo Ramón antes de ascender.', 'pt-BR': 'Peça permissão ao tepui junto ao avô Ramón antes de subir.', 'en-US': 'Ask the tepui for permission alongside Grandfather Ramón before climbing.' } },
+  { id: 'techo_mundo', title: 'Sobre las Nubes', desc: 'Escala La Rampa y conquista la cima del Auyantepuy.', category: 'narrativa', icon: '⛰️',
+    localizedTitle: { 'es-VE': 'Sobre las Nubes', 'pt-BR': 'Acima das Nuvens', 'en-US': 'Above the Clouds' },
+    localizedDesc: { 'es-VE': 'Escala La Rampa y conquista la cima del Auyantepuy.', 'pt-BR': 'Escale La Rampa e conquiste o cume do Auyantepuy.', 'en-US': 'Climb La Rampa and reach the summit of Auyantepui.' } },
+  { id: 'umbral_cap4', title: 'Ecos del Wazacá', desc: 'Despierta el altar del Wazacá y alcanza el desenlace del Capítulo III.', category: 'narrativa', icon: '✨',
+    localizedTitle: { 'es-VE': 'Ecos del Wazacá', 'pt-BR': 'Ecos do Wazacá', 'en-US': 'Echoes of Wazacá' },
+    localizedDesc: { 'es-VE': 'Despierta el altar del Wazacá y alcanza el desenlace del Capítulo III.', 'pt-BR': 'Desperte o altar do Wazacá e alcance o desfecho do Capítulo III.', 'en-US': 'Awaken the Wazacá altar and reach the finale of Chapter III.' } },
+  { id: 'primer_coleccionable', title: 'Cuaderno de Campo', desc: 'Registra tu primer hallazgo coleccionable en la mochila.', category: 'exploración', icon: '🎒',
+    localizedTitle: { 'es-VE': 'Cuaderno de Campo', 'pt-BR': 'Caderno de Campo', 'en-US': 'Field Notebook' },
+    localizedDesc: { 'es-VE': 'Registra tu primer hallazgo coleccionable en la mochila.', 'pt-BR': 'Registre seu primeiro achado colecionável na mochila.', 'en-US': 'Log your first collectible specimen in your backpack.' } },
+  { id: 'naturalista_tepuy', title: 'Naturalista de los Tepuyes', desc: 'Documenta 3 especies de flora o fauna endémica en tu mochila.', category: 'exploración', icon: '🦋',
+    localizedTitle: { 'es-VE': 'Naturalista de los Tepuyes', 'pt-BR': 'Naturalista dos Tepuis', 'en-US': 'Tepui Naturalist' },
+    localizedDesc: { 'es-VE': 'Documenta 3 especies de flora o fauna endémica en tu mochila.', 'pt-BR': 'Documente 3 espécies de flora ou fauna endêmica na sua mochila.', 'en-US': 'Document 3 endemic flora or fauna species in your backpack.' } },
+  { id: 'solo_fotos', title: 'Llévate solo fotos', desc: 'Fotografía 4 hallazgos de la Galería y desbloquea la Franela Vinotinto.', category: 'exploración', icon: '📷',
+    localizedTitle: { 'es-VE': 'Llévate solo fotos', 'pt-BR': 'Leve apenas fotos', 'en-US': 'Take Only Photos' },
+    localizedDesc: { 'es-VE': 'Fotografía 4 hallazgos de la Galería y desbloquea la Franela Vinotinto.', 'pt-BR': 'Fotografe 4 achados da Galeria e desbloqueie a Camisa Vinotinto.', 'en-US': 'Photograph 4 Gallery finds and unlock the Vinotinto Jersey.' } },
+  { id: 'enciclopedia_roraima', title: 'Enciclopedia del Roraima', desc: 'Completa todos los hallazgos coleccionables de la mochila.', category: 'exploración', icon: '📚',
+    localizedTitle: { 'es-VE': 'Enciclopedia del Roraima', 'pt-BR': 'Enciclopédia do Roraima', 'en-US': 'Roraima Encyclopedia' },
+    localizedDesc: { 'es-VE': 'Completa todos los hallazgos coleccionables de la mochila.', 'pt-BR': 'Complete todos os achados colecionáveis da mochila.', 'en-US': 'Complete every collectible flora and fauna entry in the backpack.' } },
+  { id: 'fotografo_tepuy', title: 'Ojo de los Tepuyes', desc: 'Captura y guarda una fotografía en la Galería usando el Modo Foto.', category: 'exploración', icon: '🎞️',
+    localizedTitle: { 'es-VE': 'Ojo de los Tepuyes', 'pt-BR': 'Olho dos Tepuis', 'en-US': 'Eye of the Tepuis' },
+    localizedDesc: { 'es-VE': 'Captura y guarda una fotografía en la Galería usando el Modo Foto.', 'pt-BR': 'Capture e salve uma fotografia na Galeria usando o Modo Foto.', 'en-US': 'Capture and save a photograph to the Gallery using Photo Mode.' } },
+  { id: 'sobreviviente_tormenta', title: 'Hijo de la Tormenta', desc: 'Explora el parque durante una lluvia tropical o neblina densa de cumbre.', category: 'exploración', icon: '🌧️',
+    localizedTitle: { 'es-VE': 'Hijo de la Tormenta', 'pt-BR': 'Filho da Tempestade', 'en-US': 'Storm Walker' },
+    localizedDesc: { 'es-VE': 'Explora el parque durante una lluvia tropical o neblina densa de cumbre.', 'pt-BR': 'Explore o parque durante uma chuva tropical ou neblina densa de cume.', 'en-US': 'Explore the park during a tropical downpour or dense summit fog.' } },
+  { id: 'caminante_sabana', title: 'Caminante de la Sabana', desc: 'Recorre más de 350 metros explorando Canaima y la Gran Sabana.', category: 'exploración', icon: '🥾',
+    localizedTitle: { 'es-VE': 'Caminante de la Sabana', 'pt-BR': 'Caminhante da Sabana', 'en-US': 'Savanna Trekker' },
+    localizedDesc: { 'es-VE': 'Recorre más de 350 metros explorando Canaima y la Gran Sabana.', 'pt-BR': 'Percorra mais de 350 metros explorando Canaima e a Gran Sabana.', 'en-US': 'Travel over 350 meters exploring Canaima and the Gran Sabana.' } },
+  { id: 'flora_viva', title: 'Susurro de la Sabana', desc: 'Despierta la flora interactiva de la Gran Sabana (dormideras o flores de esporas).', category: 'exploración', icon: '🌺',
+    localizedTitle: { 'es-VE': 'Susurro de la Sabana', 'pt-BR': 'Sussurro da Sabana', 'en-US': 'Whisper of the Savanna' },
+    localizedDesc: { 'es-VE': 'Despierta la flora interactiva de la Gran Sabana (dormideras o flores de esporas).', 'pt-BR': 'Desperte a flora interativa da Gran Sabana.', 'en-US': 'Awaken the interactive flora of the Gran Sabana.' } },
+  { id: 'buscador_pistas', title: 'Hilos del Sanderverse', desc: 'Descubre 3 reliquias o pistas conectadas a los arcos narrativos.', category: 'exploración', icon: '🧭',
+    localizedTitle: { 'es-VE': 'Hilos del Sanderverse', 'pt-BR': 'Fios do Sanderverse', 'en-US': 'Threads of the Sanderverse' },
+    localizedDesc: { 'es-VE': 'Descubre 3 reliquias o pistas conectadas a los arcos narrativos.', 'pt-BR': 'Descubra 3 relíquias ou pistas conectadas aos arcos narrativos.', 'en-US': 'Discover 3 story relics or clues across Canaima.' } },
+  { id: 'prueba_luz', title: 'Paso del Relámpago', desc: 'Supera tu primera Prueba de Luz Mawari antes de que se agote el tiempo.', category: 'exploración', icon: '⚡',
+    localizedTitle: { 'es-VE': 'Paso del Relámpago', 'pt-BR': 'Passo do Relâmpago', 'en-US': 'Lightning Stride' },
+    localizedDesc: { 'es-VE': 'Supera tu primera Prueba de Luz Mawari antes de que se agote el tiempo.', 'pt-BR': 'Complete sua primeira Prova de Luz Mawari antes do tempo acabar.', 'en-US': 'Complete your first Mawari Light Trial before time runs out.' } },
+  { id: 'maestro_luz', title: 'Corredor de los Tepuyes', desc: 'Supera las 3 Pruebas de Luz Mawari repartidas entre Canaima y la cima.', category: 'exploración', icon: '🏅',
+    localizedTitle: { 'es-VE': 'Corredor de los Tepuyes', 'pt-BR': 'Corredor dos Tepuis', 'en-US': 'Tepui Runner' },
+    localizedDesc: { 'es-VE': 'Supera las 3 Pruebas de Luz Mawari repartidas entre Canaima y la cima.', 'pt-BR': 'Complete as 3 Provas de Luz Mawari entre Canaima e o cume.', 'en-US': 'Complete all 3 Mawari Light Trials from Canaima to the summit.' } },
+  { id: 'secreto_aldea', title: 'Aldea entre Churuatas', desc: 'Descubre la zona secreta de la comunidad pemón junto a la laguna.', category: 'secreto', icon: '🏕️', secret: true,
+    localizedTitle: { 'es-VE': 'Aldea entre Churuatas', 'pt-BR': 'Aldeia entre Churuatas', 'en-US': 'Village Among Churuatas' },
+    localizedDesc: { 'es-VE': 'Descubre la zona secreta de la comunidad pemón junto a la laguna.', 'pt-BR': 'Descubra a zona secreta da comunidade pemón junto à laguna.', 'en-US': 'Discover the hidden Pemón village beside Canaima Lagoon.' } },
+  { id: 'secreto_poza', title: 'Al pie del Trueno', desc: 'Descubre la zona secreta de la poza brumosa bajo el Salto Ángel.', category: 'secreto', icon: '💧', secret: true,
+    localizedTitle: { 'es-VE': 'Al pie del Trueno', 'pt-BR': 'Aos Pés do Trovão', 'en-US': 'At the Foot of Thunder' },
+    localizedDesc: { 'es-VE': 'Descubre la zona secreta de la poza brumosa bajo el Salto Ángel.', 'pt-BR': 'Descubra a zona secreta da poça enevoada sob o Salto Ángel.', 'en-US': 'Discover the misty plunge pool beneath Angel Falls.' } },
+  { id: 'secreto_orilla', title: 'Jardín de Orquídeas', desc: 'Descubre la orilla occidental oculta de Canaima cubierta de flores silvestres.', category: 'secreto', icon: '🌸', secret: true,
+    localizedTitle: { 'es-VE': 'Jardín de Orquídeas', 'pt-BR': 'Jardim de Orquídeas', 'en-US': 'Orchid Garden' },
+    localizedDesc: { 'es-VE': 'Descubre la orilla occidental oculta de Canaima cubierta de flores silvestres.', 'pt-BR': 'Descubra a margem ocidental oculta de Canaima coberta de flores silvestres.', 'en-US': 'Discover Canaima’s hidden western shore covered in wild orchids.' } },
 ];
 
 export interface SecretZoneDef {
@@ -550,6 +841,14 @@ export interface PhotoFilterDef {
   saturation: number;
   contrast: number;
   vignette: number;
+  /** Edge-preserving optical unsharp-mask strength (0..1.5) */
+  sharpness?: number;
+  /** Wider-radius geological micro-contrast / clarity (0..1.0) */
+  clarity?: number;
+  /** Circular polarizer CPL sky deepening & glare suppression (0..1.0) */
+  polarize?: number;
+  /** Red-filtered architectural/landscape monochrome mix (0..1.0) */
+  monochrome?: number;
   /** Soft romantic highlight halation/diffusion (e.g. Telenovela) */
   dreamGlow?: number;
   /** Subtle 35mm organic film grain (e.g. Cine Documental / Analógica) */
@@ -559,7 +858,103 @@ export interface PhotoFilterDef {
 }
 
 export const PHOTO_FILTERS: PhotoFilterDef[] = [
-  { id: 'natural', name: 'Natural', tint: [1.0, 1.0, 1.0], sunset: [0.0, 0.0, 0.0], saturation: 1.0, contrast: 1.0, vignette: 0.14 },
+  {
+    id: 'natural',
+    name: 'Natural',
+    tint: [1.0, 1.0, 1.0],
+    sunset: [0.0, 0.0, 0.0],
+    saturation: 1.02,
+    contrast: 1.04,
+    vignette: 0.14,
+    sharpness: 0.25,
+    clarity: 0.15,
+    polarize: 0.08,
+  },
+  {
+    id: 'polarizador_cpl',
+    name: 'Polarizador CPL',
+    tint: [0.99, 1.01, 1.03],
+    sunset: [0.06, 0.04, 0.0],
+    saturation: 1.15,
+    contrast: 1.18,
+    vignette: 0.24,
+    sharpness: 0.62,
+    clarity: 0.44,
+    polarize: 0.82,
+    shadowTint: [-0.015, 0.01, 0.025],
+  },
+  {
+    id: 'zeiss_geologico',
+    name: 'Zeiss Geológico',
+    tint: [1.03, 1.01, 0.98],
+    sunset: [0.08, 0.04, 0.01],
+    saturation: 1.08,
+    contrast: 1.24,
+    vignette: 0.28,
+    sharpness: 0.86,
+    clarity: 0.64,
+    polarize: 0.38,
+    grain: 0.012,
+    shadowTint: [-0.018, 0.008, 0.024],
+  },
+  {
+    id: 'velvia_tepuy',
+    name: 'Velvia 50 Tepuy',
+    tint: [1.04, 1.01, 0.99],
+    sunset: [0.14, 0.05, 0.03],
+    saturation: 1.28,
+    contrast: 1.26,
+    vignette: 0.30,
+    sharpness: 0.66,
+    clarity: 0.48,
+    polarize: 0.56,
+    grain: 0.016,
+    shadowTint: [-0.025, 0.01, 0.032],
+  },
+  {
+    id: 'kodachrome_64',
+    name: 'Kodachrome 64',
+    tint: [1.07, 1.0, 0.91],
+    sunset: [0.14, 0.07, 0.01],
+    saturation: 1.14,
+    contrast: 1.22,
+    vignette: 0.34,
+    sharpness: 0.56,
+    clarity: 0.40,
+    polarize: 0.26,
+    grain: 0.028,
+    shadowTint: [0.02, 0.005, -0.015],
+  },
+  {
+    id: 'leica_monocromo',
+    name: 'Leica P&B',
+    tint: [1.01, 1.0, 0.98],
+    sunset: [0.02, 0.02, 0.01],
+    saturation: 0.0,
+    contrast: 1.38,
+    vignette: 0.38,
+    sharpness: 0.92,
+    clarity: 0.74,
+    polarize: 0.58,
+    monochrome: 1.0,
+    grain: 0.034,
+    shadowTint: [-0.01, -0.008, -0.005],
+  },
+  {
+    id: 'documental',
+    name: 'Cine Documental',
+    tint: [0.97, 1.02, 1.03],
+    sunset: [0.08, 0.04, 0.0],
+    saturation: 0.94,
+    contrast: 1.20,
+    vignette: 0.32,
+    sharpness: 0.48,
+    clarity: 0.36,
+    polarize: 0.24,
+    dreamGlow: 0.03,
+    grain: 0.038,
+    shadowTint: [-0.035, 0.015, 0.05],
+  },
   {
     id: 'telenovela',
     name: 'Telenovela',
@@ -568,27 +963,38 @@ export const PHOTO_FILTERS: PhotoFilterDef[] = [
     saturation: 1.24,
     contrast: 0.94,
     vignette: 0.24,
+    sharpness: 0.0,
+    clarity: 0.0,
     dreamGlow: 0.44,
     grain: 0.012,
     shadowTint: [0.05, 0.02, -0.01],
   },
   {
-    id: 'documental',
-    name: 'Cine Documental',
-    tint: [0.96, 1.02, 1.03],
-    sunset: [0.08, 0.04, 0.0],
-    saturation: 0.90,
-    contrast: 1.18,
-    vignette: 0.34,
-    dreamGlow: 0.04,
-    grain: 0.042,
-    shadowTint: [-0.04, 0.015, 0.055],
+    id: 'atardecer',
+    name: 'Atardecer Roraima',
+    tint: [1.16, 0.93, 0.78],
+    sunset: [0.26, 0.07, 0.10],
+    saturation: 1.22,
+    contrast: 1.16,
+    vignette: 0.32,
+    sharpness: 0.48,
+    clarity: 0.34,
+    polarize: 0.30,
+    dreamGlow: 0.10,
   },
-  { id: 'atardecer', name: 'Atardecer Roraima', tint: [1.16, 0.92, 0.76], sunset: [0.26, 0.06, 0.10], saturation: 1.22, contrast: 1.12, vignette: 0.34, dreamGlow: 0.12 },
-  { id: 'kerepakupai', name: 'Bruma Kerepakupai', tint: [0.88, 1.02, 1.12], sunset: [0.02, 0.08, 0.14], saturation: 0.92, contrast: 1.06, vignette: 0.28, shadowTint: [-0.02, 0.02, 0.05] },
-  { id: 'sabana', name: 'Oro de Sabana', tint: [1.16, 1.04, 0.76], sunset: [0.16, 0.10, 0.0], saturation: 1.18, contrast: 1.08, vignette: 0.24 },
-  { id: 'cuarzo', name: 'Cuarzo Rosado', tint: [1.12, 0.90, 1.02], sunset: [0.18, 0.05, 0.14], saturation: 1.1, contrast: 1.05, vignette: 0.30, dreamGlow: 0.16 },
-  { id: 'ernesto', name: 'Analógica Ernesto', tint: [1.08, 0.96, 0.80], sunset: [0.10, 0.06, 0.02], saturation: 0.52, contrast: 1.16, vignette: 0.48, grain: 0.068, shadowTint: [0.03, 0.01, -0.02] },
+  {
+    id: 'kerepakupai',
+    name: 'Bruma Kerepakupai',
+    tint: [0.90, 1.02, 1.10],
+    sunset: [0.02, 0.08, 0.14],
+    saturation: 0.96,
+    contrast: 1.12,
+    vignette: 0.26,
+    sharpness: 0.44,
+    clarity: 0.32,
+    polarize: 0.36,
+    shadowTint: [-0.02, 0.02, 0.05],
+  },
 ];
 
 export const CONTROLS: [string, string][] = [

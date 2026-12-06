@@ -331,7 +331,7 @@ const PHASE_PRESETS: { phase: DayPhase; hour: number; icon: string; label: strin
 ];
 
 export interface WeatherTargets {
-  fog: THREE.Fog;
+  fog: THREE.Fog | THREE.FogExp2;
   sun: THREE.DirectionalLight;
   sunDir: THREE.Vector3;
   hemi: THREE.HemisphereLight;
@@ -351,6 +351,7 @@ export interface WeatherTargets {
     uSunDir: { value: THREE.Vector3 };
     uSky: { value: THREE.Color };
     uSunColor?: { value: THREE.Color };
+    uNight?: { value: number };
   };
   groundFog: { setAtmosphere: (color: THREE.Color, densityScale: number) => void };
   wallMist?: { setAtmosphere: (color: THREE.Color, densityScale: number) => void };
@@ -613,9 +614,12 @@ export class DynamicWeather {
       if (targets.waterUniforms.uSunColor) {
         targets.waterUniforms.uSunColor.value.copy(targets.sun.color);
       }
+      if (targets.waterUniforms.uNight) {
+        targets.waterUniforms.uNight.value = this.nightFactor;
+      }
     }
 
-    // Neblina atmosférica global (Linear Fog + Ground Fog + Wall Mist + Volumetric Fog Shader)
+    // Neblina atmosférica exponencial por altura (Exponential Height Fog + Ground Fog + Volumetric Fog Shader)
     const fogBias = THREE.MathUtils.lerp(k0.fogBias, k1.fogBias, u);
     const stormHeavy = this.state === 'lluvia' && ctx.carryingCrystal;
     let fogNear = 165 / fogBias;
@@ -632,8 +636,15 @@ export class DynamicWeather {
     }
 
     _fogTarget.copy(k0.fogColor).lerp(k1.fogColor, u).lerp(p.fogColor, dayWeatherInfluence * 0.72);
-    targets.fog.near += (fogNear - targets.fog.near) * k;
-    targets.fog.far += (fogFar - targets.fog.far) * k;
+    if (targets.fog instanceof THREE.FogExp2) {
+      // Conversión física de visibilidad a densidad exponencial calibrada por altitud (valle húmedo vs meseta)
+      const heightFactor = onSummit ? 1.18 : 1.0 + Math.max(0, 1 - ctx.playerY / 45) * 0.16;
+      const targetDensity = THREE.MathUtils.clamp((2.25 / Math.max(fogFar, 60)) * heightFactor, 0.0012, 0.022);
+      targets.fog.density += (targetDensity - targets.fog.density) * k;
+    } else {
+      targets.fog.near += (fogNear - targets.fog.near) * k;
+      targets.fog.far += (fogFar - targets.fog.far) * k;
+    }
     targets.fog.color.lerp(_fogTarget, k);
 
     const expK = Math.min(1, ctx.dt * 0.95);

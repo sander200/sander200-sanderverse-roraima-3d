@@ -48,6 +48,11 @@ func build(q: String) -> void:
 	add_child(veg)
 	veg.build(self, q)
 
+	var night_fireflies := preload("res://scripts/systems/NaturalNightFireflies.gd").new()
+	night_fireflies.name = "NaturalNightFireflies"
+	add_child(night_fireflies)
+	night_fireflies.setup(null, Callable(self, "h_at"))
+
 func h_at(x: float, z: float) -> float:
 	var fx := (x + Terrain.HALF) / Terrain.RES
 	var fz := (z + Terrain.HALF) / Terrain.RES

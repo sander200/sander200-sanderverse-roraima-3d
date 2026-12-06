@@ -25,6 +25,7 @@ export class CameraRig {
   skipRail() { if (this.rail) { const d = this.rail.done; this.rail = null; d?.(); } }
 
   enterPhoto() { this.mode = 'foto'; this.photoPos.copy(this.cam.position); }
+  snap(target: THREE.Vector3) { this.smoothed.set(target.x, target.y + (this.mode === 'curiara' ? 2.6 : 1.52), target.z); }
 
   update(dt: number, input: Input, target: THREE.Vector3, sens = 0.0025) {
     if (this.mode === 'cine' && this.rail) {

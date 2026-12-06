@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { buildTerrain, buildRockCliffs, buildMapImage, heightAt, distToRiver, nearestRiverPoint, mesaInfo, RAMP, rampInfo } from './world/terrain';
 import { buildSummit, SUMMIT, inChasm } from './world/summit';
 import { buildSabana } from './world/sabana';
+import { buildCanaimaLandmarks, getScenicViewpoints, type ScenicViewpoint } from './world/landmarks';
 import { buildWater } from './world/water';
 import { makeSplash } from './world/splash';
 import { buildSky, buildClouds, buildWallMist, animateClouds, buildGroundFog, makeHeightTexture, buildGodRays } from './world/sky';
@@ -19,6 +20,7 @@ import { initPWA } from './ui/pwa';
 import { buildWaterfall } from './world/waterfall';
 import { buildVegetation } from './world/vegetation';
 import { buildVolumetricFog } from './world/volumetricFog';
+import { buildRiverFireflies } from './world/fireflies';
 import { LODController } from './world/lod';
 import { buildExpedition } from './world/expedition';
 import { Rain } from './world/rain';
@@ -43,21 +45,39 @@ import { PhotoModeController } from './game/photomode';
 import { AchievementSystem } from './game/achievements';
 import { SituationalCommentSystem } from './game/situational';
 import { ContextualHintSystem } from './game/hints';
+import { WeatherParticleManager } from './world/weatherParticles';
+import { i18n, type LangCode } from './game/i18n';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { SSAOPass } from 'three/examples/jsm/postprocessing/SSAOPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
 const params = new URLSearchParams(location.search);
 
+// Detecta renderizador WebGL por software para ajustar custo de pós-processamento sem alterar o conteúdo da cena
+const isSoftwareGl = (() => {
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl2') || c.getContext('webgl');
+    if (!gl) return false;
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    const ren = String(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || '');
+    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(ren);
+  } catch {
+    return false;
+  }
+})();
+const afterDraw = (fn: () => void) => requestAnimationFrame(() => setTimeout(fn, 0));
+
 // ---------- Render ----------
 const canvas = $<HTMLCanvasElement>('#game');
 const QUALITY = getQuality();
 const Q = qualitySettings(QUALITY);
 let touchActive = isTouch();
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: Q.antialias, preserveDrawingBuffer: params.has('shot'), powerPreference: 'high-performance' });
-renderer.setPixelRatio(Q.pixelRatio);
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: Q.antialias && !isSoftwareGl, preserveDrawingBuffer: params.has('shot'), powerPreference: 'high-performance' });
+renderer.setPixelRatio(isSoftwareGl ? 1 : Q.pixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = QUALITY === 'alta' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
@@ -68,12 +88,13 @@ renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene();
 const sunDir = new THREE.Vector3(0.58, 0.42, 0.38).normalize(); // sol inclinado dourado de fim de tarde
 scene.environment = createCanaimaEnvironment(renderer, sunDir);
-scene.environmentIntensity = 0.74;
+scene.environmentIntensity = 0.78;
 
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 4000);
 spriteEngine(QUALITY).bindCamera(camera);
 const FOG = new THREE.Color(0xc9cedc);
-scene.fog = new THREE.Fog(FOG, 155, Q.far * 1.12);
+// Névoa atmosférica exponencial de profundidade (Exponential Height Fog ajustada por altitude em weather.ts)
+scene.fog = new THREE.FogExp2(FOG, 0.0021);
 
 const sun = new THREE.DirectionalLight(0xffd699, 2.45);
 sun.castShadow = true;
@@ -93,6 +114,7 @@ const water = buildWater(QUALITY); scene.add(water.mesh);
 water.uniforms.uSunDir.value.copy(sunDir);
 water.uniforms.uH.value = makeHeightTexture(heightAt, WORLD_SIZE);
 const vegetation = buildVegetation(7, Q.vegetation, lod); scene.add(vegetation.group);
+const fireflies = buildRiverFireflies(QUALITY); scene.add(fireflies.group);
 const clouds = buildClouds(MESAS.map(m => ({ x: m.x, z: m.z, y: m.h - 10, r: Math.max(m.rx, m.rz) * 1.05 })));
 scene.add(clouds);
 const wallMist = buildWallMist(MESAS, QUALITY === 'alta' ? 20 : 10); scene.add(wallMist.group);
@@ -100,6 +122,7 @@ const groundFog = buildGroundFog(scene, QUALITY === 'alta' ? 4 : 2, new THREE.Co
 const volumetricFog = buildVolumetricFog(MESAS, heightAt, WORLD_SIZE, QUALITY); scene.add(volumetricFog.group);
 const birds = buildBirds(QUALITY === 'alta' ? 14 : 8); scene.add(birds.mesh);
 const rain = new Rain(Q.rain); scene.add(rain.mesh);
+const weatherParticles = new WeatherParticleManager(QUALITY); scene.add(weatherParticles.group);
 
 // Salto Ángel: localizar la pared sur del Auyantepuy en x = waterfallX
 const fx = POI.waterfallX;
@@ -108,26 +131,42 @@ for (let z = -330; z < -150; z += 0.5) { if (heightAt(fx, z) < MESAS[0].h - 25) 
 const fallTop = heightAt(fx, wallZ - 6);
 const fall = buildWaterfall(fx, wallZ, fallTop, WATER_Y - 1, Q.mist);
 scene.add(fall.group);
+// God Rays de documentário natural atravessando a névoa do Salto Ángel, fendas dos tepuyes e copas da mata
 const godRays = buildGodRays([
-  { x: fx, y: Math.min(fallTop * 0.72, 115), z: wallZ + 22, scale: 95, spread: 24 },
-  { x: POI.start.x + 2, y: heightAt(POI.start.x, POI.start.z) + 26, z: POI.start.z - 16, scale: 34, spread: 14 },
-  { x: POI.islaLand.x - 4, y: heightAt(POI.islaLand.x, POI.islaLand.z) + 28, z: POI.islaLand.z - 8, scale: 36, spread: 14 },
-  { x: 102, y: heightAt(102, -148) + 32, z: -148, scale: 40, spread: 16 },
+  { x: fx, y: Math.min(fallTop * 0.74, 118), z: wallZ + 22, scale: 98, spread: 26, kind: 'waterfall' },
+  { x: POI.start.x + 2, y: heightAt(POI.start.x, POI.start.z) + 25, z: POI.start.z - 16, scale: 36, spread: 15, kind: 'canopy' },
+  { x: POI.start.x - 24, y: heightAt(POI.start.x - 24, POI.start.z - 28) + 28, z: POI.start.z - 28, scale: 38, spread: 16, kind: 'canopy' },
+  { x: POI.islaLand.x - 4, y: heightAt(POI.islaLand.x, POI.islaLand.z) + 27, z: POI.islaLand.z - 8, scale: 38, spread: 15, kind: 'canopy' },
+  { x: 102, y: heightAt(102, -148) + 32, z: -148, scale: 42, spread: 17, kind: 'canopy' },
+  { x: MESAS[0].x - 75, y: MESAS[0].h * 0.68, z: MESAS[0].z + MESAS[0].rz * 0.92, scale: 86, spread: 28, kind: 'crevice' },
+  { x: MESAS[0].x + 82, y: MESAS[0].h * 0.70, z: MESAS[0].z + MESAS[0].rz * 0.88, scale: 84, spread: 26, kind: 'crevice' },
+  { x: MESAS[1].x, y: MESAS[1].h * 0.66, z: MESAS[1].z + MESAS[1].rz * 0.90, scale: 78, spread: 24, kind: 'crevice' },
 ], QUALITY);
 scene.add(godRays.group);
 const summit = buildSummit(Q.vegetation, lod); scene.add(summit.group);
 const sabana = buildSabana(QUALITY, lod); scene.add(sabana.group);
+const landmarks = buildCanaimaLandmarks(fx, wallZ, QUALITY, lod); scene.add(landmarks.group);
+const scenicViewpoints = getScenicViewpoints(fx, wallZ);
 const flora = buildInteractiveFlora(QUALITY); scene.add(flora.group);
 const fauna = buildTepuyFauna(QUALITY); scene.add(fauna.group);
 const climateZones = buildClimateZones(QUALITY); scene.add(climateZones.group);
 
-// postproceso: brilho muito sutil (Seção 4: reduzir glow/bloom para realismo estilizado limpo)
+// Pós-processamento cinematográfico de documentário 4K (ACES Filmic + SSAO + Bloom natural muito sutil)
 let composer: EffectComposer | null = null;
-if (QUALITY === 'alta') {
+let ssaoPass: SSAOPass | null = null;
+let bloomPass: UnrealBloomPass | null = null;
+if (QUALITY === 'alta' && !isSoftwareGl) {
   composer = new EffectComposer(renderer);
   composer.setPixelRatio(Q.pixelRatio);
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth / 2, window.innerHeight / 2), 0.18, 0.45, 1.15));
+  ssaoPass = new SSAOPass(scene, camera, window.innerWidth, window.innerHeight);
+  ssaoPass.kernelRadius = 11;
+  ssaoPass.minDistance = 0.002;
+  ssaoPass.maxDistance = 0.085;
+  ssaoPass.output = SSAOPass.OUTPUT.Default;
+  composer.addPass(ssaoPass);
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth / 2, window.innerHeight / 2), 0.16, 0.42, 1.12);
+  composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
 }
 
@@ -159,7 +198,7 @@ hud.onHintPulse = () => { triggerExplorerPulse(); };
 const _camFwd = new THREE.Vector3();
 
 const player = new PlayerController(POI.start.x, POI.start.z);
-player.blockers = [...summit.blockers, ...sabana.blockers]; player.hazard = inChasm;
+player.blockers = [...summit.blockers, ...sabana.blockers, ...landmarks.blockers]; player.hazard = inChasm;
 const splash = makeSplash(scene);
 const hero = new THREE.Group();
 hero.name = 'sander-sprite';
@@ -345,6 +384,7 @@ const achievements = new AchievementSystem(
     else if (zName.includes('Orquídeas')) recordJournal('poi_orquideas');
   },
 );
+achievements.syncFromLocalStorage(save);
 const discovery = new DiscoveryTracker();
 discovery.sync(save.discoveredPois ?? []);
 
@@ -490,14 +530,15 @@ function collect(id: string) {
   triggerSanderPickup();
   save.gallery.push(id);
   const g = GALLERY.find(x => x.id === id)!;
-  hud.toast(`📷 Hallazgo fotografiado: <b>${g.name}</b>`);
+  const displayName = g.localizedName?.[i18n.textLang] ?? g.name;
+  hud.toast(`🎒 ${displayName} (${i18n.t.bagFound})`);
   audio.chime();
   flashPhoto();
   if (save.gallery.length === 1) setTimeout(() => { if (mode === 'play') beat('primer_hallazgo'); }, 900);
-  if (save.gallery.length >= 4) {
-    if (save.gallery.length === 4) hud.toast('🏅 Meta de galería cumplida. Desbloqueada: <b>Franela Vinotinto</b>', 6000);
-    achievements.unlock(save, 'solo_fotos');
+  if (save.gallery.length === 4) {
+    hud.toast('🏅 Meta de galería cumplida. Desbloqueada: <b>Franela Vinotinto</b>', 6000);
   }
+  achievements.checkCollectionMilestones(save);
   hud.objectives(save);
   persist();
 }
@@ -695,7 +736,7 @@ function exitCanoe() {
 const showScreen = (id: string, v: boolean) => { $(id).hidden = !v; };
 function startGame(fresh: boolean) {
   if (fresh) {
-    clearSave(); save = newSave(); updateDiaryButtons(); collectibles.forEach(c => (c.grp.visible = true)); canteen.visible = true;
+    clearSave(); save = newSave(); achievements.syncFromLocalStorage(save); updateDiaryButtons(); collectibles.forEach(c => (c.grp.visible = true)); canteen.visible = true;
     expedition.cancelTrial(); expedition.syncFound(save.relics, save.trials);
     puzzle.reset(); fall.rainbow.visible = false; fall.rainbowMat.uniforms.uA.value = 0;
     player.pos.set(POI.start.x, heightAt(POI.start.x, POI.start.z), POI.start.z);
@@ -753,22 +794,25 @@ $('#btn-continue').hidden = !loadSave();
 $('#btn-continue').onclick = () => startGame(false);
 $('#btn-travel-diary').onclick = () => { showScreen('#menu', false); openPanel('diario', 'menu'); };
 $('#btn-anime-gallery').onclick = () => { showScreen('#menu', false); openPanel('galeria', 'menu'); };
-$('#btn-controls').onclick = () => alertBox('Controles', (touchActive ? TOUCH_HELP : CONTROLS).map(([k, d]) => `<b>${k}</b> — ${d}`).join('<br>'));
-$('#btn-credits').onclick = () => alertBox('Créditos', 'Concepto y protagonista: <b>Sander</b>.<br>Versión 100% 3D optimizada para Web, móvil e iPhone (PWA) con Three.js + Vite + TypeScript.<br>Inspirado en la geografía real del Parque Nacional Canaima y la cultura pemón.');
+$('#btn-controls').onclick = () => alertBox(i18n.t.controlsBtn, (touchActive ? TOUCH_HELP : CONTROLS).map(([k, d]) => `<b>${k}</b> — ${d}`).join('<br>'));
+$('#btn-credits').onclick = () => alertBox(i18n.t.creditsBtn, i18n.t.creditsHtml);
 $('#btn-resume').onclick = () => resume();
 $('#btn-pause-diary').onclick = () => { showScreen('#pause', false); openPanel('diario', 'pause'); };
 $('#btn-panel').onclick = () => { showScreen('#pause', false); openPanel(); };
 const tBtn = $('#btn-time-cycle');
-const syncTimeBtn = () => { tBtn.textContent = `Ciclo atmosférico: ${weather.getTimeBadge()} ↻`; };
+const syncTimeBtn = () => { tBtn.textContent = `${i18n.t.cyclePrefix}: ${weather.getTimeBadge()} ↻`; };
 syncTimeBtn();
 tBtn.onclick = () => {
   const next = weather.advancePhase();
   syncTimeBtn();
-  hud.toast(`${next.icon} Ciclo atmosférico: <b>${next.label}</b>`, 3200);
+  hud.toast(`${next.icon} ${i18n.t.cyclePrefix}: <b>${next.label}</b>`, 3200);
 };
 const ctrlBtn = $('#btn-ctrl-mode');
-const ctrlLabels: Record<ControlMode, string> = { auto: 'Automático', touch: 'Táctil (móvil)', keyboard: 'Teclado (PC)' };
-const syncCtrlBtn = () => { ctrlBtn.textContent = `Controles: ${ctrlLabels[getControlMode()]}`; };
+const syncCtrlBtn = () => {
+  const m = getControlMode();
+  const lbl = m === 'auto' ? i18n.t.ctrlModeAuto : m === 'touch' ? i18n.t.ctrlModeTouch : i18n.t.ctrlModeKeyboard;
+  ctrlBtn.textContent = `${i18n.t.ctrlModePrefix}: ${lbl}`;
+};
 syncCtrlBtn();
 ctrlBtn.onclick = () => {
   const order: ControlMode[] = ['auto', 'touch', 'keyboard'];
@@ -777,18 +821,167 @@ ctrlBtn.onclick = () => {
   touchActive = isTouch();
   syncCtrlBtn();
   syncControlUI();
-  hud.toast(`🎮 Modo de controles: <b>${ctrlLabels[next]}</b>`, 2800);
+  const lbl = next === 'auto' ? i18n.t.ctrlModeAuto : next === 'touch' ? i18n.t.ctrlModeTouch : i18n.t.ctrlModeKeyboard;
+  hud.toast(`🎮 ${i18n.t.ctrlModePrefix}: <b>${lbl}</b>`, 2800);
 };
 $('#pc-keys-toggle').onclick = () => $('#pc-keys-bar').classList.toggle('collapsed');
 $('#btn-portrait-ok').onclick = () => document.body.classList.add('allow-portrait');
 $('#btn-menu').onclick = () => { savePosition(); showScreen('#pause', false); hud.show(false); touch.show(false); $('#pc-keys-bar').hidden = true; mode = 'menu'; updateDiaryButtons(); showScreen('#menu', true); $('#btn-continue').hidden = false; };
 const qBtn = $('#btn-quality');
-qBtn.textContent = `Gráficos: ${QUALITY === 'alta' ? 'Alta' : 'Baja (rápido)'}`;
+const syncQualityBtn = () => { qBtn.textContent = QUALITY === 'alta' ? i18n.t.graphicsHigh : i18n.t.graphicsLow; };
+syncQualityBtn();
 qBtn.onclick = () => { savePosition(); setQuality(QUALITY === 'alta' ? 'baja' : 'alta'); location.reload(); };
 const mBtn = $('#btn-music');
 const musicPref = localStorage.getItem('sanderverse:musica') !== 'no';
-audio.setMusic(musicPref); mBtn.textContent = `Música: ${musicPref ? 'Sí' : 'No'}`;
-mBtn.onclick = () => { const on = !audio.musicOn; audio.setMusic(on); localStorage.setItem('sanderverse:musica', on ? 'si' : 'no'); mBtn.textContent = `Música: ${on ? 'Sí' : 'No'}`; };
+audio.setMusic(musicPref);
+const syncMusicBtn = () => { mBtn.textContent = audio.musicOn ? i18n.t.musicOn : i18n.t.musicOff; };
+syncMusicBtn();
+mBtn.onclick = () => { const on = !audio.musicOn; audio.setMusic(on); localStorage.setItem('sanderverse:musica', on ? 'si' : 'no'); syncMusicBtn(); };
+
+// Configuración de idioma de Escritura (UI) y Audio/Voz (ES-VE / PT-BR / EN-US)
+const selTextLang = $<HTMLSelectElement>('#sel-text-lang');
+const selAudioLang = $<HTMLSelectElement>('#sel-audio-lang');
+const menuTextLang = $<HTMLSelectElement>('#menu-text-lang');
+const menuAudioLang = $<HTMLSelectElement>('#menu-audio-lang');
+const voiceBtn = $<HTMLButtonElement>('#btn-voice');
+const voiceTestBtn = $<HTMLButtonElement>('#btn-voice-test');
+
+const applyTranslations = () => {
+  const s = i18n.t;
+  document.documentElement.lang = i18n.textLang;
+  $('.tagline').textContent = s.tagline;
+  $('.chapter').textContent = s.chapter;
+  $('#btn-start').textContent = s.startBtn;
+  $('#btn-continue').textContent = s.continueBtn;
+  $('#btn-anime-gallery').textContent = s.postcardsBtn;
+  $('#btn-download-godot').textContent = s.downloadGodotBtn;
+  $('#btn-controls').textContent = s.controlsBtn;
+  $('#btn-credits').textContent = s.creditsBtn;
+  $('#btn-install-app').textContent = s.installBtn;
+  $('#btn-pause-install').textContent = s.installBtn;
+  $('#pause-title').textContent = s.pauseTitle;
+  $('#btn-resume').textContent = s.resumeBtn;
+  $('#btn-panel').textContent = s.galleryBagBtn;
+  $('#lbl-sens').textContent = s.sensitivity;
+  $('#lbl-vol').textContent = s.volume;
+  $('#lbl-lang-title').textContent = s.settingsLangTitle;
+  $('#lbl-text-lang').textContent = s.textLangLabel;
+  $('#lbl-audio-lang').textContent = s.audioLangLabel;
+  $('#lbl-menu-text-lang').textContent = s.textLangLabel;
+  $('#lbl-menu-audio-lang').textContent = s.audioLangLabel;
+  voiceBtn.textContent = i18n.voiceEnabled ? s.voiceOn : s.voiceOff;
+  voiceTestBtn.textContent = s.voiceTestBtn;
+  $('#btn-reset').textContent = s.resetBtn;
+  $('#btn-menu').textContent = s.mainMenuBtn;
+
+  selTextLang.value = i18n.textLang;
+  menuTextLang.value = i18n.textLang;
+  selAudioLang.value = i18n.audioLang;
+  menuAudioLang.value = i18n.audioLang;
+
+  const tabMap: Record<string, string> = {
+    galeria: s.tabGaleria, diario: s.tabDiario, logros: s.tabLogros,
+    mochila: s.tabMochila, vestimentas: s.tabVestimentas, mapa: s.tabMapa, controles: s.tabControles,
+  };
+  document.querySelectorAll<HTMLButtonElement>('.tabs button[data-tab]').forEach(b => {
+    const k = b.dataset.tab!;
+    if (tabMap[k]) b.textContent = tabMap[k];
+  });
+
+  const count = (save.journal ?? []).length;
+  const dLabel = count > 0 ? `${s.diaryBtn} (${count})` : s.diaryBtn;
+  $('#btn-travel-diary').textContent = dLabel;
+  $('#btn-pause-diary').textContent = dLabel;
+  $('#dialogue .hint').textContent = touchActive ? s.dialogueHintTouch : s.dialogueHintPc;
+
+  const pcKeys = [
+    ['WASD', s.keysMove], ['Shift', s.keysRun], ['Espacio', s.keysJump], ['E', s.keysAct],
+    ['Q', s.keysPulse], ['1', s.keysWater], ['V', s.keysScenes], ['J', s.keysDiary], ['P', s.keysPhoto], ['T', s.keysSky], ['Tab', s.keysPanel],
+  ];
+  const pcList = $('.pc-keys-list');
+  if (pcList) pcList.innerHTML = pcKeys.map(([k, v]) => `<span><b>${k}</b> ${v}</span>`).join('');
+  renderScenicDrawer();
+
+  syncTimeBtn();
+  syncCtrlBtn();
+  syncQualityBtn();
+  syncMusicBtn();
+  photoMode.refreshLanguage();
+  if (hud.panelOpen) hud.renderPanelTab(save);
+};
+
+// ---------- Seletor Rápido de Cenários Icônicos (V) ----------
+const scenicToggleBtn = $<HTMLButtonElement>('#btn-scenic-toggle');
+const scenicDrawerEl = $('#scenic-drawer');
+const scenicCloseBtn = $<HTMLButtonElement>('#btn-scenic-close');
+const scenicTitleEl = $('#scenic-title');
+const scenicListEl = $('#scenic-list');
+
+function setScenicDrawerOpen(open: boolean) {
+  scenicDrawerEl.hidden = !open;
+  scenicToggleBtn.classList.toggle('open', open);
+  if (open) input.unlock();
+}
+
+function teleportToScenic(vp: ScenicViewpoint) {
+  canoeState.inside = false;
+  canoeState.speed = 0;
+  touch.setCanoe(false);
+  rig.mode = 'hombro';
+  const y = Math.max(WATER_Y + 0.15, heightAt(vp.x, vp.z));
+  player.pos.set(vp.x, y, vp.z);
+  player.vel.set(0, 0, 0);
+  const dx = vp.lookAt[0] - vp.x;
+  const dy = vp.lookAt[1] - (y + 1.52);
+  const dz = vp.lookAt[2] - vp.z;
+  const horiz = Math.max(0.01, Math.hypot(dx, dz));
+  rig.yaw = Math.atan2(dx, dz);
+  rig.pitch = THREE.MathUtils.clamp(-Math.atan2(dy, horiz), -0.42, 0.72);
+  player.yaw = rig.yaw;
+  rig.followYaw = null;
+  hero.position.copy(player.pos);
+  rig.snap(hero.position);
+  weather.setHour(vp.idealHour);
+  syncTimeBtn();
+  setScenicDrawerOpen(false);
+  const lang = i18n.textLang;
+  const title = vp.name[lang];
+  hud.location(title);
+  hud.toast(`${vp.icon} <b>${title}</b>`, 3600);
+  audio.chime();
+}
+
+function renderScenicDrawer() {
+  const lang = i18n.textLang;
+  scenicToggleBtn.textContent = i18n.t.scenesBtn;
+  scenicTitleEl.textContent = i18n.t.scenesTitle;
+  scenicListEl.innerHTML = '';
+  for (const vp of scenicViewpoints) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'scenic-item';
+    btn.innerHTML = `<span class="sc-ico">${vp.icon}</span><span><div class="sc-name">${vp.name[lang]}</div><div class="sc-sub">${vp.subtitle[lang]}</div></span>`;
+    btn.onclick = () => teleportToScenic(vp);
+    scenicListEl.appendChild(btn);
+  }
+}
+scenicToggleBtn.onclick = () => setScenicDrawerOpen(Boolean(scenicDrawerEl.hidden));
+scenicCloseBtn.onclick = () => setScenicDrawerOpen(false);
+
+const onTextLangPick = (val: string) => { i18n.setTextLang(val as LangCode); };
+const onAudioLangPick = (val: string) => {
+  i18n.setAudioLang(val as LangCode);
+  i18n.speak(i18n.audioStrings.voiceSample, true);
+};
+selTextLang.onchange = () => onTextLangPick(selTextLang.value);
+menuTextLang.onchange = () => onTextLangPick(menuTextLang.value);
+selAudioLang.onchange = () => onAudioLangPick(selAudioLang.value);
+menuAudioLang.onchange = () => onAudioLangPick(menuAudioLang.value);
+voiceBtn.onclick = () => { i18n.setVoiceEnabled(!i18n.voiceEnabled); };
+voiceTestBtn.onclick = () => { i18n.speak(i18n.audioStrings.voiceSample, true); };
+i18n.subscribe(applyTranslations);
+applyTranslations();
+
 $('#prompt').addEventListener('pointerdown', e => { e.preventDefault(); input.tap('KeyE'); });
 $('#cine-bars').addEventListener('pointerdown', () => { if (mode === 'cine') rig.skipRail(); });
 canvas.addEventListener('pointerdown', () => { if (mode === 'cine' && touchActive) rig.skipRail(); });
@@ -797,9 +990,13 @@ document.addEventListener('visibilitychange', () => {
   else if (mode !== 'menu') audio.resume();
 });
 window.addEventListener('pagehide', savePosition);
-$('#btn-reset').onclick = () => { clearSave(); location.reload(); };
+$('#btn-reset').onclick = () => { clearSave(); achievements.clearLocalStore(); location.reload(); };
 ($('#sens') as HTMLInputElement).oninput = e => { sens = Number((e.target as HTMLInputElement).value); };
-($('#vol') as HTMLInputElement).oninput = e => audio.setVolume(Number((e.target as HTMLInputElement).value));
+($('#vol') as HTMLInputElement).oninput = e => {
+  const v = Number((e.target as HTMLInputElement).value);
+  audio.setVolume(v);
+  i18n.setVolume(v);
+};
 $('#panel-close').onclick = () => closePanel();
 canvas.addEventListener('click', () => { if (mode === 'play' && !touchActive) input.lock(); });
 
@@ -823,6 +1020,8 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
   composer?.setSize(window.innerWidth, window.innerHeight);
+  ssaoPass?.setSize(window.innerWidth, window.innerHeight);
+  bloomPass?.setSize(window.innerWidth / 2, window.innerHeight / 2);
   photoMode.resize(window.innerWidth, window.innerHeight);
 });
 
@@ -861,6 +1060,7 @@ function tick() {
     if (mode === 'panel') closePanel(); else openPanel('diario');
   }
   if (mode === 'play' && input.hit('KeyQ')) triggerExplorerPulse();
+  if (mode === 'play' && input.hit('KeyV')) setScenicDrawerOpen(Boolean(scenicDrawerEl.hidden));
   if (mode === 'play' && input.hit('KeyM')) hud.showMap = !hud.showMap;
   if (mode === 'play' && input.hit('KeyT')) {
     const next = weather.advancePhase();
@@ -877,7 +1077,7 @@ function tick() {
   const onSummit = player.pos.y > 150;
   weather.update(
     {
-      fog: scene.fog as THREE.Fog,
+      fog: scene.fog as THREE.FogExp2,
       sun,
       sunDir,
       hemi,
@@ -900,13 +1100,14 @@ function tick() {
       hasPermission: F('permiso') === true,
       isPlaying: mode === 'play',
       onWeatherChange: (next, summitNow, crystalStorm) => {
+        const s = i18n.t;
         const msgs = {
-          sol: '☀️ Céu limpo sobre o Monte Roraima e os tepuys.',
-          nublado: '☁️ Nuvens densas cobrem o Auyantepuy.',
-          niebla: summitNow ? '🌫️ Neblina densa envolve o topo: siga os marcos luminosos.' : '🌫️ Neblina densa desce pelas encostas dos tepuys.',
-          lluvia: crystalStorm ? '⛈️ Tempestade! O cristal atrai os raios.' : '🌦️ Chuva leve de montanha cai sobre o Monte Roraima.',
+          sol: s.weatherClear,
+          nublado: s.weatherDenseFog,
+          niebla: summitNow ? s.weatherSummitFog : s.weatherDenseFog,
+          lluvia: crystalStorm ? s.weatherStormCrystal : s.weatherMountainRain,
         };
-        hud.toast(msgs[next], 3400);
+        hud.toast(msgs[next], 3600);
       },
       onLightning: (intense) => {
         const b = document.createElement('div');
@@ -919,6 +1120,49 @@ function tick() {
   );
   const raining = weather.raining;
   const climate = climateZones.update(dt, t, player.pos, weather.windX, weather.windZ, raining);
+  const wpState = weatherParticles.update(
+    dt,
+    t,
+    camera.position,
+    player.pos.y,
+    weather.state,
+    climate.windX,
+    climate.windZ,
+    (scene.fog as THREE.FogExp2).color,
+    mode === 'play',
+    (ev, onSummitNow) => {
+      const s = i18n.t;
+      if (ev === 'lluvia_tropical') {
+        hud.toast(s.weatherTropicalRain, 4200);
+        audio.thunder(false);
+      } else if (ev === 'neblina_cumbre') {
+        hud.toast(onSummitNow ? s.weatherSummitFog : s.weatherDenseFog, 4200);
+      } else if (ev === 'calma') {
+        hud.toast(s.weatherMistClearing, 3200);
+      }
+    },
+  );
+  // Aplicar reducción real de visibilidad cuando hay neblina densa de cumbre o lluvia tropical
+  if (wpState.visibilityReduction > 0.02) {
+    if (scene.fog instanceof THREE.FogExp2) {
+      scene.fog.density = Math.min(0.026, scene.fog.density * (1 + wpState.visibilityReduction * 1.45));
+    } else if (scene.fog instanceof THREE.Fog) {
+      const visMul = 1 - wpState.visibilityReduction * 0.56;
+      scene.fog.near = Math.max(12, scene.fog.near * visMul);
+      scene.fog.far = Math.max(95, scene.fog.far * visMul);
+    }
+  }
+  achievements.checkContinuousMilestones(save, {
+    dt,
+    isPlaying: mode === 'play',
+    speed: canoeState.inside ? Math.abs(canoeState.speed) : player.speedNow,
+    altitude: player.pos.y,
+    stormOrDenseFogActive:
+      wpState.event === 'lluvia_tropical' ||
+      wpState.event === 'neblina_cumbre' ||
+      weather.state === 'lluvia' ||
+      weather.state === 'niebla',
+  });
   summit.wisps.forEach(w => (w.visible = F('permiso') === true && onSummit && weather.state !== 'sol'));
 
   // jugador / curiara
@@ -1406,12 +1650,19 @@ function tick() {
     kaiSprite.update(dt, t, camera, 0);
   }
   puzzle.update(t);
-  fall.update(t, sunDir, sun.color, water.uniforms.uSky.value);
-  godRays.update(t, sunDir, sun.color, weather.rainIntensity, weather.nightFactor);
+  fall.update(t, sunDir, sun.color, water.uniforms.uSky.value, weather.nightFactor);
+  godRays.update(t, sunDir, sun.color, weather.rainIntensity, weather.nightFactor, weather.crimsonBand);
   wallMist.update(t);
-  summit.update(t, dt);
-  sabana.update(t, player.pos, climate.windX, climate.windZ, dt, canoeState.inside ? Math.abs(canoeState.speed) : player.speedNow);
-  vegetation.update(t, climate.windX, climate.windZ, player.pos);
+  summit.update(t, dt, sun.color, weather.nightFactor);
+  landmarks.update(t, sun.color, weather.nightFactor);
+  sabana.update(t, player.pos, climate.windX, climate.windZ, dt, canoeState.inside ? Math.abs(canoeState.speed) : player.speedNow, sunDir, sun.color, weather.nightFactor);
+  vegetation.update(t, climate.windX, climate.windZ, player.pos, sunDir, sun.color, weather.nightFactor);
+  fireflies.update(dt, t, player.pos, weather.nightFactor, climate.windX, climate.windZ);
+  // Bloom óptico sutil de lente de documentário 4K (apenas reflexos solares na água e nuvens altas)
+  if (bloomPass) {
+    bloomPass.strength = 0.15 + weather.crimsonBand * 0.06;
+    bloomPass.threshold = 1.12;
+  }
   lod.update(dt, camera.position);
   expedition.update(dt, t, player.pos, {
     onRingCollected: (collected, total) => {
@@ -1471,9 +1722,15 @@ function tick() {
   sky.uniforms.uTime.value = t;
   sky.mesh.position.copy(camera.position);
   rain.update(dt, camera.position, climate.windX, climate.windZ);
-  water.uniforms.fogColor.value.copy((scene.fog as THREE.Fog).color);
-  water.uniforms.fogNear.value = (scene.fog as THREE.Fog).near;
-  water.uniforms.fogFar.value = (scene.fog as THREE.Fog).far;
+  if (scene.fog instanceof THREE.FogExp2) {
+    water.uniforms.fogColor.value.copy(scene.fog.color);
+    water.uniforms.fogNear.value = 30;
+    water.uniforms.fogFar.value = Math.min(2000, 3.0 / Math.max(0.0005, scene.fog.density));
+  } else if (scene.fog instanceof THREE.Fog) {
+    water.uniforms.fogColor.value.copy(scene.fog.color);
+    water.uniforms.fogNear.value = scene.fog.near;
+    water.uniforms.fogFar.value = scene.fog.far;
+  }
 
   if (mode !== 'menu') {
     const maxW = canteenMax();
@@ -1560,12 +1817,34 @@ function tick() {
     const ri = rampInfo(player.pos.x, player.pos.z);
     const rampFactor = ri.d < 16 ? (1 - ri.d / 16) * 0.8 : 0;
     const inCanyon = Math.max(gorgeFactor, rampFactor, nearWall * 0.85);
+    // Densidade real de vegetação densa (mata de galeria nos rios, Ilha Ratón, garganta do Salto Ángel e encosta verde)
+    const distFallHoriz = Math.hypot(camera.position.x - fx, camera.position.z - wallZ);
+    const galleryJungle = riverDist > 7 && riverDist < 54 ? THREE.MathUtils.clamp(1 - Math.abs(riverDist - 22) / 34, 0, 1) * 0.9 : riverDist <= 7 ? 0.55 : 0;
+    const islaJungle = THREE.MathUtils.clamp(1 - Math.hypot(player.pos.x - 76, player.pos.z + 96) / 96, 0, 1) * 0.96;
+    const gorgeJungle = THREE.MathUtils.clamp(1 - Math.hypot(player.pos.x - fx, player.pos.z - (wallZ + 38)) / 135, 0, 1) * 0.92;
+    const talusForest = mi.s > 1.0 && mi.s < 1.48 ? THREE.MathUtils.clamp(1 - Math.abs(mi.s - 1.2) / 0.28, 0, 1) * 0.88 : 0;
+    const summitBareFade = 1 - THREE.MathUtils.clamp((player.pos.y - 98) / 48, 0, 0.94);
+    const vegetationDensity = THREE.MathUtils.clamp(
+      Math.max(0.14, galleryJungle, islaJungle, gorgeJungle, talusForest) * summitBareFade,
+      0.04,
+      1.0,
+    );
+    // Direção da mata fechada mais próxima (beira do rio / copa da Ilha Ratón / encosta) para orientar emissores 3D
+    const dirRx = riverPt.x - player.pos.x;
+    const dirRz = riverPt.z - player.pos.z;
+    const rLen = Math.hypot(dirRx, dirRz) || 1;
+    const bankOffset = riverDist < 16 ? -18 : 16;
+    const foliagePos = {
+      x: riverPt.x + (dirRx / rLen) * bankOffset,
+      y: Math.max(WATER_Y + 3.5, player.pos.y + 1.5),
+      z: riverPt.z + (dirRz / rLen) * bankOffset,
+    };
     camera.getWorldDirection(_camFwd);
     audio.update(
       t,
-      Math.hypot(camera.position.x - fx, camera.position.z - wallZ),
+      distFallHoriz,
       Math.min(riverDist, Math.hypot(player.pos.x - fx, player.pos.z - wallZ - 14) - 10),
-      raining,
+      raining || wpState.tropicalRainBoost > 0.35,
       {
         listenerPos: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
         listenerForward: { x: _camFwd.x, y: _camFwd.y, z: _camFwd.z },
@@ -1576,10 +1855,12 @@ function tick() {
         altitude: player.pos.y,
         nearWall,
         inCanyon,
-        windSpeed: climate.windSpeed,
-        rainIntensity: weather.rainIntensity,
-        fogDensity: weather.fogDensityNorm,
+        windSpeed: climate.windSpeed + wpState.windBoost * 0.9,
+        rainIntensity: Math.min(1, weather.rainIntensity + wpState.tropicalRainBoost * 0.78),
+        fogDensity: Math.min(1, weather.fogDensityNorm + wpState.summitFogBoost * 0.68),
         nightFactor: weather.nightFactor,
+        vegetationDensity,
+        foliagePos,
       },
     );
   }
@@ -1588,7 +1869,8 @@ function tick() {
   else if (composer) composer.render();
   else renderer.render(scene, camera);
   input.endFrame();
-  requestAnimationFrame(tick);
+  if (isSoftwareGl) afterDraw(tick);
+  else requestAnimationFrame(tick);
 }
 
 // ---------- Ganchos de prueba (headless) ----------
@@ -1608,7 +1890,10 @@ window.__sv = {
   aim: (yaw: number, pitch: number) => { rig.yaw = yaw; rig.pitch = pitch; },
   forcePlay: () => { hud.closePanel(); $('#pause').hidden = true; $('#title-card').hidden = true; $('#cine-bars').hidden = true; rig.mode = canoeState.inside ? 'curiara' : 'hombro'; rig.yaw = canoeState.inside ? canoeState.yaw : rig.yaw; mode = 'play'; hud.show(true); hud.objectives(save); },
   weather,
+  weatherParticles,
+  i18n,
   volumetricFog,
+  fireflies,
   lod,
   discovery,
   climateZones,
@@ -1621,10 +1906,13 @@ window.__sv = {
   achievements,
   enterPhotoMode,
   exitPhotoMode,
+  scenicViewpoints,
+  teleportToScenic,
   altar: summit.altarPos,
   ready: true,
 };
 
 $('#loading').hidden = true;
-requestAnimationFrame(tick);
+if (isSoftwareGl) afterDraw(tick);
+else requestAnimationFrame(tick);
 if (params.has('autostart')) startGame(true);

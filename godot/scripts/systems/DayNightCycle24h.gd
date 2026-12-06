@@ -19,6 +19,8 @@ signal hour_changed(hour: float, phase_label: String, night_factor: float)
 var sun_light: DirectionalLight3D
 var world_env: WorldEnvironment
 var water_mesh: MeshInstance3D
+var waterfall_mesh: MeshInstance3D
+var god_rays_root: Node3D
 var night_factor := 0.0
 var crimson_factor := 0.0
 
@@ -113,6 +115,10 @@ func _resolve_nodes() -> void:
 	elif root != null:
 		water_mesh = root.get_node_or_null("WaterSystem/LagoonAndRiver") as MeshInstance3D
 
+	if root != null:
+		waterfall_mesh = root.get_node_or_null("WaterfallSystem/SaltoAngelMesh") as MeshInstance3D
+		god_rays_root = root.get_node_or_null("GodRayShafts") as Node3D
+
 func set_hour(hour: float) -> void:
 	current_hour = fposmod(hour, 24.0)
 	_apply_hour(current_hour)
@@ -185,7 +191,7 @@ func _apply_hour(hour: float) -> void:
 
 	sun_light.light_color = (k0["sun_col"] as Color).lerp(k1["sun_col"] as Color, u)
 	sun_light.light_energy = lerpf(k0["sun_energy"], k1["sun_energy"], u)
-	sun_light.light_volumetric_fog_energy = lerpf(1.1, 2.2, crimson_factor) * (1.0 - night_factor * 0.65)
+	sun_light.light_volumetric_fog_energy = lerpf(1.25, 2.45, crimson_factor) * (1.0 - night_factor * 0.62)
 
 	# 2. Actualizar PhysicalSkyMaterial en tiempo real
 	var env := world_env.environment
@@ -199,17 +205,33 @@ func _apply_hour(hour: float) -> void:
 		sky_mat.energy_multiplier = lerpf(k0["sky_energy"], k1["sky_energy"], u)
 		sky_mat.sun_disk_scale = lerpf(1.4, 2.6, crimson_factor) * (1.0 - night_factor * 0.65)
 
-	# 3. Niebla de profundidad, VolumetricFog y exposición global
+	# 3. Niebla exponencial, VolumetricFog y Bloom sutil de documental 4K (sin brillo artificial nocturno)
 	env.ambient_light_energy = lerpf(k0["ambient_energy"], k1["ambient_energy"], u)
 	env.tonemap_exposure = lerpf(k0["exposure"], k1["exposure"], u)
 	env.fog_light_color = (k0["fog_col"] as Color).lerp(k1["fog_col"] as Color, u)
-	env.fog_sun_scatter = lerpf(0.28, 0.72, crimson_factor) * (1.0 - night_factor * 0.7)
+	env.fog_sun_scatter = lerpf(0.28, 0.72, crimson_factor) * (1.0 - night_factor * 0.75)
 	env.volumetric_fog_albedo = (k0["vol_albedo"] as Color).lerp(k1["vol_albedo"] as Color, u)
 	env.volumetric_fog_density = lerpf(k0["vol_density"], k1["vol_density"], u)
+	env.glow_intensity = lerpf(0.36, 0.28, night_factor) + crimson_factor * 0.08
+	env.glow_bloom = lerpf(0.06, 0.04, night_factor)
+	env.glow_hdr_threshold = lerpf(1.12, 1.18, night_factor)
 
-	# 4. Sincronizar dirección solar con el shader de la laguna de Canaima
+	# 4. Sincronizar agua tanínica, cachoeira e raios solares/lunares (God Rays)
+	var sun_dir_vec := sun_light.global_transform.basis.z
 	if water_mesh != null and water_mesh.material_override is ShaderMaterial:
 		var wm := water_mesh.material_override as ShaderMaterial
-		wm.set_shader_parameter("sun_dir", sun_light.global_transform.basis.z)
+		wm.set_shader_parameter("sun_dir", sun_dir_vec)
+		wm.set_shader_parameter("night_factor", night_factor)
+	if waterfall_mesh != null and waterfall_mesh.material_override is ShaderMaterial:
+		var fm := waterfall_mesh.material_override as ShaderMaterial
+		fm.set_shader_parameter("night_factor", night_factor)
+	if god_rays_root != null:
+		var ray_str := lerpf(0.16, 0.56, crimson_factor) * (1.0 - night_factor * 0.72) + night_factor * 0.14
+		for child in god_rays_root.get_children():
+			if child is MeshInstance3D and child.material_override is ShaderMaterial:
+				var gm := child.material_override as ShaderMaterial
+				gm.set_shader_parameter("intensity", ray_str)
+				gm.set_shader_parameter("night_factor", night_factor)
+				gm.set_shader_parameter("ray_color", sun_light.light_color)
 
 	hour_changed.emit(current_hour, get_phase_label(), night_factor)

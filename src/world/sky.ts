@@ -257,11 +257,12 @@ export function animateClouds(group: THREE.Group, t: number, dt: number, tintCol
 }
 
 /**
- * Feixes volumétricos de luz solar (God Rays) filtrando entre as copas da selva e a névoa
- * da cachoeira e margens da laguna (inspirado na Ref. Foto 1 — Far Cry 3 Jungle Waterfall).
+ * Feixes volumétricos crepusculares (God Rays estilo Avatar/Pandora) filtrando entre as copas
+ * densas da selva amazônica, fendas dos tepuyes e a névoa úmida do Salto Ángel.
+ * Alinham-se dinamicamente com a direção solar/lunar e intensificam-se no amanhecer e entardecer.
  */
 export function buildGodRays(
-  anchors: { x: number; y: number; z: number; scale: number; spread?: number }[],
+  anchors: { x: number; y: number; z: number; scale: number; spread?: number; kind?: 'canopy' | 'crevice' | 'waterfall' }[],
   quality: 'alta' | 'baja',
 ) {
   const group = new THREE.Group();
@@ -270,6 +271,7 @@ export function buildGodRays(
     uTime: { value: 0 },
     uColor: { value: new THREE.Color(0xffe1a6) },
     uIntensity: { value: 1.0 },
+    uNight: { value: 0.0 },
   };
 
   const mat = new THREE.ShaderMaterial({
@@ -283,9 +285,12 @@ export function buildGodRays(
       varying vec2 vUv;
       varying vec3 vNormalV;
       varying vec3 vViewDir;
+      varying vec3 vWorldPos;
       void main() {
         vUv = uv;
-        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        vec4 mvPos = viewMatrix * wp;
         vNormalV = normalize(normalMatrix * normal);
         vViewDir = normalize(-mvPos.xyz);
         gl_Position = projectionMatrix * mvPos;
@@ -295,63 +300,121 @@ export function buildGodRays(
       uniform float uTime;
       uniform vec3 uColor;
       uniform float uIntensity;
+      uniform float uNight;
       varying vec2 vUv;
       varying vec3 vNormalV;
       varying vec3 vViewDir;
+      varying vec3 vWorldPos;
+
+      float grHash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float grNoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(grHash(i), grHash(i + vec2(1.0, 0.0)), f.x),
+          mix(grHash(i + vec2(0.0, 1.0)), grHash(i + vec2(1.0, 1.0)), f.x),
+          f.y
+        );
+      }
 
       void main() {
         // Suaviza bordas laterais por ângulo de visão + desvanecimento suave no topo e base
-        float edge = pow(abs(dot(normalize(vNormalV), normalize(vViewDir))), 1.35);
-        float vertical = smoothstep(0.0, 0.28, vUv.y) * smoothstep(1.0, 0.45, vUv.y);
-        // Raios cintilantes filtrados por folhagem
-        float streak1 = 0.55 + 0.45 * sin(vUv.x * 18.8495 + uTime * 0.25);
-        float streak2 = 0.65 + 0.35 * sin(vUv.x * 31.4159 - uTime * 0.18 + vUv.y * 2.5);
-        float shimmer = streak1 * streak2;
-        float alpha = edge * vertical * shimmer * 0.085 * uIntensity;
+        float edge = pow(abs(dot(normalize(vNormalV), normalize(vViewDir))), 1.45);
+        float vertical = smoothstep(0.0, 0.30, vUv.y) * smoothstep(1.0, 0.38, vUv.y);
+        // Raios volumétricos orgânicos filtrados por copas de árvores e fendas rochosas
+        float streak1 = 0.50 + 0.50 * sin(vUv.x * 25.1327 + uTime * 0.22);
+        float streak2 = 0.58 + 0.42 * sin(vUv.x * 43.9822 - uTime * 0.16 + vUv.y * 3.1);
+        float dustMot = 0.72 + 0.28 * grNoise(vec2(vUv.x * 10.0 + uTime * 0.09, vUv.y * 6.0 - uTime * 0.12));
+        float shimmer = streak1 * streak2 * dustMot;
+        // Fade de proximidade da câmera para nunca estourar na tela ao atravessar um raio
+        float camDist = length(cameraPosition - vWorldPos);
+        float nearFade = smoothstep(4.0, 18.0, camDist);
+        float farFade = 1.0 - smoothstep(260.0, 560.0, camDist);
+        // Luar prateado realista atravessando as copas à noite (sem ciano artificial)
+        vec3 col = mix(uColor, vec3(0.76, 0.84, 0.96), uNight * 0.85);
+        float alpha = edge * vertical * shimmer * nearFade * farFade * 0.105 * uIntensity;
         if (alpha < 0.002) discard;
-        gl_FragColor = vec4(uColor, alpha);
+        gl_FragColor = vec4(col, alpha);
       }
     `,
   });
 
-  const coneGeo = new THREE.CylinderGeometry(0.18, 1.0, 1.0, 12, 1, true);
+  const coneGeo = new THREE.CylinderGeometry(0.14, 1.0, 1.0, 14, 1, true);
   coneGeo.translate(0, -0.5, 0);
 
-  const countPerAnchor = quality === 'alta' ? 4 : 2;
-  const shafts: { mesh: THREE.Mesh; baseRotZ: number; baseRotX: number; phase: number }[] = [];
+  const shafts: { mesh: THREE.Mesh; baseYaw: number; spreadTilt: number; phase: number; weight: number }[] = [];
+  const _up = new THREE.Vector3(0, 1, 0);
+  const _beamDir = new THREE.Vector3();
+  const _quat = new THREE.Quaternion();
+  const _slight = new THREE.Quaternion();
+  const _axis = new THREE.Vector3();
 
   for (const a of anchors) {
-    const spread = a.spread ?? 10;
+    const spread = a.spread ?? 12;
+    const countPerAnchor =
+      a.kind === 'waterfall' ? (quality === 'alta' ? 5 : 3) :
+      a.kind === 'crevice' ? (quality === 'alta' ? 4 : 2) :
+      (quality === 'alta' ? 3 : 2);
     for (let i = 0; i < countPerAnchor; i++) {
       const m = new THREE.Mesh(coneGeo, mat);
       const frac = countPerAnchor > 1 ? i / (countPerAnchor - 1) - 0.5 : 0;
       m.position.set(
         a.x + frac * spread,
         a.y,
-        a.z + Math.sin(i * 2.3 + a.x) * spread * 0.35,
+        a.z + Math.sin(i * 2.3 + a.x * 0.25) * spread * 0.4,
       );
-      const rScale = a.scale * (0.78 + (i % 3) * 0.16);
-      m.scale.set(rScale * 0.32, rScale, rScale * 0.32);
-      const rz = -0.32 + frac * 0.14;
-      const rx = 0.18 + Math.cos(i * 1.9) * 0.08;
-      m.rotation.set(rx, i * 0.7, rz);
+      const rScale = a.scale * (0.76 + (i % 3) * 0.18);
+      const widthMul = a.kind === 'crevice' ? 0.26 : a.kind === 'waterfall' ? 0.36 : 0.28;
+      m.scale.set(rScale * widthMul, rScale, rScale * widthMul);
       m.renderOrder = 3;
       group.add(m);
-      shafts.push({ mesh: m, baseRotZ: rz, baseRotX: rx, phase: i * 1.7 + a.x * 0.1 });
+      shafts.push({
+        mesh: m,
+        baseYaw: i * 0.72 + a.x * 0.05,
+        spreadTilt: frac * 0.14,
+        phase: i * 1.7 + a.x * 0.1,
+        weight: a.kind === 'crevice' ? 1.15 : 1.0,
+      });
     }
   }
 
-  const update = (t: number, sunDir: THREE.Vector3, sunColor: THREE.Color, rainIntensity: number, nightFactor = 0) => {
+  const update = (
+    t: number,
+    sunDir: THREE.Vector3,
+    sunColor: THREE.Color,
+    rainIntensity: number,
+    nightFactor = 0,
+    crimsonBand = 0,
+  ) => {
     uniforms.uTime.value = t;
     uniforms.uColor.value.copy(sunColor);
-    const sunElev = THREE.MathUtils.clamp(sunDir.y, 0.04, 0.95);
-    const goldenBoost = 1.2 - Math.abs(sunElev - 0.34) * 0.92;
-    const dayVis = 1 - THREE.MathUtils.smoothstep(nightFactor, 0.15, 0.75);
-    uniforms.uIntensity.value = Math.max(0.0, goldenBoost * (1 - rainIntensity * 0.72) * dayVis);
+    uniforms.uNight.value = nightFactor;
+
+    // Raios solares de documentário atravessando a neblina matinal e o entardecer nos vales
+    const sunElev = THREE.MathUtils.clamp(sunDir.y, 0.05, 0.95);
+    const crepuscularPeak = Math.exp(-Math.pow((sunElev - 0.22) / 0.24, 2.0)) * 0.88 + crimsonBand * 0.46;
+    const baseDay = (0.36 + crepuscularPeak) * (1 - THREE.MathUtils.smoothstep(nightFactor, 0.15, 0.72));
+    // Luar prateado sutil atravessando as copas em noites limpas
+    const moonBeam = THREE.MathUtils.smoothstep(nightFactor, 0.48, 0.95) * 0.24;
+    uniforms.uIntensity.value = Math.max(0.0, (baseDay + moonBeam) * (1 - rainIntensity * 0.72));
     group.visible = uniforms.uIntensity.value > 0.015;
-    for (const s of shafts) {
-      s.mesh.rotation.z = s.baseRotZ + Math.sin(t * 0.22 + s.phase) * 0.03;
-      s.mesh.rotation.x = s.baseRotX + Math.cos(t * 0.18 + s.phase) * 0.025;
+    if (!group.visible) return;
+
+    // Alinhar os feixes à direção real do sol/lua (eixo +Y do cilindro aponta para a fonte de luz)
+    _beamDir.copy(sunDir).normalize();
+    _beamDir.y = Math.max(0.24, _beamDir.y);
+    _beamDir.normalize();
+    _quat.setFromUnitVectors(_up, _beamDir);
+
+    for (let i = 0; i < shafts.length; i++) {
+      const s = shafts[i];
+      const sway = Math.sin(t * 0.22 + s.phase) * 0.035 + s.spreadTilt;
+      _axis.set(Math.cos(s.baseYaw), 0, Math.sin(s.baseYaw)).normalize();
+      _slight.setFromAxisAngle(_axis, sway);
+      s.mesh.quaternion.copy(_quat).multiply(_slight);
     }
   };
 

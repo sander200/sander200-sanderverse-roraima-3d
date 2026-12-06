@@ -338,77 +338,88 @@ float ridged2(vec2 p) {
         lavrado = mix(lavrado, lush_slope_color, smoothstep(10.0, 52.0, vWPos.y) * smoothstep(0.52, 0.86, slope) * 0.62);
         lavrado *= 0.80 + 0.36 * (n_micro * 0.62 + n_fine * 0.38);
 
-        // 2. Solo arenoso de trilha / praia com micro-fissuras e seixos (Ref. Foto 2)
+        // 2. Solo arenoso de trilha / praia de quartzo rosado de Canaima com micro-fissuras e seixos
         float height_mask = smoothstep(0.45, 1.85, vWPos.y + (n_macro - 0.5) * 0.65);
-        vec3 sandBase = mix(cracked_earth, sand_color, smoothstep(0.22, 0.76, n_cracks)) * (0.86 + 0.26 * n_micro + 0.10 * n_fine);
-        // Escurecimento úmido na faixa imediata da linha d'água
+        vec3 pinkQuartzSand = mix(sand_color, vec3(0.84, 0.67, 0.56), 0.45);
+        vec3 sandBase = mix(cracked_earth, pinkQuartzSand, smoothstep(0.22, 0.76, n_cracks)) * (0.86 + 0.26 * n_micro + 0.10 * n_fine);
+        // Escurecimento úmido tanínico na faixa imediata da linha d'água
         float wetShore = 1.0 - smoothstep(-0.2, 1.25, vWPos.y);
-        sandBase *= mix(1.0, 0.58, wetShore);
+        sandBase *= mix(vec3(1.0), vec3(0.56, 0.46, 0.38), wetShore);
         vec3 ground_col = mix(sandBase, lavrado, height_mask);
 
-        // Bioma úmido de selva, trilhas arenosas, jaspe vermelho molhado e topo do tepuy
-        vec3 junCol = mix(vec3(0.10, 0.27, 0.09), vec3(0.21, 0.40, 0.14), n_micro) * (0.82 + 0.34 * n_fine);
+        // Bioma úmido de selva, trilhas arenosas, jaspe vermelho molhado e topo enegrecido do tepuy
+        vec3 junCol = mix(vec3(0.10, 0.25, 0.09), vec3(0.20, 0.37, 0.13), n_micro) * (0.82 + 0.34 * n_fine);
         ground_col = mix(ground_col, junCol, clamp(vBiome.x * height_mask * 0.84, 0.0, 1.0));
         ground_col = mix(ground_col, sandBase, clamp(vBiome.y * 0.86, 0.0, 1.0));
 
         // Quebrada de Jaspe: pedra lisa molhada vermelha-alaranjada com veios fluidos de quartzo
         float jasperVein = sin(vWPos.x * 1.35 + vWPos.z * 0.85 + fbm2(uv_world * 1.2) * 5.2) * 0.5 + 0.5;
-        vec3 jasperCol = mix(vec3(0.46, 0.13, 0.08), vec3(0.86, 0.33, 0.17), smoothstep(0.25, 0.82, jasperVein));
-        jasperCol = mix(jasperCol, vec3(0.95, 0.66, 0.44), smoothstep(0.84, 0.96, jasperVein) * 0.55);
+        vec3 jasperCol = mix(vec3(0.46, 0.13, 0.08), vec3(0.84, 0.32, 0.16), smoothstep(0.25, 0.82, jasperVein));
+        jasperCol = mix(jasperCol, vec3(0.94, 0.66, 0.45), smoothstep(0.84, 0.96, jasperVein) * 0.52);
         ground_col = mix(ground_col, jasperCol, clamp(vBiome.w, 0.0, 1.0));
 
-        vec3 summitCol = mix(vec3(0.16, 0.17, 0.20), vec3(0.26, 0.37, 0.21), smoothstep(0.38, 0.74, n_micro)) * (0.80 + 0.36 * n_fine);
+        // Topo do Monte Roraima: arenito pré-cambriano enegrecido por cianobactérias + quartzo rosado + líquens
+        float summitLichen = smoothstep(0.62, 0.86, fbm2(uv_world * 2.2));
+        vec3 summitCol = mix(vec3(0.10, 0.095, 0.11), vec3(0.26, 0.20, 0.18), smoothstep(0.35, 0.72, n_micro)) * (0.78 + 0.38 * n_fine);
+        summitCol = mix(summitCol, vec3(0.44, 0.48, 0.34), summitLichen * 0.40);
         ground_col = mix(ground_col, summitCol, clamp(vBiome.z, 0.0, 1.0));
-        ground_col = mix(ground_col, diffuseColor.rgb, 0.16);
+        ground_col = mix(ground_col, diffuseColor.rgb, 0.14);
 
-        // 3. Paredões Verticais Estriados do Monte Roraima (Ref. Foto 2: Terracota solar no alto + Névoa azul-violeta na base)
+        // 3. Paredões Verticais Pré-Cambrianos do Monte Roraima & Auyán-tepui:
+        // Arenito antigo avermelhado/rosado + crosta negra de cianobactérias + erosão milenar + musgos e líquens reais
         float horizCoord = vWPos.x * 0.72 + vWPos.z * 0.69;
-        float rockGrain = fbm2(vec2(horizCoord * 0.55, vWPos.y * 0.28));
-        float strata_wave = sin(vWPos.y * 2.4 + n_macro * 4.5 + rockGrain * 1.8) * 0.5 + 0.5;
-        float sharpLedge = smoothstep(0.58, 0.92, strata_wave);
+        float rockGrain = fbm2(vec2(horizCoord * 0.58, vWPos.y * 0.30));
+        float strata_wave = sin(vWPos.y * 2.55 + n_macro * 4.6 + rockGrain * 1.9) * 0.5 + 0.5;
+        float sharpLedge = smoothstep(0.56, 0.91, strata_wave);
 
-        // Colunas verticais estriadas (fluting) e fendas profundas verticais
+        // Colunas verticais estriadas, sulcos de erosão milenar e fendas profundas
         float fluteCols = ridged2(vec2(horizCoord * 0.16, vWPos.y * 0.012));
-        float fineFlute = ridged2(vec2(horizCoord * 0.48, vWPos.y * 0.025));
-        float deepCrack = smoothstep(0.66, 0.90, fbm2(vec2(horizCoord * 0.30, vWPos.y * 0.02)));
+        float fineFlute = ridged2(vec2(horizCoord * 0.52, vWPos.y * 0.026));
+        float erosionRill = smoothstep(0.58, 0.88, ridged2(vec2(horizCoord * 0.38, vWPos.y * 0.018)));
+        float deepCrack = smoothstep(0.64, 0.89, fbm2(vec2(horizCoord * 0.32, vWPos.y * 0.022)));
 
-        vec3 rockDark = vec3(0.17, 0.15, 0.21);
-        vec3 rockMid = vec3(0.46, 0.31, 0.26);
-        vec3 terracottaGlow = vec3(0.86, 0.52, 0.34);
-        vec3 sunlitPeach = vec3(0.95, 0.68, 0.46);
-        vec3 coolVioletHaze = vec3(0.38, 0.43, 0.58);
+        vec3 rockCharcoal = vec3(0.085, 0.08, 0.092);
+        vec3 rockAncientRed = vec3(0.49, 0.25, 0.19);
+        vec3 sandstonePink = vec3(0.76, 0.44, 0.31);
+        vec3 sunlitQuartzite = vec3(0.88, 0.60, 0.42);
+        vec3 coolValleyHaze = vec3(0.36, 0.41, 0.52);
 
-        vec3 cliff_col = mix(rockDark, rockMid, smoothstep(0.22, 0.82, strata_wave) * 0.76 + fineFlute * 0.24);
-        // Faixa superior do Monte Roraima banhada em luz dourada-terracota (Ref. Foto 2)
-        float upperSun = smoothstep(52.0, 152.0, vWPos.y) * smoothstep(0.28, 0.80, fluteCols);
-        cliff_col = mix(cliff_col, terracottaGlow, upperSun * 0.72);
-        cliff_col = mix(cliff_col, sunlitPeach, upperSun * sharpLedge * 0.45);
-        cliff_col *= 0.72 + 0.52 * rockGrain;
+        vec3 cliff_col = mix(rockCharcoal, rockAncientRed, smoothstep(0.20, 0.80, strata_wave) * 0.74 + fineFlute * 0.26);
+        // Faixa superior do Roraima/Auyán-tepui expondo arenito rosado-avermelhado em luz lateral
+        float upperSun = smoothstep(50.0, 150.0, vWPos.y) * smoothstep(0.26, 0.78, fluteCols);
+        cliff_col = mix(cliff_col, sandstonePink, upperSun * 0.70);
+        cliff_col = mix(cliff_col, sunlitQuartzite, upperSun * sharpLedge * 0.42);
+        cliff_col *= 0.70 + 0.54 * rockGrain;
 
-        // Oclusão ambiental (AO) em fendas verticais e chorreras negras verticais
-        cliff_col *= 1.0 - deepCrack * 0.64;
-        float drip = smoothstep(0.56, 0.88, fbm2(vec2(horizCoord * 0.22, vWPos.y * 0.01))) * smoothstep(38.0, 148.0, vWPos.y);
-        cliff_col = mix(cliff_col, vec3(0.07, 0.07, 0.10), drip * 0.58);
+        // Oclusão ambiental (AO) em fendas milenares e escorrimentos negros verticais (chorreras)
+        cliff_col *= 1.0 - deepCrack * 0.66 - erosionRill * 0.24;
+        float drip = smoothstep(0.52, 0.86, fbm2(vec2(horizCoord * 0.24, vWPos.y * 0.011))) * smoothstep(32.0, 148.0, vWPos.y);
+        cliff_col = mix(cliff_col, vec3(0.055, 0.055, 0.068), drip * 0.64);
 
-        // Perspectiva aérea azul-violeta suave na base/talude inferior das paredes monumentais (Ref. Foto 2)
+        // Perspectiva aérea atmosférica natural no talude inferior das paredes monumentais
         float lowerApronHaze = smoothstep(14.0, 48.0, vWPos.y) * (1.0 - smoothstep(58.0, 118.0, vWPos.y));
-        cliff_col = mix(cliff_col, coolVioletHaze, lowerApronHaze * 0.34 * (1.0 - upperSun * 0.6));
+        cliff_col = mix(cliff_col, coolValleyHaze, lowerApronHaze * 0.28 * (1.0 - upperSun * 0.6));
 
-        // Musgo esmeralda vibrante nas prateleiras e encostas úmidas
-        float ledgeMoss = smoothstep(0.36, 0.72, slope) * smoothstep(0.42, 0.78, n_micro);
-        cliff_col = mix(cliff_col, vec3(0.14, 0.34, 0.12), ledgeMoss * 0.62);
+        // Musgo úmido verde-oliva e líquens crustosos reais (verde-sálvia e ocre-dourado) nas fendas e prateleiras
+        float ledgeMoss = smoothstep(0.34, 0.72, slope) * smoothstep(0.40, 0.76, n_micro);
+        cliff_col = mix(cliff_col, vec3(0.14, 0.30, 0.11), ledgeMoss * 0.64);
+        float lichenNoise = fbm2(vec2(horizCoord * 1.15, vWPos.y * 0.75));
+        float lichenMask = smoothstep(0.58, 0.82, lichenNoise) * smoothstep(0.18, 0.68, deepCrack + (1.0 - slope) * 0.35);
+        vec3 lichenCol = mix(vec3(0.48, 0.54, 0.38), vec3(0.68, 0.56, 0.30), smoothstep(0.35, 0.75, n_fine));
+        cliff_col = mix(cliff_col, lichenCol, lichenMask * 0.44);
 
         float rock_mask = smoothstep(0.46, 0.70, slope);
         diffuseColor.rgb = mix(cliff_col, ground_col, rock_mask);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        // Rugosidade PBR física: jaspe e margens molhadas brilhantes (0.14-0.26) vs rocha/grama fosca
+        // Rugosidade PBR física: jaspe, fendas úmidas e margens molhadas brilhantes (0.14-0.28) vs arenito/grama fosca
         vec3 rWn = normalize(vWNormal);
         float rSlope = clamp(rWn.y, 0.0, 1.0);
         float rMask = smoothstep(0.46, 0.70, rSlope);
         float rMicro = fbm2(vWPos.xz * 0.55);
         float wetMask = clamp(1.0 - smoothstep(-0.3, 1.35, vWPos.y), 0.0, 1.0);
         float jasperWet = clamp(vBiome.w, 0.0, 1.0);
-        float rockRough = mix(0.62, 0.90, rMicro) - wetMask * 0.38;
+        float dripWet = smoothstep(0.60, 0.88, fbm2(vec2((vWPos.x * 0.72 + vWPos.z * 0.69) * 0.24, vWPos.y * 0.011))) * (1.0 - rMask);
+        float rockRough = mix(0.64, 0.92, rMicro) - wetMask * 0.38 - dripWet * 0.26;
         float groundRough = mix(0.82, 0.95, rMicro) - wetMask * 0.56 - jasperWet * 0.62;
         roughnessFactor = clamp(mix(rockRough, groundRough, rMask), 0.14, 0.96);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -419,22 +430,22 @@ float ridged2(vec2 p) {
         float h_dz = fbm2((uv_n + vec2(0.0, eps)) * 1.35) - fbm2((uv_n - vec2(0.0, eps)) * 1.35);
 
         float cliffFreq = vWPos.x * 0.72 + vWPos.z * 0.69;
-        // Estrias verticais profundas + estratos horizontais nas falésias do Roraima
-        float c_flute = (ridged2(vec2(cliffFreq * 0.42 + 0.04, vWPos.y * 0.035)) - ridged2(vec2(cliffFreq * 0.42 - 0.04, vWPos.y * 0.035))) * 1.35;
-        float c_dx = (noise2(cliffFreq * 1.15 + 0.04, vWPos.y * 0.55) - noise2(cliffFreq * 1.15 - 0.04, vWPos.y * 0.55)) + c_flute;
-        float c_strata = cos(vWPos.y * 2.4 + fbm2(uv_n * 0.16) * 4.5) * 0.32;
-        float c_dy = (noise2(cliffFreq * 1.15, vWPos.y * 0.55 + 0.04) - noise2(cliffFreq * 1.15, vWPos.y * 0.55 - 0.04)) + c_strata;
+        // Estrias verticais profundas + marcas de erosão + estratos horizontais nas falésias do Roraima
+        float c_flute = (ridged2(vec2(cliffFreq * 0.44 + 0.04, vWPos.y * 0.035)) - ridged2(vec2(cliffFreq * 0.44 - 0.04, vWPos.y * 0.035))) * 1.48;
+        float c_dx = (noise2(cliffFreq * 1.18 + 0.04, vWPos.y * 0.58) - noise2(cliffFreq * 1.18 - 0.04, vWPos.y * 0.58)) + c_flute;
+        float c_strata = cos(vWPos.y * 2.55 + fbm2(uv_n * 0.16) * 4.6) * 0.36;
+        float c_dy = (noise2(cliffFreq * 1.18, vWPos.y * 0.58 + 0.04) - noise2(cliffFreq * 1.18, vWPos.y * 0.58 - 0.04)) + c_strata;
 
         float cliffW = 1.0 - smoothstep(0.42, 0.72, clamp(normalize(vWNormal).y, 0.0, 1.0));
         vec3 worldBump = vec3(
-          h_dx * 0.58 + c_dx * 0.85 * cliffW,
-          c_dy * 0.78 * cliffW,
-          h_dz * 0.58 + c_dx * 0.65 * cliffW
+          h_dx * 0.58 + c_dx * 0.90 * cliffW,
+          c_dy * 0.82 * cliffW,
+          h_dz * 0.58 + c_dx * 0.68 * cliffW
         );
         vec3 viewBump = (viewMatrix * vec4(worldBump, 0.0)).xyz;
         normal = normalize(normal + viewBump);`);
   };
-  mat.customProgramCacheKey = () => 'sv-terrain-roraima-photoreal-v5';
+  mat.customProgramCacheKey = () => 'sv-terrain-roraima-canaima-doc-v6';
 
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;

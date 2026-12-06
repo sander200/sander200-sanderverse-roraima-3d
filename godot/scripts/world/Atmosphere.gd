@@ -10,6 +10,7 @@ extends Node3D
 signal weather_changed(new_weather: String)
 
 const VolFogShader := preload("res://shaders/volumetric_fog.gdshader")
+const GodRaysShader := preload("res://shaders/god_rays.gdshader")
 
 var env: Environment
 var sun: DirectionalLight3D
@@ -116,37 +117,37 @@ func build(q: String) -> void:
 	env.ssr_fade_out = 1.8
 	env.ssr_depth_tolerance = 0.25
 
-	# SSAO para oclusión en grietas de roca, raíces y helechos
+	# SSAO e SSIL para oclusão realista em grietas de roca, raízes e rebote esmeralda nas folhas
 	env.ssao_enabled = q != "baixo"
-	env.ssao_radius = 1.65
-	env.ssao_intensity = 1.35
+	env.ssao_radius = 1.75
+	env.ssao_intensity = 1.48
 	env.ssao_power = 1.4
-	env.ssao_detail = 0.5
+	env.ssao_detail = 0.58
+	env.ssil_enabled = q == "alto"
+	env.ssil_radius = 5.2
+	env.ssil_intensity = 1.10
 
-	# Glow / Bloom sutil para destellos solares en agua, cascada y roca húmeda
+	# Glow / Bloom sutil para destellos solares en agua, cascada y bioluminescência noturna
 	env.glow_enabled = q != "baixo"
 	env.glow_normalized = true
-	env.glow_intensity = 0.40
-	env.glow_strength = 0.82
-	env.glow_bloom = 0.08
-	env.glow_hdr_threshold = 1.08
+	env.glow_intensity = 0.42
+	env.glow_strength = 0.84
+	env.glow_bloom = 0.09
+	env.glow_hdr_threshold = 1.06
 	env.glow_hdr_scale = 2.0
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 
-	# Niebla de profundidad cálida / brumosa para dar escala épica a los tepuyes lejanos
+	# Exponential Height Fog cálida / brumosa para escala épica e otimização de LOD distante
 	env.fog_enabled = true
-	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_light_color = Color(0.95, 0.86, 0.74, 1.0)
 	env.fog_light_energy = 1.05
-	env.fog_sun_scatter = 0.42
+	env.fog_sun_scatter = 0.46
 	env.fog_density = 0.0036
 	env.fog_sky_affect = 0.14
-	env.fog_aerial_perspective = 0.45
-	env.fog_depth_begin = 28.0
-	env.fog_depth_end = 520.0
-	env.fog_depth_curve = 1.35
-	env.fog_height = 6.0
-	env.fog_height_density = 0.010
+	env.fog_aerial_perspective = 0.50
+	env.fog_height = 6.5
+	env.fog_height_density = 0.015
 
 	# VolumetricFog global Forward+ (haces dorados y bruma tropical)
 	env.volumetric_fog_enabled = q != "baixo"
@@ -189,10 +190,40 @@ func build(q: String) -> void:
 	add_child(sun)
 
 	_build_summit_fog_volumes()
+	_build_god_rays()
 	_build_rain()
 	current = PRESETS["sol"].duplicate()
 	target = current.duplicate()
 	_apply(current)
+
+func _build_god_rays() -> void:
+	if quality == "baixo":
+		return
+	var root := Node3D.new()
+	root.name = "GodRayShafts"
+	add_child(root)
+	var specs := [
+		{"pos": Vector3(0.0, 42.0, -76.0), "size": Vector2(26.0, 74.0), "rot": Vector3(0.22, -0.32, -0.34)},
+		{"pos": Vector3(-56.0, 48.0, -68.0), "size": Vector2(22.0, 70.0), "rot": Vector3(0.20, -0.20, -0.38)},
+		{"pos": Vector3(58.0, 46.0, -64.0), "size": Vector2(22.0, 68.0), "rot": Vector3(0.20, 0.24, -0.36)},
+		{"pos": Vector3(-18.0, 16.0, 52.0), "size": Vector2(14.0, 32.0), "rot": Vector3(0.18, -0.18, -0.32)},
+		{"pos": Vector3(24.0, 16.0, 34.0), "size": Vector2(14.0, 32.0), "rot": Vector3(0.18, 0.22, -0.32)},
+	]
+	for idx in specs.size():
+		var sp: Dictionary = specs[idx]
+		var mi := MeshInstance3D.new()
+		mi.name = "GodRay_%d" % idx
+		var q := QuadMesh.new()
+		q.size = sp["size"]
+		mi.mesh = q
+		var mat := ShaderMaterial.new()
+		mat.shader = GodRaysShader
+		mat.set_shader_parameter("intensity", 0.40)
+		mi.material_override = mat
+		mi.position = sp["pos"]
+		mi.rotation = sp["rot"]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mi)
 
 func _build_summit_fog_volumes() -> void:
 	if quality == "baixo":

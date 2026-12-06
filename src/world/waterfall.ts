@@ -108,13 +108,14 @@ float wfNoise(vec2 p) {
           float streak = smoothstep(0.28, 0.84, s1 * 0.44 + s2 * 0.34 + s3 * 0.22);
           float foamHeads = smoothstep(0.54, 0.84, wfNoise(vec2(vFallUv.x * 12.0, accel * 13.0 - tFall * 2.6)));
 
-          vec3 emeraldCore = mix(vec3(0.24, 0.58, 0.56), vec3(0.56, 0.76, 0.74), 0.42);
-          vec3 sprayMist = mix(uSky * 0.94, vec3(0.99, 1.0, 1.0), 0.70);
-          vec3 wfCol = mix(emeraldCore, vec3(0.97, 0.99, 1.0), clamp(streak * 0.88 + foamHeads * 0.62 + drop * 0.40, 0.0, 1.0));
+          vec3 tanninCore = mix(vec3(0.36, 0.19, 0.10), vec3(0.74, 0.58, 0.42), 0.44);
+          vec3 champagneFoam = mix(vec3(0.94, 0.88, 0.74), vec3(0.99, 0.98, 0.94), smoothstep(0.25, 0.85, streak + foamHeads * 0.4));
+          vec3 sprayMist = mix(uSky * 0.92, vec3(0.98, 0.96, 0.92), 0.68);
+          vec3 wfCol = mix(tanninCore, champagneFoam, clamp(streak * 0.86 + foamHeads * 0.64 + drop * 0.42, 0.0, 1.0));
 
           vec3 wfV = normalize(cameraPosition - vFallWorld);
           float wfFres = clamp(0.02 + 0.98 * pow(1.0 - abs(wfV.z), 4.0), 0.02, 0.92);
-          wfCol = mix(wfCol, sprayMist, wfFres * 0.46);
+          wfCol = mix(wfCol, sprayMist, wfFres * 0.44);
 
           float bottomSoft = smoothstep(0.0, 0.14, vFallUv.y);
           float topSoft = smoothstep(1.0, 0.96, vFallUv.y);
@@ -140,7 +141,7 @@ float wfNoise(vec2 p) {
           totalEmissiveRadiance += diffuseColor.rgb * uSunColor * sunBack * (0.36 + streak * 0.48);`,
         );
     };
-    mat.customProgramCacheKey = () => `sv-pbr-waterfall-${key}-v2`;
+    mat.customProgramCacheKey = () => `sv-pbr-waterfall-canaima-${key}-v3`;
     return mat;
   };
 
@@ -207,9 +208,10 @@ float wfNoise(vec2 p) {
     [-21.0, yBottom + 2.4, 19.0, 7.5, 3.2, 6.2],
     [21.5, yBottom + 2.2, 18.5, 7.2, 2.9, 6.0],
   ];
-  const rDark = new THREE.Color(0x232524);
-  const rJasper = new THREE.Color(0x52372b);
-  const rMoss = new THREE.Color(0x205c1c);
+  const rDark = new THREE.Color(0x1b191a);
+  const rJasper = new THREE.Color(0x5c2e22);
+  const rMoss = new THREE.Color(0x214a1a);
+  const rLichen = new THREE.Color(0x88946e);
   const tmpC = new THREE.Color();
 
   for (const [ox, yb, oz, rx, ry, rz] of terraceSpecs) {
@@ -226,7 +228,9 @@ float wfNoise(vec2 p) {
       vz *= rz * crag;
       p.setXYZ(i, vx + ox, vy + yb, vz + oz);
       tmpC.copy(rDark).lerp(rJasper, Math.max(0, Math.min(1, 0.35 + Math.sin(vx * 0.6 + vz * 0.5) * 0.3)));
-      if (vy > ry * 0.16) tmpC.lerp(rMoss, Math.min(0.88, (vy / ry - 0.14) * 1.9));
+      if (vy > ry * 0.16) tmpC.lerp(rMoss, Math.min(0.84, (vy / ry - 0.14) * 1.8));
+      const lichenPatch = Math.sin(vx * 1.9 + oz) * Math.cos(vz * 2.1 - ox);
+      if (lichenPatch > 0.62 && vy > 0) tmpC.lerp(rLichen, 0.34);
       cols[i * 3] = tmpC.r;
       cols[i * 3 + 1] = tmpC.g;
       cols[i * 3 + 2] = tmpC.b;
@@ -257,29 +261,50 @@ float wfNoise(vec2 p) {
     group.add(cm);
   }
 
-  // 4) Névoa densa e spray cintilante na base
+  // 4) Névoa úmida densa subindo continuamente da base do Salto Ángel + spray cintilante
   const N = mistCount;
   const pos = new Float32Array(N * 3);
   const seeds = new Float32Array(N);
   for (let i = 0; i < N; i++) seeds[i] = Math.random();
   const mistGeo = new THREE.BufferGeometry();
   mistGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const mist = new THREE.Points(mistGeo, new THREE.PointsMaterial({
+  const mistMat = new THREE.PointsMaterial({
     map: soft(),
-    size: 18,
+    size: 22,
     transparent: true,
-    opacity: 0.36,
+    opacity: 0.42,
     depthWrite: false,
     color: 0xf4fafc,
     sizeAttenuation: true,
-  }));
+  });
+  const mist = new THREE.Points(mistGeo, mistMat);
   group.add(mist);
 
+  // Camada extra de gotículas finas de aerossol / espuma subindo com a corrente ascendente
+  const SN = Math.round(mistCount * 0.55);
+  const sPos = new Float32Array(SN * 3);
+  const sSeeds = new Float32Array(SN);
+  for (let i = 0; i < SN; i++) sSeeds[i] = Math.random();
+  const sprayGeo = new THREE.BufferGeometry();
+  sprayGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+  const sprayMat = new THREE.PointsMaterial({
+    map: soft(),
+    size: 5.5,
+    transparent: true,
+    opacity: 0.62,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    color: 0xe6fbff,
+    sizeAttenuation: true,
+  });
+  const spray = new THREE.Points(sprayGeo, sprayMat);
+  group.add(spray);
+
   const base = new THREE.Vector3(x, yBottom, zWall + 14);
-  const foamMat = new THREE.MeshBasicMaterial({ color: 0xf4fcff, transparent: true, opacity: 0.48, depthWrite: false });
+  const foamMat = new THREE.MeshBasicMaterial({ color: 0xf7efe0, transparent: true, opacity: 0.52, depthWrite: false });
   const foams: THREE.Mesh[] = [];
-  for (let i = 0; i < 4; i++) {
-    const f = new THREE.Mesh(new THREE.RingGeometry(0.78, 1, 40), foamMat.clone());
+  for (let i = 0; i < 5; i++) {
+    const f = new THREE.Mesh(new THREE.RingGeometry(0.76, 1, 40), foamMat.clone());
     f.rotation.x = -Math.PI / 2;
     f.position.set(x, 0.09, zWall + 12 + (i % 2) * 8);
     group.add(f);
@@ -287,36 +312,60 @@ float wfNoise(vec2 p) {
   }
   const veilMist = new THREE.Sprite(new THREE.SpriteMaterial({
     map: soft(),
-    color: 0xeef7fa,
+    color: 0xf5f1e8,
     transparent: true,
-    opacity: 0.46,
+    opacity: 0.48,
     depthWrite: false,
   }));
-  veilMist.scale.set(105, 48, 1);
-  veilMist.position.set(x, yBottom + 16, zWall + 18);
+  veilMist.scale.set(118, 56, 1);
+  veilMist.position.set(x, yBottom + 20, zWall + 19);
   group.add(veilMist);
 
-  const update = (t: number, sunDir?: THREE.Vector3, sunColor?: THREE.Color, skyColor?: THREE.Color) => {
+  const _mistTint = new THREE.Color();
+  const _dayMist = new THREE.Color(0xf5f2ea);
+  const _moonMist = new THREE.Color(0x96acc4);
+  const update = (t: number, sunDir?: THREE.Vector3, sunColor?: THREE.Color, skyColor?: THREE.Color, nightFactor = 0) => {
     uniforms.uTime.value = t;
     if (sunDir) uniforms.uSunDir.value.copy(sunDir);
     if (sunColor) uniforms.uSunColor.value.copy(sunColor);
     if (skyColor) uniforms.uSky.value.copy(skyColor);
+
+    if (sunColor) {
+      _mistTint.copy(sunColor).lerp(_dayMist, 0.56);
+      if (nightFactor > 0.05) _mistTint.lerp(_moonMist, nightFactor * 0.65);
+      mistMat.color.copy(_mistTint);
+      (veilMist.material as THREE.SpriteMaterial).color.copy(_mistTint);
+      sprayMat.color.copy(_mistTint);
+    }
+
     for (let i = 0; i < N; i++) {
       const s = seeds[i];
-      const life = (t * (0.09 + s * 0.09) + s) % 1;
-      const ang = s * 40.0;
-      const r = 4 + life * (22 + s * 26);
+      const life = (t * (0.085 + s * 0.085) + s) % 1;
+      const ang = s * 40.0 + life * 0.8;
+      const r = 4 + life * (24 + s * 30);
       pos[i * 3] = base.x + Math.cos(ang) * r;
-      pos[i * 3 + 1] = base.y + 1 + life * (12 + s * 28);
-      pos[i * 3 + 2] = base.z + Math.sin(ang) * r * 0.72 + 7;
+      pos[i * 3 + 1] = base.y + 1 + life * (18 + s * 38);
+      pos[i * 3 + 2] = base.z + Math.sin(ang) * r * 0.74 + 7;
     }
     mistGeo.attributes.position.needsUpdate = true;
+
+    for (let i = 0; i < SN; i++) {
+      const s = sSeeds[i];
+      const life = (t * (0.24 + s * 0.22) + s) % 1;
+      const ang = s * 62.8;
+      const r = 2.5 + life * (14 + s * 16);
+      sPos[i * 3] = base.x + Math.cos(ang) * r;
+      sPos[i * 3 + 1] = base.y + 0.8 + Math.sin(life * Math.PI) * (9 + s * 16) + life * 6;
+      sPos[i * 3 + 2] = base.z + Math.sin(ang) * r * 0.72 + 4;
+    }
+    sprayGeo.attributes.position.needsUpdate = true;
+
     foams.forEach((f, i) => {
-      const k = (t * 0.26 + i / 4) % 1;
-      f.scale.setScalar(4.5 + k * 24);
-      (f.material as THREE.MeshBasicMaterial).opacity = 0.44 * (1 - k);
+      const k = (t * 0.28 + i / 5) % 1;
+      f.scale.setScalar(4.8 + k * 27);
+      (f.material as THREE.MeshBasicMaterial).opacity = 0.48 * (1 - k);
     });
-    (veilMist.material as THREE.SpriteMaterial).opacity = 0.36 + Math.sin(t * 0.4) * 0.10;
+    (veilMist.material as THREE.SpriteMaterial).opacity = 0.40 + Math.sin(t * 0.42) * 0.11;
   };
   update(0);
 

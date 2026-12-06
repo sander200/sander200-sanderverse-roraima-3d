@@ -19,6 +19,7 @@ export const SUMMIT = {
   rampTop: at(6),
   entry: at(16),
   chasm: at(32),
+  mushroom: at(42, -24),
   mazeIn: at(48, 6),
   crystals: at(100, 22),
   wazaca: at(150, -6),
@@ -112,7 +113,13 @@ export function buildSummit(density = 1, lod?: LODController) {
     tries++;
     const a = rnd() * Math.PI * 2, r = 10 + rnd() * 95;
     const x = mc.x + Math.cos(a) * r, z = mc.z + Math.sin(a) * r;
-    if (!onTop(x, z) || distToPath(x, z) < 4.2 || Math.hypot(x - SUMMIT.wazaca.x, z - SUMMIT.wazaca.z) < 26 || Math.hypot(x - SUMMIT.crystals.x, z - SUMMIT.crystals.z) < 14) continue;
+    if (
+      !onTop(x, z) ||
+      distToPath(x, z) < 4.2 ||
+      Math.hypot(x - SUMMIT.wazaca.x, z - SUMMIT.wazaca.z) < 26 ||
+      Math.hypot(x - SUMMIT.crystals.x, z - SUMMIT.crystals.z) < 18 ||
+      Math.hypot(x - SUMMIT.mushroom.x, z - SUMMIT.mushroom.z) < 16
+    ) continue;
     const sc = 1.6 + rnd() * 2.2, sy = 1.2 + rnd() * 1.8;
     d.position.set(x, heightAt(x, z) - 0.5, z); d.rotation.set(0, rnd() * 6.28, 0); d.scale.set(sc, sy, sc * (0.8 + rnd() * 0.4)); d.updateMatrix();
     rocksLOD.setInstance(placed++, d.matrix);
@@ -181,6 +188,516 @@ export function buildSummit(density = 1, lod?: LODController) {
     lightCrystal.add(core, glow, ped);
     const p = SUMMIT.crystals; lightCrystal.position.set(p.x, heightAt(p.x, p.z) + 1.5, p.z);
     group.add(lightCrystal);
+  }
+
+  // =========================================================================
+  // CENÁRIOS ICÔNICOS DO CUME DO MONTE RORAIMA (Ref. Fotos 3, 5, 7 e 8)
+  // =========================================================================
+
+  // Material PBR de rocha escura estratificada do platô com crostas ocre-ferruginosas e líquens
+  const stratifiedSummitMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.84,
+    metalness: 0.04,
+    vertexColors: true,
+    flatShading: false,
+  });
+
+  // Material espelho natural para poças de chuva rasas no arenito preto (Ref. Fotos 3 e 7)
+  const mirrorPuddleMat = new THREE.MeshPhysicalMaterial({
+    color: 0x3b5870,
+    roughness: 0.03,
+    metalness: 0.14,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.02,
+    reflectivity: 0.96,
+    transparent: true,
+    opacity: 0.86,
+  });
+
+  // 1) PEDRA COGUMELO ("La Roca Hongo" — Ref. Foto 3)
+  {
+    const mp = SUMMIT.mushroom;
+    const my = heightAt(mp.x, mp.z);
+    const mushParts: THREE.BufferGeometry[] = [];
+    // Pedestal estreito erodido + 5 discos horizontais salientes de arenito estratificado escuro
+    const strataSpecs: [number, number, number, number, number][] = [
+      // [radiusTop, radiusBottom, height, yCenter, xShift]
+      [0.92, 1.85, 1.15, 0.55, 0.0],
+      [0.86, 0.98, 2.35, 2.15, -0.04],
+      [2.15, 1.15, 1.15, 3.65, 0.08],
+      [2.48, 1.92, 0.88, 4.55, -0.06],
+      [2.28, 2.52, 0.82, 5.32, 0.05],
+      [2.56, 2.02, 0.78, 6.02, -0.04],
+      [1.82, 2.32, 0.68, 6.68, 0.02],
+    ];
+    const cBlack = new THREE.Color(0x181617);
+    const cRedSand = new THREE.Color(0x47332a);
+    const cOchre = new THREE.Color(0x6b4b32);
+    const cLichen = new THREE.Color(0x525c39);
+    const tc = new THREE.Color();
+
+    for (const [rt, rb, h, yc, xs] of strataSpecs) {
+      const cyl = new THREE.CylinderGeometry(rt, rb, h, 14, 3);
+      const p = cyl.attributes.position as THREE.BufferAttribute;
+      const cols = new Float32Array(p.count * 3);
+      for (let i = 0; i < p.count; i++) {
+        const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i);
+        const ang = Math.atan2(vz, vx);
+        const crag = 1 + Math.sin(ang * 5 + yc * 1.9) * 0.14 + Math.cos(ang * 9 - vy * 4.5) * 0.09 + Math.sin(vy * 14.0) * 0.06;
+        const wx = vx * crag + xs;
+        const wy = vy + yc;
+        const wz = vz * crag * 0.92;
+        p.setXYZ(i, wx, wy, wz);
+        const layer = 0.5 + 0.5 * Math.sin(wy * 7.8 + ang * 2.0);
+        tc.copy(cBlack).lerp(cRedSand, layer * 0.58).lerp(cOchre, Math.max(0, layer - 0.55) * 0.45);
+        if (wy > 6.45 && Math.sin(wx * 2.4 + wz * 2.1) > 0.15) tc.lerp(cLichen, 0.42);
+        cols[i * 3] = tc.r; cols[i * 3 + 1] = tc.g; cols[i * 3 + 2] = tc.b;
+      }
+      cyl.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      cyl.computeVertexNormals();
+      mushParts.push(cyl.toNonIndexed());
+    }
+
+    // Lajes planas fraturadas de arenito escuro ao redor da base (Ref. Foto 3)
+    const slabRing: [number, number, number, number][] = [
+      [-4.2, 3.8, 3.6, 0.35],
+      [4.5, 2.4, 3.2, 0.32],
+      [-2.8, -4.6, 3.8, 0.38],
+      [3.4, -3.9, 3.1, 0.34],
+      [-6.8, -1.2, 4.0, 0.42],
+      [7.2, 0.8, 3.8, 0.44],
+    ];
+    for (const [sx, sz, sr, sh] of slabRing) {
+      const sg = new THREE.CylinderGeometry(sr * 0.95, sr, sh, 9, 1);
+      const sp = sg.attributes.position as THREE.BufferAttribute;
+      const sc = new Float32Array(sp.count * 3);
+      for (let i = 0; i < sp.count; i++) {
+        const vx = sp.getX(i), vy = sp.getY(i), vz = sp.getZ(i);
+        const w = 1 + Math.sin(vx * 1.4 + vz * 1.6) * 0.12;
+        sp.setXYZ(i, vx * w + sx, vy + sh * 0.35, vz * w + sz);
+        tc.copy(cBlack).lerp(cRedSand, 0.25 + 0.2 * Math.sin(vx + vz));
+        sc[i * 3] = tc.r; sc[i * 3 + 1] = tc.g; sc[i * 3 + 2] = tc.b;
+      }
+      sg.setAttribute('color', new THREE.BufferAttribute(sc, 3));
+      sg.computeVertexNormals();
+      mushParts.push(sg.toNonIndexed());
+    }
+
+    const mushroomMesh = new THREE.Mesh(BufferGeometryUtils.mergeGeometries(mushParts)!, stratifiedSummitMat);
+    mushroomMesh.position.set(mp.x, my - 0.15, mp.z);
+    mushroomMesh.castShadow = true;
+    mushroomMesh.receiveShadow = true;
+    group.add(mushroomMesh);
+    blockers.push({ x: mp.x, z: mp.z, r: 2.1 });
+
+    // Poças de água da chuva refletindo o céu azul ao lado da Pedra Cogumelo (Ref. Foto 3)
+    const mushPuddles: [number, number, number, number][] = [
+      [2.6, 2.9, 2.5, 1.5],
+      [-3.5, 5.6, 2.2, 1.3],
+      [5.4, -1.8, 1.9, 1.2],
+    ];
+    for (const [px, pz, rx, rz] of mushPuddles) {
+      const pg = new THREE.CircleGeometry(1, 20);
+      pg.scale(rx, rz, 1);
+      pg.rotateX(-Math.PI / 2);
+      const pm = new THREE.Mesh(pg, mirrorPuddleMat);
+      pm.position.set(mp.x + px, heightAt(mp.x + px, mp.z + pz) + 0.08, mp.z + pz);
+      group.add(pm);
+    }
+
+    // Bromélias terrestres pontiagudas com pontas bronze-avermelhadas em primeiro plano (Ref. Foto 3)
+    const bromeliadGeo = (() => {
+      const parts: THREE.BufferGeometry[] = [];
+      for (let k = 0; k < 11; k++) {
+        const ring = k < 5 ? 0 : 1;
+        const g = new THREE.ConeGeometry(0.11, ring === 0 ? 1.15 : 0.85, 3);
+        const gp = g.attributes.position as THREE.BufferAttribute;
+        const gc = new Float32Array(gp.count * 3);
+        const cBase = new THREE.Color(0x4b6e24);
+        const cTip = new THREE.Color(0x9a4822);
+        const tmp = new THREE.Color();
+        for (let i = 0; i < gp.count; i++) {
+          const tTip = Math.max(0, Math.min(1, (gp.getY(i) + 0.55) / 1.1));
+          tmp.copy(cBase).lerp(cTip, Math.pow(tTip, 2.2) * 0.85);
+          gc[i * 3] = tmp.r; gc[i * 3 + 1] = tmp.g; gc[i * 3 + 2] = tmp.b;
+        }
+        g.setAttribute('color', new THREE.BufferAttribute(gc, 3));
+        g.translate(0, ring === 0 ? 0.56 : 0.42, 0);
+        g.rotateX(ring === 0 ? 0.52 : 0.92);
+        g.rotateY((k / (ring === 0 ? 5 : 6)) * Math.PI * 2 + ring * 0.4);
+        parts.push(g.toNonIndexed());
+      }
+      return BufferGeometryUtils.mergeGeometries(parts)!;
+    })();
+    const bromeliadMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.65, flatShading: true });
+    const nMushBrom = Math.round(48 * Math.max(0.6, density));
+    const mushBrom = new THREE.InstancedMesh(bromeliadGeo, bromeliadMat, nMushBrom);
+    for (let i = 0; i < nMushBrom; i++) {
+      const ang = rnd() * Math.PI * 2;
+      const rad = 3.2 + rnd() * 12.5;
+      const bx = mp.x + Math.cos(ang) * rad;
+      const bz = mp.z + Math.sin(ang) * rad;
+      d.position.set(bx, heightAt(bx, bz) - 0.04, bz);
+      d.rotation.set(0, rnd() * Math.PI * 2, 0);
+      d.scale.setScalar(0.75 + rnd() * 0.85);
+      d.updateMatrix();
+      mushBrom.setMatrixAt(i, d.matrix);
+    }
+    mushBrom.instanceMatrix.needsUpdate = true;
+    group.add(mushBrom);
+  }
+
+  // 2) JACUZZIS DE QUARTZO ROSADO, CASCATAS FERRUGINOSAS E FLORES LARANJA STEGOLEPIS (Ref. Foto 8 & Foto 7)
+  const cascadeTrickleUniforms = {
+    uTime: { value: 0 },
+    uSunColor: { value: new THREE.Color(0xffe5b8) },
+  };
+  {
+    const cp = SUMMIT.crystals;
+    const poolOffsets: [number, number, number, number][] = [
+      // [xOff, zOff, rx, rz]
+      [-4.2, 3.6, 4.4, 2.8],
+      [4.8, 5.2, 3.6, 2.5],
+      [1.2, -4.8, 4.0, 2.6],
+    ];
+
+    const pinkSandMat = new THREE.MeshStandardMaterial({
+      color: 0xf1cfd6,
+      roughness: 0.72,
+      metalness: 0.06,
+    });
+    const jacuzziWaterMat = new THREE.MeshPhysicalMaterial({
+      color: 0xd9a77a,
+      roughness: 0.04,
+      metalness: 0.05,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+      transparent: true,
+      opacity: 0.54,
+    });
+    const rustParts: THREE.BufferGeometry[] = [];
+    const cDarkSlate = new THREE.Color(0x1f1d1f);
+    const cRust = new THREE.Color(0xb84c18);
+    const cRustBright = new THREE.Color(0xd96e26);
+    const tc = new THREE.Color();
+
+    for (const [ox, oz, rx, rz] of poolOffsets) {
+      const px = cp.x + ox;
+      const pz = cp.z + oz;
+      const py = heightAt(px, pz);
+
+      // Fundo de areia de quartzo rosado-branco (Ref. Foto 8)
+      const sandGeo = new THREE.CircleGeometry(1, 24);
+      sandGeo.scale(rx, rz, 1);
+      sandGeo.rotateX(-Math.PI / 2);
+      const sandMesh = new THREE.Mesh(sandGeo, pinkSandMat);
+      sandMesh.position.set(px, py + 0.09, pz);
+      sandMesh.receiveShadow = true;
+      group.add(sandMesh);
+
+      // Espelho d'água cristalino levemente âmbar sobre a areia rosada
+      const wGeo = new THREE.CircleGeometry(1, 24);
+      wGeo.scale(rx * 0.96, rz * 0.96, 1);
+      wGeo.rotateX(-Math.PI / 2);
+      const wMesh = new THREE.Mesh(wGeo, jacuzziWaterMat);
+      wMesh.position.set(px, py + 0.24, pz);
+      group.add(wMesh);
+
+      // Degraus de rocha ferruginosa alaranjada + borda de arenito escuro estratificado (Ref. Foto 8)
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2 + 0.35;
+        const bx = ox + Math.cos(a) * (rx + 0.55);
+        const bz = oz + Math.sin(a) * (rz + 0.55);
+        const isRustLedge = k === 0 || k === 3;
+        const g = new THREE.BoxGeometry(isRustLedge ? 3.2 : 2.5, isRustLedge ? 1.15 : 0.72, isRustLedge ? 1.8 : 1.5, 4, 3, 3);
+        const p = g.attributes.position as THREE.BufferAttribute;
+        const cols = new Float32Array(p.count * 3);
+        for (let i = 0; i < p.count; i++) {
+          const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i);
+          const n = Math.sin(vx * 3.1 + vz * 2.8) * 0.14;
+          p.setXYZ(i, vx + n, vy + Math.cos(vx * 2.4) * 0.08, vz - n);
+          if (isRustLedge) {
+            tc.copy(cRust).lerp(cRustBright, Math.max(0, (vy + 0.6) * 0.8));
+          } else {
+            tc.copy(cDarkSlate).lerp(cRust, Math.max(0, (vy + 0.3) * 0.35));
+          }
+          cols[i * 3] = tc.r; cols[i * 3 + 1] = tc.g; cols[i * 3 + 2] = tc.b;
+        }
+        g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+        g.rotateY(-a);
+        g.translate(cp.x + bx, heightAt(cp.x + bx, cp.z + bz) + (isRustLedge ? 0.52 : 0.28), cp.z + bz);
+        g.computeVertexNormals();
+        rustParts.push(g.toNonIndexed());
+      }
+    }
+
+    // Paredes estratificadas escuras emoldurando o pequeno cânion dos Jacuzzis (Ref. Foto 8)
+    const canyonFlanks: [number, number, number, number, number][] = [
+      [-11.5, -5.5, 6.5, 6.2, 5.2],
+      [11.8, -3.5, 6.2, 5.8, 5.0],
+      [-10.2, 8.8, 5.6, 4.4, 4.6],
+      [10.5, 9.4, 5.8, 4.8, 4.8],
+      [0.4, -12.2, 9.2, 5.6, 4.4],
+    ];
+    for (const [fx0, fz0, fw, fh, fd] of canyonFlanks) {
+      const g = new THREE.BoxGeometry(fw, fh, fd, 5, 5, 4);
+      const p = g.attributes.position as THREE.BufferAttribute;
+      const cols = new Float32Array(p.count * 3);
+      for (let i = 0; i < p.count; i++) {
+        const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i);
+        const strata = Math.sin(vy * 4.5 + vx * 0.8) * 0.28;
+        p.setXYZ(i, vx + strata, vy, vz + strata * 0.7);
+        const band = 0.5 + 0.5 * Math.sin(vy * 5.2);
+        tc.copy(cDarkSlate).lerp(cRust, band * 0.22);
+        cols[i * 3] = tc.r; cols[i * 3 + 1] = tc.g; cols[i * 3 + 2] = tc.b;
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      g.translate(cp.x + fx0, heightAt(cp.x + fx0, cp.z + fz0) + fh * 0.42, cp.z + fz0);
+      g.computeVertexNormals();
+      rustParts.push(g.toNonIndexed());
+    }
+
+    const jacuzziRocks = new THREE.Mesh(BufferGeometryUtils.mergeGeometries(rustParts)!, stratifiedSummitMat);
+    jacuzziRocks.castShadow = true;
+    jacuzziRocks.receiveShadow = true;
+    group.add(jacuzziRocks);
+
+    // Pequenas cascatas espumantes escorrendo pelos degraus ferruginosos para dentro das piscinas rosadas (Ref. Foto 8)
+    const trickleMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: cascadeTrickleUniforms,
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform float uTime;
+        uniform vec3 uSunColor;
+        varying vec2 vUv;
+        float th(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float tn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+          return mix(mix(th(i), th(i+vec2(1,0)), f.x), mix(th(i+vec2(0,1)), th(i+1.0), f.x), f.y); }
+        void main() {
+          float edge = smoothstep(0.0, 0.24, vUv.x) * smoothstep(1.0, 0.76, vUv.x);
+          float flow = tn(vec2(vUv.x * 12.0, vUv.y * 10.0 + uTime * 3.8));
+          float foam = smoothstep(0.32, 0.78, flow);
+          vec3 col = mix(vec3(0.86, 0.90, 0.92), uSunColor, 0.22);
+          gl_FragColor = vec4(col, (0.35 + foam * 0.55) * edge);
+        }
+      `,
+    });
+    const tricklePos: [number, number, number][] = [
+      [-1.1, 3.6, 0.3],
+      [2.1, 5.2, -0.4],
+      [1.2, -2.0, 0.0],
+    ];
+    for (const [tx, tz, rotY] of tricklePos) {
+      const tm = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.45), trickleMat);
+      const wx = cp.x + tx, wz = cp.z + tz;
+      tm.position.set(wx, heightAt(wx, wz) + 0.65, wz);
+      tm.rotation.set(-0.38, rotY, 0);
+      group.add(tm);
+    }
+
+    // Flores endêmicas Stegolepis (tufos altos de folhas verdes com flores laranja-ouro vibrantes — Ref. Foto 8)
+    const stegGeo = (() => {
+      const parts: THREE.BufferGeometry[] = [];
+      const cLeaf = new THREE.Color(0x2e6e1f);
+      const cStem = new THREE.Color(0x568028);
+      const cFlower = new THREE.Color(0xff9d16);
+      const cFlowerTip = new THREE.Color(0xffd236);
+      const paint = (g: THREE.BufferGeometry, a: THREE.Color, b: THREE.Color) => {
+        const p = g.attributes.position as THREE.BufferAttribute;
+        const c = new Float32Array(p.count * 3);
+        const tmp = new THREE.Color();
+        for (let i = 0; i < p.count; i++) {
+          const u = Math.max(0, Math.min(1, p.getY(i) * 0.9 + 0.5));
+          tmp.copy(a).lerp(b, u);
+          c[i * 3] = tmp.r; c[i * 3 + 1] = tmp.g; c[i * 3 + 2] = tmp.b;
+        }
+        g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+        return g.toNonIndexed();
+      };
+      // Folhas longas em leque
+      for (let k = 0; k < 7; k++) {
+        const leaf = new THREE.ConeGeometry(0.08, 1.15, 3);
+        leaf.translate(0, 0.55, 0);
+        leaf.rotateX(0.46 + (k % 2) * 0.16);
+        leaf.rotateY((k / 7) * Math.PI * 2);
+        parts.push(paint(leaf, cLeaf, cStem));
+      }
+      // 3 hastes florais finas com cabeças laranja-amarelas marcantes
+      for (let k = 0; k < 3; k++) {
+        const ang = k * 2.1 + 0.4;
+        const ox = Math.cos(ang) * 0.18, oz = Math.sin(ang) * 0.18;
+        const stem = new THREE.CylinderGeometry(0.02, 0.028, 1.35, 4);
+        stem.translate(ox, 0.68, oz);
+        parts.push(paint(stem, cLeaf, cStem));
+        const head = new THREE.DodecahedronGeometry(0.14, 0);
+        head.scale(1.1, 0.85, 1.1);
+        head.translate(ox, 1.36, oz);
+        parts.push(paint(head, cFlower, cFlowerTip));
+      }
+      return BufferGeometryUtils.mergeGeometries(parts)!;
+    })();
+    const stegMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.62, flatShading: true });
+    const nSteg = Math.round(75 * Math.max(0.6, density));
+    const stegMesh = new THREE.InstancedMesh(stegGeo, stegMat, nSteg);
+    for (let i = 0; i < nSteg; i++) {
+      const a = rnd() * Math.PI * 2;
+      const r = 3.6 + rnd() * 14.5;
+      const sx = cp.x + Math.cos(a) * r;
+      const sz = cp.z + Math.sin(a) * r;
+      d.position.set(sx, heightAt(sx, sz) - 0.04, sz);
+      d.rotation.set(0, rnd() * Math.PI * 2, 0);
+      d.scale.setScalar(0.82 + rnd() * 0.72);
+      d.updateMatrix();
+      stegMesh.setMatrixAt(i, d.matrix);
+    }
+    stegMesh.instanceMatrix.needsUpdate = true;
+    group.add(stegMesh);
+
+    // Almofadas de musgo dourado-amarelo endêmico sobre as lajes escuras do platô (Ref. Foto 7)
+    const cushionGeo = new THREE.SphereGeometry(0.75, 10, 7);
+    cushionGeo.scale(1.25, 0.34, 1.05);
+    const cushionMat = new THREE.MeshStandardMaterial({ color: 0xc29e28, roughness: 0.92, flatShading: false });
+    const nCush = Math.round(90 * Math.max(0.6, density));
+    const cushions = new THREE.InstancedMesh(cushionGeo, cushionMat, nCush);
+    let ck = 0, ctr = 0;
+    while (ck < nCush && ctr < nCush * 15) {
+      ctr++;
+      const a = rnd() * Math.PI * 2;
+      const r = 6 + rnd() * 82;
+      const x = mc.x + Math.cos(a) * r;
+      const z = mc.z + Math.sin(a) * r;
+      if (!onTop(x, z)) continue;
+      const sc = 0.65 + rnd() * 1.45;
+      d.position.set(x, heightAt(x, z) + 0.02, z);
+      d.rotation.set(0, rnd() * Math.PI * 2, 0);
+      d.scale.set(sc, sc * (0.7 + rnd() * 0.5), sc * (0.85 + rnd() * 0.35));
+      d.updateMatrix();
+      cushions.setMatrixAt(ck++, d.matrix);
+    }
+    cushions.count = ck;
+    cushions.instanceMatrix.needsUpdate = true;
+    group.add(cushions);
+  }
+
+  // 3) LA VENTANA & MAR DE NUVENS ("Sea of Clouds" sob o precipício do Roraima — Ref. Fotos 5 e 7)
+  const cloudSeaMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uTime: { value: 0 },
+      uSunColor: { value: new THREE.Color(0xfff5e4) },
+      uNight: { value: 0 },
+    },
+    vertexShader: `
+      uniform float uTime;
+      varying vec2 vUv;
+      varying float vBillow;
+      float ch(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float cn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+        return mix(mix(ch(i), ch(i+vec2(1,0)), f.x), mix(ch(i+vec2(0,1)), ch(i+1.0), f.x), f.y); }
+      float cfbm(vec2 p){
+        float v = 0.0, a = 0.5;
+        for(int i = 0; i < 4; i++){ v += a * cn(p); p = p * 2.02 + vec2(7.3, 11.1); a *= 0.5; }
+        return v;
+      }
+      void main() {
+        vUv = uv;
+        vec3 pos = position;
+        float b = cfbm(uv * 7.5 + vec2(uTime * 0.018, -uTime * 0.012));
+        pos.y += (b - 0.5) * 26.0;
+        vBillow = b;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec3 uSunColor;
+      uniform float uNight;
+      varying vec2 vUv;
+      varying float vBillow;
+      float ch(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float cn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+        return mix(mix(ch(i), ch(i+vec2(1,0)), f.x), mix(ch(i+vec2(0,1)), ch(i+1.0), f.x), f.y); }
+      void main() {
+        vec2 c = vUv * 2.0 - 1.0;
+        float radial = 1.0 - smoothstep(0.45, 1.0, length(c));
+        float detail = cn(vUv * 18.0 + vec2(uTime * 0.03, uTime * 0.015));
+        float crest = smoothstep(0.28, 0.82, vBillow * 0.72 + detail * 0.36);
+        vec3 shadowCol = mix(vec3(0.58, 0.65, 0.75), vec3(0.10, 0.13, 0.20), uNight);
+        vec3 sunlitCol = mix(vec3(0.96, 0.97, 0.99), uSunColor, 0.25) * mix(1.0, 0.28, uNight);
+        vec3 col = mix(shadowCol, sunlitCol, crest);
+        float alpha = radial * smoothstep(0.18, 0.62, vBillow + detail * 0.25) * 0.88;
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+  {
+    // Localiza a borda sul-sudeste do platô para o mirante La Ventana / La Proa
+    let vx = SUMMIT.entry.x, vz = SUMMIT.entry.z;
+    const outX = 0.22, outZ = 0.975;
+    for (let step = 0; step < 120; step++) {
+      const tx = SUMMIT.entry.x + outX * step * 1.4;
+      const tz = SUMMIT.entry.z + outZ * step * 1.4;
+      const mi = mesaInfo(tx, tz);
+      if (mi.s < 0.92 && heightAt(tx, tz) > center.h - 8) { vx = tx; vz = tz; }
+      else if (mi.s >= 0.92) break;
+    }
+    const vy = heightAt(vx, vz);
+
+    // Promontórios rochosos salientes ocre/escuros emoldurando o abismo de La Ventana (Ref. Fotos 5 e 7)
+    const cliffParts: THREE.BufferGeometry[] = [];
+    const cBlack = new THREE.Color(0x1b1a1c);
+    const cOchre = new THREE.Color(0xb86636);
+    const tc = new THREE.Color();
+    const spires: [number, number, number, number, number, number][] = [
+      [-5.8, 3.2, 4.8, 12.5, 4.4, -0.15],
+      [6.4, 2.8, 5.2, 13.8, 4.6, 0.18],
+      [-0.4, 5.2, 6.2, 9.5, 3.8, 0.04],
+    ];
+    for (const [sx, sz, w, h, dep, rot] of spires) {
+      const g = new THREE.BoxGeometry(w, h, dep, 5, 6, 4);
+      const p = g.attributes.position as THREE.BufferAttribute;
+      const cols = new Float32Array(p.count * 3);
+      for (let i = 0; i < p.count; i++) {
+        const px = p.getX(i), py = p.getY(i), pz = p.getZ(i);
+        const jag = Math.sin(py * 1.4 + px * 1.1) * 0.38;
+        p.setXYZ(i, px + jag, py, pz + Math.cos(py * 1.8) * 0.26);
+        // Topo enegrecido + faces verticais ocre-alaranjadas iluminadas pelo sol (Ref. Foto 7)
+        const sunFace = Math.max(0, Math.min(1, (pz / dep + 0.5) * (1.0 - Math.max(0, py / h))));
+        tc.copy(cBlack).lerp(cOchre, sunFace * 0.78);
+        cols[i * 3] = tc.r; cols[i * 3 + 1] = tc.g; cols[i * 3 + 2] = tc.b;
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      g.rotateY(rot);
+      g.translate(vx + sx, vy - h * 0.45, vz + sz);
+      g.computeVertexNormals();
+      cliffParts.push(g.toNonIndexed());
+    }
+    const ventanaCliff = new THREE.Mesh(BufferGeometryUtils.mergeGeometries(cliffParts)!, stratifiedSummitMat);
+    ventanaCliff.castShadow = true;
+    ventanaCliff.receiveShadow = true;
+    group.add(ventanaCliff);
+
+    // Poça-espelho no piso preto de La Ventana refletindo o céu (Ref. Foto 7)
+    const vp = new THREE.Mesh(new THREE.CircleGeometry(2.6, 20), mirrorPuddleMat);
+    vp.rotation.x = -Math.PI / 2;
+    vp.position.set(vx - 1.2, vy + 0.09, vz - 3.2);
+    group.add(vp);
+
+    // Tapete de Mar de Nuvens em 2 camadas flutuando no abismo logo abaixo da falésia de La Ventana (Ref. Foto 5)
+    for (const [layerY, size] of [[126, 420], [110, 520]] as [number, number][]) {
+      const seaGeo = new THREE.PlaneGeometry(size, size, 48, 48);
+      seaGeo.rotateX(-Math.PI / 2);
+      const seaMesh = new THREE.Mesh(seaGeo, cloudSeaMat);
+      seaMesh.position.set(vx + outX * 135, layerY, vz + outZ * 135);
+      seaMesh.renderOrder = 2;
+      group.add(seaMesh);
+    }
   }
 
   // --- flora endémica: Heliamphora, bromelias y arbustos retorcidos ---
@@ -335,9 +852,16 @@ export function buildSummit(density = 1, lod?: LODController) {
     heli.add(body, tail, rotor, spot); heli.visible = false; group.add(heli);
   }
 
-  const update = (t: number, dt: number) => {
+  const update = (t: number, dt: number, sunColor?: THREE.Color, nightFactor = 0) => {
     beamMat.uniforms.uTime.value = t;
     ((group.userData as any).chasmMat as THREE.ShaderMaterial).uniforms.uTime.value = t;
+    cloudSeaMat.uniforms.uTime.value = t;
+    cloudSeaMat.uniforms.uNight.value = nightFactor;
+    cascadeTrickleUniforms.uTime.value = t;
+    if (sunColor) {
+      cloudSeaMat.uniforms.uSunColor.value.copy(sunColor);
+      cascadeTrickleUniforms.uSunColor.value.copy(sunColor);
+    }
     const pulse = 0.35 + 0.25 * Math.sin(t * 1.3);
     ((white as any).__toon ?? white).emissiveIntensity = pulse; ((pink as any).__toon ?? pink).emissiveIntensity = pulse * 1.1;
     lightCrystal.rotation.y = t * 0.8; lightCrystal.children[0].position.y = Math.sin(t * 1.6) * 0.15;

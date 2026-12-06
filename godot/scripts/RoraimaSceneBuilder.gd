@@ -4,15 +4,18 @@ extends Node3D
 ## ORM empacotado [R=AO, G=Roughness, B=Metallic]), além de montar céu PhysicalSkyMaterial,
 ## SDFGI, SSR, SSAO, VolumetricFog, Monte Roraima estriado, Quebrada de Jaspe úmida,
 ## água Canaima/Orinoco, cachoeira com GPUParticles3D, Churuata Pemón e MultiMeshInstance3D.
-## Controles ao rodar (F5): Botão Direito + Mouse (olhar) | WASD + Q/E (voo livre) | Espaço (pausar órbita)
+## Controles ao rodar (F5): Botão Direito + Mouse (olhar) | WASD + Q/E (voo livre) | Espaço (pausar órbita) | Teclas 1-6 (cenários icônicos)
 
 const WaterShader := preload("res://shaders/canaima_water.gdshader")
 const WaterfallShader := preload("res://shaders/roraima_waterfall.gdshader")
 const GrassShader := preload("res://shaders/sabana_grass.gdshader")
+const CanaimaFoliageShader := preload("res://shaders/pandora_foliage.gdshader")
+const GodRaysShader := preload("res://shaders/god_rays.gdshader")
 const VolFogShader := preload("res://shaders/roraima_volumetric_fog.gdshader")
 const SpatialAudioScript := preload("res://scripts/systems/SpatialAudioManager.gd")
 const DayNightScript := preload("res://scripts/systems/DayNightCycle24h.gd")
 const PhotoModeScript := preload("res://scripts/systems/CinematicPhotoMode.gd")
+const NightFirefliesScript := preload("res://scripts/systems/NaturalNightFireflies.gd")
 
 var rng := RandomNumberGenerator.new()
 var terrain_noise: FastNoiseLite
@@ -24,11 +27,12 @@ var orbit_enabled := true
 var orbit_time := 0.0
 var mouse_dragging := false
 
-# Materiais ORM compartilhados gerados proceduralmente via FastNoiseLite
+# Materiais ORM e shaders de vegetação nativa de Canaima compartilhados
 var mat_roraima_cliff: ORMMaterial3D
 var mat_jasper_wet: ORMMaterial3D
 var mat_wet_rock: ORMMaterial3D
 var mat_ground: ORMMaterial3D
+var _canaima_foliage_mats: Array[ShaderMaterial] = []
 
 func _ready() -> void:
 	rng.seed = 2026
@@ -45,12 +49,14 @@ func _ready() -> void:
 	_setup_environment_and_sun()
 	_setup_camera()
 	_setup_volumetric_clouds()
+	_build_god_rays()
 	_build_procedural_orm_materials()
 	_build_terrain()
 	_build_monte_roraima()
 	_build_quebrada_de_jaspe()
 	_build_water()
 	_build_waterfall()
+	_build_canaima_iconic_landmarks()
 	_build_pemon_culture_props()
 	_build_vegetation_multimesh()
 	_setup_audio_daynight_and_photomode()
@@ -64,8 +70,16 @@ func _setup_audio_daynight_and_photomode() -> void:
 	spatial_audio.name = "SpatialAudioManager"
 	add_child(spatial_audio)
 
+	var night_fireflies := NightFirefliesScript.new()
+	night_fireflies.name = "NaturalNightFireflies"
+	add_child(night_fireflies)
+	night_fireflies.setup(cam, Callable(self, "_height_at"))
+
 	day_cycle.hour_changed.connect(func(_h: float, _lbl: String, nf: float):
 		spatial_audio.set_night_factor(nf)
+		night_fireflies.set_night_factor(nf)
+		for fm in _canaima_foliage_mats:
+			fm.set_shader_parameter("night_factor", nf)
 	)
 
 	var photo_mode := PhotoModeScript.new()
@@ -170,31 +184,32 @@ func _setup_environment_and_sun() -> void:
 	env.ssr_fade_out = 1.8
 	env.ssr_depth_tolerance = 0.25
 
-	# SSAO e Glow/Bloom sutil
+	# SSAO, SSIL (rebote verde-esmeralda em folhas/raízes) e Glow/Bloom cinematográfico
 	env.ssao_enabled = true
-	env.ssao_radius = 1.65
-	env.ssao_intensity = 1.35
+	env.ssao_radius = 1.85
+	env.ssao_intensity = 1.55
+	env.ssao_detail = 0.62
+	env.ssil_enabled = true
+	env.ssil_radius = 5.5
+	env.ssil_intensity = 1.15
 	env.glow_enabled = true
 	env.glow_normalized = true
-	env.glow_intensity = 0.42
-	env.glow_strength = 0.84
-	env.glow_bloom = 0.08
-	env.glow_hdr_threshold = 1.06
+	env.glow_intensity = 0.44
+	env.glow_strength = 0.86
+	env.glow_bloom = 0.09
+	env.glow_hdr_threshold = 1.05
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 
-	# Névoa de profundidade quente para escala monumental
+	# Exponential Height Fog quente para escala monumental e otimização de LOD distante
 	env.fog_enabled = true
-	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_light_color = Color(0.96, 0.85, 0.72)
-	env.fog_sun_scatter = 0.44
-	env.fog_density = 0.0034
+	env.fog_sun_scatter = 0.48
+	env.fog_density = 0.0036
 	env.fog_sky_affect = 0.14
-	env.fog_aerial_perspective = 0.48
-	env.fog_depth_begin = 26.0
-	env.fog_depth_end = 360.0
-	env.fog_depth_curve = 1.3
-	env.fog_height = 5.5
-	env.fog_height_density = 0.012
+	env.fog_aerial_perspective = 0.52
+	env.fog_height = 6.0
+	env.fog_height_density = 0.016
 
 	# VolumetricFog global Forward+
 	env.volumetric_fog_enabled = true
@@ -202,7 +217,7 @@ func _setup_environment_and_sun() -> void:
 	env.volumetric_fog_albedo = Color(0.96, 0.89, 0.80)
 	env.volumetric_fog_emission = Color(0.08, 0.06, 0.04)
 	env.volumetric_fog_emission_energy = 0.65
-	env.volumetric_fog_anisotropy = 0.70
+	env.volumetric_fog_anisotropy = 0.72
 	env.volumetric_fog_length = 220.0
 	env.volumetric_fog_gi_inject = 1.0
 	env.volumetric_fog_sky_affect = 0.16
@@ -299,13 +314,14 @@ func _make_procedural_orm_material(
 			var ao_val := n1
 
 			if mode == "strata":
-				# Estratos horizontais de arenito avermelhado e rocha escura + estrias verticais
-				var strata := sin(fy * TAU * 7.0 + n1 * 3.8) * 0.5 + 0.5
-				var flute := sin(fx * TAU * 10.0 + n2 * 2.2) * 0.5 + 0.5
-				albedo = col_a.lerp(col_b, smoothstep(0.2, 0.85, strata))
-				albedo = albedo.lerp(col_accent, smoothstep(0.66, 0.92, n2) * 0.45)
-				albedo *= 0.76 + 0.34 * flute
-				ao_val = clampf(flute * 0.55 + strata * 0.45, 0.0, 1.0)
+				# Arenito pré-cambriano avermelhado/rosado + crosta negra de cianobactérias + líquens nas fendas
+				var strata := sin(fy * TAU * 7.5 + n1 * 4.0) * 0.5 + 0.5
+				var flute := sin(fx * TAU * 11.0 + n2 * 2.4) * 0.5 + 0.5
+				albedo = col_a.lerp(col_b, smoothstep(0.22, 0.84, strata))
+				var lichen_mask := smoothstep(0.68, 0.90, n2) * smoothstep(0.25, 0.72, 1.0 - flute)
+				albedo = albedo.lerp(col_accent, lichen_mask * 0.48)
+				albedo *= 0.68 + 0.42 * flute
+				ao_val = clampf(flute * 0.52 + strata * 0.48, 0.0, 1.0)
 			elif mode == "jasper":
 				# Veios fluidos avermelhados/alaranjados típicos da Quebrada de Jaspe
 				var vein := absf(sin((fx * 5.0 + fy * 3.0) * PI + n1 * 5.2))
@@ -327,7 +343,7 @@ func _make_procedural_orm_material(
 	nrm_tex.noise = fn1
 	nrm_tex.seamless = true
 	nrm_tex.as_normal_map = true
-	nrm_tex.bump_strength = 9.5 if mode == "strata" else (4.2 if mode == "jasper" else 6.0)
+	nrm_tex.bump_strength = 10.5 if mode == "strata" else (4.2 if mode == "jasper" else 6.0)
 	nrm_tex.width = 256
 	nrm_tex.height = 256
 
@@ -336,7 +352,7 @@ func _make_procedural_orm_material(
 	mat.orm_texture = ImageTexture.create_from_image(orm_img)
 	mat.normal_enabled = true
 	mat.normal_texture = nrm_tex
-	mat.normal_scale = 1.45 if mode == "strata" else 1.1
+	mat.normal_scale = 1.55 if mode == "strata" else 1.1
 	mat.uv1_triplanar = true
 	mat.uv1_world_triplanar = true
 	mat.uv1_scale = Vector3.ONE * uv_scale
@@ -348,9 +364,10 @@ func _make_procedural_orm_material(
 	return mat
 
 func _build_procedural_orm_materials() -> void:
+	# Arenito antigo negro + avermelhado/rosado + líquen verde-sálvia nas fendas (Roraima & Auyán-tepui)
 	mat_roraima_cliff = _make_procedural_orm_material(
-		101, Color(0.24, 0.21, 0.23), Color(0.66, 0.36, 0.26), Color(0.22, 0.38, 0.16),
-		0.66, 0.94, 0.68, 0.08, "strata", 0.08, true
+		101, Color(0.11, 0.10, 0.12), Color(0.62, 0.31, 0.22), Color(0.46, 0.52, 0.35),
+		0.64, 0.94, 0.72, 0.08, "strata", 0.08, true
 	)
 	mat_jasper_wet = _make_procedural_orm_material(
 		202, Color(0.68, 0.16, 0.10), Color(0.90, 0.36, 0.14), Color(0.98, 0.66, 0.28),
@@ -813,7 +830,7 @@ func _build_vegetation_multimesh() -> void:
 			var loff := Vector3(rng.randf_range(-1.8, 1.8), 9.6 * s, rng.randf_range(-1.8, 1.8))
 			liana_xforms.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.0, rng.randf_range(0.75, 1.25), 1.0)), Vector3(hp.x, py, hp.y) + loff))
 
-	for i in 55:
+	for i in 72:
 		var x := rng.randf_range(-52.0, 52.0); var z := rng.randf_range(-28.0, 48.0)
 		var y := _height_at(x, z)
 		if y < 0.6 or y > 10.0 or Vector2(x, z).distance_to(Vector2(5.5, 44.0)) < 10.0: continue
@@ -825,11 +842,228 @@ func _build_vegetation_multimesh() -> void:
 
 	var palm_mm: MultiMeshInstance3D = _get_or_create(root, "MorichePalmsMM", MultiMeshInstance3D)
 	palm_mm.multimesh = _pack_multimesh(palm_mesh, p_xforms)
-	palm_mm.material_override = palm_mat
+	palm_mm.material_override = _make_canaima_foliage_mat(Color(0.16, 0.40, 0.14), Color(0.36, 0.58, 0.20), 0.34, 9.5)
+	palm_mm.visibility_range_end = 175.0
+	palm_mm.visibility_range_end_margin = 16.0
 
 	var liana_mm: MultiMeshInstance3D = _get_or_create(root, "HangingLianasMM", MultiMeshInstance3D)
 	liana_mm.multimesh = _pack_multimesh(_liana_mesh(), liana_xforms)
-	liana_mm.material_override = fern_mat
+	liana_mm.material_override = _make_canaima_foliage_mat(Color(0.13, 0.34, 0.13), Color(0.26, 0.50, 0.19), 0.46, 5.2)
+	liana_mm.visibility_range_end = 95.0
+	liana_mm.visibility_range_end_margin = 12.0
+
+	# E. Árvores Colossais Amazônicas (Samaúma / Ceiba) com Raízes Aéreas
+	var col_xforms: Array[Transform3D] = []
+	var colossal_spots := [
+		Vector2(-24.0, 24.0), Vector2(26.0, 14.0), Vector2(-32.0, -4.0),
+		Vector2(31.0, -8.0), Vector2(-18.0, -20.0), Vector2(22.0, -24.0),
+		Vector2(-38.0, 34.0), Vector2(36.0, 30.0),
+	]
+	for cs in colossal_spots:
+		var cy := _height_at(cs.x, cs.y)
+		if cy < 0.2: continue
+		var sc := rng.randf_range(0.92, 1.35)
+		col_xforms.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), Vector3(cs.x, cy - 0.3, cs.y)))
+	var col_mm: MultiMeshInstance3D = _get_or_create(root, "ColossalAerialTreesMM", MultiMeshInstance3D)
+	col_mm.multimesh = _pack_multimesh(_colossal_tree_mesh(), col_xforms)
+	col_mm.material_override = _make_canaima_foliage_mat(Color(0.11, 0.30, 0.12), Color(0.24, 0.50, 0.18), 0.28, 15.0)
+	col_mm.visibility_range_end = 220.0
+	col_mm.visibility_range_end_margin = 24.0
+
+	# F. Flora Nativa Autêntica de Canaima: Heliamphora, Drosera roraimae, Orquídeas Selvagens e Bromélias
+	var heli_xforms: Array[Transform3D] = []
+	var drosera_xforms: Array[Transform3D] = []
+	var orchid_xforms: Array[Transform3D] = []
+	var brom_xforms: Array[Transform3D] = []
+	for i in 320:
+		var hx := rng.randf_range(-44.0, 44.0); var hz := rng.randf_range(-34.0, 48.0)
+		var hy := _height_at(hx, hz)
+		if hy < 0.30 or hy > 16.0: continue
+		var hs := rng.randf_range(0.7, 1.45)
+		var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * hs), Vector3(hx, hy - 0.04, hz))
+		match i % 4:
+			0: heli_xforms.append(xf)
+			1: drosera_xforms.append(xf)
+			2: orchid_xforms.append(xf)
+			_: brom_xforms.append(xf)
+
+	var heli_mm: MultiMeshInstance3D = _get_or_create(root, "HeliamphoraPitchersMM", MultiMeshInstance3D)
+	heli_mm.multimesh = _pack_multimesh(_heliamphora_mesh(), heli_xforms)
+	heli_mm.material_override = _make_canaima_foliage_mat(Color(0.22, 0.42, 0.16), Color(0.68, 0.22, 0.26), 0.24, 0.95, 0.32)
+	heli_mm.visibility_range_end = 80.0
+	heli_mm.visibility_range_end_margin = 10.0
+
+	var drosera_mm: MultiMeshInstance3D = _get_or_create(root, "DroseraRoraimaeMM", MultiMeshInstance3D)
+	drosera_mm.multimesh = _pack_multimesh(_drosera_mesh(), drosera_xforms)
+	drosera_mm.material_override = _make_canaima_foliage_mat(Color(0.36, 0.12, 0.10), Color(0.76, 0.16, 0.18), 0.14, 0.35, 0.92)
+	drosera_mm.visibility_range_end = 60.0
+	drosera_mm.visibility_range_end_margin = 8.0
+
+	var orchid_mm: MultiMeshInstance3D = _get_or_create(root, "WildOrchidsMM", MultiMeshInstance3D)
+	orchid_mm.multimesh = _pack_multimesh(_wild_orchid_mesh(), orchid_xforms)
+	orchid_mm.material_override = _make_canaima_foliage_mat(Color(0.92, 0.94, 0.92), Color(1.0, 0.98, 1.0), 0.22, 0.85, 0.18)
+	orchid_mm.visibility_range_end = 72.0
+	orchid_mm.visibility_range_end_margin = 10.0
+
+	var brom_mm: MultiMeshInstance3D = _get_or_create(root, "BromeliadsMM", MultiMeshInstance3D)
+	brom_mm.multimesh = _pack_multimesh(_bromeliad_mesh(), brom_xforms)
+	brom_mm.material_override = _make_canaima_foliage_mat(Color(0.15, 0.44, 0.15), Color(0.74, 0.30, 0.16), 0.26, 0.85, 0.24)
+	brom_mm.visibility_range_end = 85.0
+	brom_mm.visibility_range_end_margin = 10.0
+
+	# Aplica LOD de distância para manter FPS estável com mata densa
+	grass_mm.visibility_range_end = 78.0
+	grass_mm.visibility_range_end_margin = 10.0
+	fern_mm.visibility_range_end = 86.0
+	fern_mm.visibility_range_end_margin = 12.0
+	wet_mm.visibility_range_end = 130.0
+	wet_mm.visibility_range_end_margin = 15.0
+
+func _make_canaima_foliage_mat(base_c: Color, tip_c: Color, wind: float, sway_h: float, clearcoat := 0.24) -> ShaderMaterial:
+	var sm := ShaderMaterial.new()
+	sm.shader = CanaimaFoliageShader
+	sm.set_shader_parameter("base_color", base_c)
+	sm.set_shader_parameter("tip_color", tip_c)
+	sm.set_shader_parameter("wind_strength", wind)
+	sm.set_shader_parameter("sway_height_ref", sway_h)
+	sm.set_shader_parameter("clearcoat_val", clearcoat)
+	_canaima_foliage_mats.append(sm)
+	return sm
+
+func _drosera_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 10:
+		var ang := TAU * float(i) / 10.0
+		var dir := Vector3(cos(ang), 0.0, sin(ang))
+		var side := Vector3(-dir.z, 0.0, dir.x) * 0.045
+		var len_r := 0.30 if i % 2 == 0 else 0.20
+		var mid := dir * (len_r * 0.55) + Vector3(0.0, 0.09, 0.0)
+		var tip := dir * len_r + Vector3(0.0, 0.12 if i % 2 == 1 else 0.06, 0.0)
+		for v in [Vector3.ZERO - side * 0.4, Vector3.ZERO + side * 0.4, mid + side, Vector3.ZERO - side * 0.4, mid + side, mid - side, mid - side, mid + side, tip]:
+			st.set_color(Color.WHITE); st.add_vertex(v)
+	st.generate_normals()
+	return st.commit()
+
+func _wild_orchid_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var leaf_col := Color(0.20, 0.44, 0.17, 1.0)
+	var petal_col := Color(0.84, 0.48, 0.70, 1.0)
+	var lip_col := Color(0.58, 0.16, 0.38, 1.0)
+	for l in 4:
+		var ang := TAU * float(l) / 4.0 + 0.3
+		var d := Vector3(cos(ang), 0.0, sin(ang))
+		var s := Vector3(-d.z, 0.0, d.x) * 0.08
+		var mid := d * 0.26 + Vector3(0.0, 0.24, 0.0)
+		var tip := d * 0.48 + Vector3(0.0, 0.14, 0.0)
+		for v in [Vector3.ZERO - s * 0.4, Vector3.ZERO + s * 0.4, mid + s, Vector3.ZERO - s * 0.4, mid + s, mid - s, mid - s, mid + s, tip]:
+			st.set_color(leaf_col); st.add_vertex(v)
+	var top := Vector3(0.08, 0.72, 0.04)
+	for p in 5:
+		var pa := TAU * float(p) / 5.0
+		var pd := Vector3(cos(pa), 0.25, sin(pa)).normalized()
+		var ps := Vector3(-pd.z, 0.0, pd.x) * 0.055
+		var pt := top + pd * 0.16
+		var col := lip_col if p == 0 else petal_col
+		for v in [top - ps, top + ps, pt]:
+			st.set_color(col); st.add_vertex(v)
+	st.generate_normals()
+	return st.commit()
+
+func _build_god_rays() -> void:
+	var rays_root: Node3D = _get_or_create(self, "GodRayShafts", Node3D)
+	var specs := [
+		{"pos": Vector3(0.0, 32.0, -34.0), "size": Vector2(22.0, 58.0), "rot": Vector3(0.24, -0.35, -0.32)}, # Salto Ángel
+		{"pos": Vector3(-22.0, 38.0, -42.0), "size": Vector2(18.0, 62.0), "rot": Vector3(0.22, -0.25, -0.38)}, # Fenda oeste do tepuy
+		{"pos": Vector3(24.0, 36.0, -40.0), "size": Vector2(18.0, 58.0), "rot": Vector3(0.20, 0.20, -0.36)}, # Fenda leste do tepuy
+		{"pos": Vector3(-12.0, 14.0, 20.0), "size": Vector2(12.0, 28.0), "rot": Vector3(0.18, -0.15, -0.34)}, # Copa densa esquerda
+		{"pos": Vector3(16.0, 14.0, 16.0), "size": Vector2(12.0, 28.0), "rot": Vector3(0.18, 0.25, -0.34)}, # Copa densa direita
+	]
+	for idx in specs.size():
+		var sp: Dictionary = specs[idx]
+		var mi := MeshInstance3D.new()
+		mi.name = "GodRay_%d" % idx
+		var q := QuadMesh.new()
+		q.size = sp["size"]
+		mi.mesh = q
+		var mat := ShaderMaterial.new()
+		mat.shader = GodRaysShader
+		mat.set_shader_parameter("intensity", 0.42)
+		mi.material_override = mat
+		mi.position = sp["pos"]
+		mi.rotation = sp["rot"]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		rays_root.add_child(mi)
+
+func _colossal_tree_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bark := Color(0.28, 0.22, 0.16)
+	var H := 15.5; var segs := 8; var rings := 7
+	for r in rings:
+		var t0 := float(r) / rings; var t1 := float(r + 1) / rings
+		var r0 := lerpf(1.45, 0.62, pow(t0, 0.55)); var r1 := lerpf(1.45, 0.62, pow(t1, 0.55))
+		for s in segs:
+			var a0 := TAU * s / segs; var a1 := TAU * (s + 1) / segs
+			var p := [
+				Vector3(cos(a0) * r0, t0 * H * 0.85, sin(a0) * r0),
+				Vector3(cos(a1) * r0, t0 * H * 0.85, sin(a1) * r0),
+				Vector3(cos(a1) * r1, t1 * H * 0.85, sin(a1) * r1),
+				Vector3(cos(a0) * r1, t1 * H * 0.85, sin(a0) * r1),
+			]
+			for v in [p[0], p[2], p[1], p[0], p[3], p[2]]:
+				st.set_color(bark); st.add_vertex(v)
+	# 5 raízes aéreas arqueadas descendo da copa/tronco até o solo
+	for i in 5:
+		var a := TAU * float(i) / 5.0
+		var d := Vector3(cos(a), 0.0, sin(a))
+		var side := Vector3(-d.z, 0.0, d.x) * 0.14
+		var p_top := d * 0.9 + Vector3(0.0, H * 0.52, 0.0)
+		var p_mid := d * 2.5 + Vector3(0.0, H * 0.26, 0.0)
+		var p_bot := d * 3.4
+		for seg in [[p_top, p_mid], [p_mid, p_bot]]:
+			var a_pt: Vector3 = seg[0]; var b_pt: Vector3 = seg[1]
+			for v in [a_pt - side, a_pt + side, b_pt + side, a_pt - side, b_pt + side, b_pt - side]:
+				st.set_color(bark * 0.92); st.add_vertex(v)
+	# Copa colossal multi-camada
+	var sm := SphereMesh.new(); sm.radius = 5.4; sm.height = 4.6; sm.radial_segments = 10; sm.rings = 6
+	var arr := sm.get_mesh_arrays(); var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]; var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	for off in [Vector3(0, H * 0.88, 0), Vector3(3.1, H * 0.80, 1.4), Vector3(-2.9, H * 0.82, -1.5)]:
+		for k in idx.size():
+			var v: Vector3 = verts[idx[k]]
+			st.set_color(Color(0.24, 0.56, 0.22)); st.add_vertex(off + v * 0.72)
+	st.generate_normals()
+	return st.commit()
+
+func _heliamphora_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for p in 5:
+		var ang := TAU * float(p) / 5.0
+		var dir := Vector3(cos(ang), 0.0, sin(ang))
+		var side := Vector3(-dir.z, 0.0, dir.x)
+		var h := 0.72 + float(p % 2) * 0.22
+		var base := dir * 0.08
+		var mid := dir * 0.22 + Vector3(0.0, h * 0.58, 0.0)
+		var rim := dir * 0.30 + Vector3(0.0, h, 0.0)
+		var c0 := Color(0.22, 0.48, 0.18); var c1 := Color(0.76, 0.22, 0.32)
+		for v in [[base - side * 0.05, c0], [base + side * 0.05, c0], [mid + side * 0.13, c0], [base - side * 0.05, c0], [mid + side * 0.13, c0], [mid - side * 0.13, c0], [mid - side * 0.13, c0], [mid + side * 0.13, c0], [rim, c1]]:
+			st.set_color(v[1]); st.add_vertex(v[0])
+	st.generate_normals()
+	return st.commit()
+
+func _bromeliad_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for b in 9:
+		var ang := TAU * float(b) / 9.0
+		var dir := Vector3(cos(ang), 0.0, sin(ang))
+		var side := Vector3(-dir.z, 0.0, dir.x) * 0.14
+		var mid := dir * 0.45 + Vector3(0.0, 0.36, 0.0)
+		var tip := dir * 0.88 + Vector3(0.0, 0.12, 0.0)
+		var c_base := Color(0.16, 0.48, 0.18); var c_tip := Color(0.88, 0.32, 0.18)
+		for v in [[Vector3.ZERO - side * 0.5, c_base], [Vector3.ZERO + side * 0.5, c_base], [mid + side, c_base], [Vector3.ZERO - side * 0.5, c_base], [mid + side, c_base], [mid - side, c_base], [mid - side, c_base], [mid + side, c_base], [tip, c_tip]]:
+			st.set_color(v[1]); st.add_vertex(v[0])
+	st.generate_normals()
+	return st.commit()
 
 # ==============================================================================
 # MALHAS PROCEDURAIS DE VEGETAÇÃO E EMPACOTAMENTO MULTIMESH
@@ -932,7 +1166,174 @@ func _moriche_palm_mesh() -> ArrayMesh:
 	return st.commit()
 
 # ==============================================================================
-# CÂMERA CINEMATOGRÁFICA + NAVEGAÇÃO LIVRE (WASD / Q / E + MOUSE DIREITO)
+# 10. CENÁRIOS ICÔNICOS DE CANAIMA E CUME DO RORAIMA (PONTE QUEBRADA, PEDRA COGUMELO,
+#     LA VENTANA + MAR DE NUVENS, JACUZZIS DE QUARTZO ROSADO E PASSO DO RIO TEK)
+# ==============================================================================
+func _build_canaima_iconic_landmarks() -> void:
+	var root: Node3D = _get_or_create(self, "CanaimaIconicLandmarks", Node3D)
+
+	var ancient_mat := StandardMaterial3D.new()
+	ancient_mat.albedo_color = Color(0.32, 0.29, 0.25)
+	ancient_mat.roughness = 0.80
+	ancient_mat.normal_enabled = true
+	ancient_mat.normal_texture = mat_roraima_cliff.normal_texture
+	ancient_mat.normal_scale = 1.25
+
+	var moss_cap_mat := StandardMaterial3D.new()
+	moss_cap_mat.albedo_color = Color(0.16, 0.34, 0.12)
+	moss_cap_mat.roughness = 0.86
+
+	var mirror_water_mat := StandardMaterial3D.new()
+	mirror_water_mat.albedo_color = Color(0.24, 0.38, 0.48, 0.84)
+	mirror_water_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mirror_water_mat.roughness = 0.04
+	mirror_water_mat.metallic = 0.12
+	mirror_water_mat.clearcoat_enabled = true
+	mirror_water_mat.clearcoat = 1.0
+
+	# A) Ponte de Pedra Quebrada + Muralha Esculpida na Garganta da Cachoeira (z = -17)
+	var bridge_root: Node3D = _get_or_create(root, "BrokenStoneBridgeGorge", Node3D)
+	bridge_root.position = Vector3(0.0, 0.0, -17.0)
+	var bridge_blocks := [
+		# [pos, size, rot_deg, mat_is_moss]
+		[Vector3(-7.6, 2.2, 0.0), Vector3(3.4, 5.4, 3.8), Vector3(0, 4, -2), false],
+		[Vector3(-4.6, 4.6, 0.0), Vector3(5.6, 1.3, 3.6), Vector3(0, 0, 12), false],
+		[Vector3(-5.0, 5.3, 0.0), Vector3(5.2, 0.35, 3.4), Vector3(0, 0, 12), true],
+		[Vector3(4.2, 2.6, 0.0), Vector3(3.2, 5.8, 3.8), Vector3(0, -3, 2), false],
+		[Vector3(8.8, 2.8, 0.4), Vector3(4.4, 6.4, 4.6), Vector3(0, 5, -2), false],
+		[Vector3(6.2, 5.1, 0.0), Vector3(6.8, 1.3, 3.8), Vector3(0, 0, -7), false],
+		[Vector3(6.4, 5.8, 0.0), Vector3(6.2, 0.38, 3.5), Vector3(0, 0, -7), true],
+		# Muralha escalonada esculpida na falésia direita
+		[Vector3(9.4, 6.8, -4.4), Vector3(6.4, 3.8, 2.6), Vector3(0, -24, 0), false],
+		[Vector3(10.6, 9.5, -5.0), Vector3(4.8, 2.8, 2.4), Vector3(0, -24, 0), false],
+		[Vector3(11.6, 11.6, -5.4), Vector3(3.2, 2.4, 2.2), Vector3(0, -24, 0), true],
+	]
+	for idx in bridge_blocks.size():
+		var spec: Array = bridge_blocks[idx]
+		var mi := MeshInstance3D.new()
+		mi.name = "BridgeBlock_%d" % idx
+		var bm := BoxMesh.new()
+		bm.size = spec[1]
+		mi.mesh = bm
+		mi.material_override = moss_cap_mat if spec[3] else ancient_mat
+		mi.position = spec[0]
+		mi.rotation_degrees = spec[2]
+		bridge_root.add_child(mi)
+
+	# Relevo circular megalítico esculpido na muralha direita
+	var relief := MeshInstance3D.new()
+	relief.name = "CarvedRuinMedallion"
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.55; tm.outer_radius = 0.85
+	relief.mesh = tm
+	relief.material_override = ancient_mat
+	relief.position = Vector3(8.6, 7.2, -3.1)
+	relief.rotation_degrees = Vector3(90.0, -24.0, 0.0)
+	bridge_root.add_child(relief)
+
+	# Seixos fluviais molhados e brilhantes no riacho da garganta e no Passo do Rio Tek
+	var cobble_xforms: Array[Transform3D] = []
+	for i in 220:
+		var is_ford := i >= 110
+		var cx := rng.randf_range(-6.5, 6.5) if not is_ford else (2.0 + rng.randf_range(-10.0, 10.0))
+		var cz := rng.randf_range(-21.0, -6.0) if not is_ford else (4.0 + rng.randf_range(-8.0, 8.0))
+		var cy := maxf(-0.08, _height_at(cx, cz) + 0.06)
+		var sc := rng.randf_range(0.18, 0.72)
+		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc * 1.25, sc * 0.48, sc))
+		cobble_xforms.append(Transform3D(b, Vector3(cx, cy, cz)))
+	var cobble_mesh := SphereMesh.new()
+	cobble_mesh.radius = 0.5; cobble_mesh.height = 0.7; cobble_mesh.radial_segments = 10; cobble_mesh.rings = 6
+	var cobbles_mm: MultiMeshInstance3D = _get_or_create(root, "WetRiverCobblesMM", MultiMeshInstance3D)
+	cobbles_mm.multimesh = _pack_multimesh(cobble_mesh, cobble_xforms)
+	cobbles_mm.material_override = mat_wet_rock
+
+	# B) Pedra Cogumelo ("La Roca Hongo") + poças-espelho no topo do Monte Roraima (y = 68.4)
+	var mush_root: Node3D = _get_or_create(root, "PedraCogumeloSummit", Node3D)
+	mush_root.position = Vector3(-18.0, 68.4, -62.0)
+	var strata := [
+		[1.4, 0.75, 1.0, 0.5],
+		[0.72, 0.68, 2.0, 1.9],
+		[1.95, 1.05, 0.95, 3.3],
+		[2.25, 1.75, 0.78, 4.1],
+		[2.35, 1.85, 0.72, 4.8],
+		[1.65, 2.05, 0.65, 5.45],
+	]
+	for idx in strata.size():
+		var s: Array = strata[idx]
+		var disc := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = s[0]; cm.bottom_radius = s[1]; cm.height = s[2]; cm.radial_segments = 14
+		disc.mesh = cm
+		disc.material_override = mat_roraima_cliff
+		disc.position = Vector3(sin(float(idx) * 1.7) * 0.12, s[3], cos(float(idx) * 1.3) * 0.08)
+		mush_root.add_child(disc)
+
+	var mush_puddle := MeshInstance3D.new()
+	var mp_cyl := CylinderMesh.new(); mp_cyl.top_radius = 2.4; mp_cyl.bottom_radius = 2.4; mp_cyl.height = 0.06
+	mush_puddle.mesh = mp_cyl; mush_puddle.material_override = mirror_water_mat
+	mush_puddle.position = Vector3(2.8, 0.08, 2.5)
+	mush_root.add_child(mush_puddle)
+
+	# C) Jacuzzis de Quartzo Rosado + degraus ferruginosos + flores laranja Stegolepis no topo
+	var jac_root: Node3D = _get_or_create(root, "JacuzzisQuartzoRosado", Node3D)
+	jac_root.position = Vector3(12.0, 68.4, -68.0)
+	var pink_sand := StandardMaterial3D.new(); pink_sand.albedo_color = Color(0.95, 0.80, 0.84); pink_sand.roughness = 0.72
+	var rust_rock := StandardMaterial3D.new(); rust_rock.albedo_color = Color(0.72, 0.30, 0.10); rust_rock.roughness = 0.36
+	var orange_flower := StandardMaterial3D.new(); orange_flower.albedo_color = Color(1.0, 0.64, 0.10); orange_flower.roughness = 0.55
+
+	for p_off in [Vector3(-3.0, 0.0, 2.2), Vector3(3.4, 0.0, 1.5), Vector3(0.4, 0.0, -3.2)]:
+		var sand := MeshInstance3D.new()
+		var sc := CylinderMesh.new(); sc.top_radius = 3.2; sc.bottom_radius = 3.4; sc.height = 0.12
+		sand.mesh = sc; sand.material_override = pink_sand; sand.position = p_off + Vector3(0, 0.08, 0)
+		jac_root.add_child(sand)
+		var pool := MeshInstance3D.new()
+		var pc := CylinderMesh.new(); pc.top_radius = 3.0; pc.bottom_radius = 3.0; pc.height = 0.06
+		pool.mesh = pc; pool.material_override = mirror_water_mat; pool.position = p_off + Vector3(0, 0.22, 0)
+		jac_root.add_child(pool)
+		var ledge := MeshInstance3D.new()
+		var lb := BoxMesh.new(); lb.size = Vector3(2.8, 0.85, 1.4)
+		ledge.mesh = lb; ledge.material_override = rust_rock; ledge.position = p_off + Vector3(0.0, 0.42, -2.8)
+		jac_root.add_child(ledge)
+
+	for f in 18:
+		var ang := TAU * float(f) / 18.0
+		var rad := rng.randf_range(4.2, 8.8)
+		var fl := MeshInstance3D.new()
+		var fm := SphereMesh.new(); fm.radius = 0.22; fm.height = 0.32
+		fl.mesh = fm; fl.material_override = orange_flower
+		fl.position = Vector3(cos(ang) * rad, 0.95, sin(ang) * rad)
+		jac_root.add_child(fl)
+
+	# D) Mar de Nuvens ("La Ventana") logo abaixo da borda sul do cume do Roraima
+	var cloud_sea: FogVolume = _get_or_create(root, "LaVentanaSeaOfClouds", FogVolume)
+	cloud_sea.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
+	cloud_sea.size = Vector3(210.0, 18.0, 130.0)
+	cloud_sea.position = Vector3(0.0, 47.0, -8.0)
+	var cs_mat := ShaderMaterial.new()
+	cs_mat.shader = VolFogShader
+	cs_mat.set_shader_parameter("base_density", 0.26)
+	cs_mat.set_shader_parameter("noise_scale", 0.016)
+	cloud_sea.material = cs_mat
+
+func _jump_camera_to_preset(idx: int) -> void:
+	if cam == null: return
+	var presets := [
+		[Vector3(0.0, 2.2, -5.5), Vector3(0.0, 12.0, -34.0)],      # 1: Ponte das Ruínas & Cachoeira
+		[Vector3(4.5, 2.4, 15.0), Vector3(0.0, 22.0, -48.0)],      # 2: Passo do Rio Tek & Roraima
+		[Vector3(8.0, 5.2, 48.0), Vector3(0.0, 24.0, -48.0)],      # 3: Trilha da Gran Sabana & Roraima
+		[Vector3(-25.5, 70.6, -54.0), Vector3(-18.0, 71.5, -62.0)],# 4: Pedra Cogumelo (Cume)
+		[Vector3(14.0, 70.8, -46.0), Vector3(14.0, 52.0, 12.0)],   # 5: La Ventana — Mar de Nuvens
+		[Vector3(3.0, 71.0, -58.5), Vector3(12.0, 69.2, -68.0)],   # 6: Jacuzzis de Quartzo Rosado
+	]
+	if idx < 0 or idx >= presets.size(): return
+	orbit_enabled = false
+	cam.position = presets[idx][0]
+	cam.look_at(presets[idx][1], Vector3.UP)
+	cam_yaw = cam.rotation.y
+	cam_pitch = cam.rotation.x
+
+# ==============================================================================
+# CÂMERA CINEMATOGRÁFICA + NAVEGAÇÃO LIVRE (WASD / Q / E + MOUSE DIREITO + 1-6)
 # ==============================================================================
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
@@ -942,8 +1343,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		cam_yaw -= event.relative.x * 0.004
 		cam_pitch = clampf(cam_pitch - event.relative.y * 0.004, -1.2, 1.2)
 		cam.rotation = Vector3(cam_pitch, cam_yaw, 0.0)
-	elif event is InputEventKey and event.pressed and event.keycode == KEY_SPACE:
-		orbit_enabled = not orbit_enabled
+	elif event is InputEventKey and event.pressed:
+		match event.keycode:
+			KEY_SPACE: orbit_enabled = not orbit_enabled
+			KEY_1: _jump_camera_to_preset(0)
+			KEY_2: _jump_camera_to_preset(1)
+			KEY_3: _jump_camera_to_preset(2)
+			KEY_4: _jump_camera_to_preset(3)
+			KEY_5: _jump_camera_to_preset(4)
+			KEY_6: _jump_camera_to_preset(5)
 
 func _process(delta: float) -> void:
 	if cam == null: return

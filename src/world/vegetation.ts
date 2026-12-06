@@ -337,9 +337,292 @@ function bromeliaGeometry() {
   return { lod0: merged, lod1 };
 }
 
+/** 7b) Árvore Colossal Amazônica (Samaúma / Ceiba Pandora): tronco monumental, raízes aéreas arqueadas, raízes tabulares e copa em 3 andares. */
+function colossalTreeGeometry() {
+  const trunkParts: THREE.BufferGeometry[] = [];
+  // Tronco principal largo e orgânico
+  const main = new THREE.CylinderGeometry(0.68, 1.38, 15.2, 8, 2);
+  main.translate(0, 7.6, 0);
+  trunkParts.push(main.toNonIndexed());
+
+  // 5 raízes tabulares monumentais ancorando no solo
+  for (let r = 0; r < 5; r++) {
+    const ang = (r / 5) * Math.PI * 2 + 0.25;
+    const buttress = new THREE.ConeGeometry(0.95, 5.2, 4);
+    buttress.scale(0.55, 1.0, 1.65);
+    buttress.rotateZ(0.46);
+    buttress.translate(1.45, 2.1, 0);
+    buttress.rotateY(ang);
+    trunkParts.push(buttress.toNonIndexed());
+  }
+
+  // Galhos colossais abertos
+  const branchAngles = [0.2, 1.45, 2.75, 4.05, 5.3];
+  for (let i = 0; i < branchAngles.length; i++) {
+    const ang = branchAngles[i];
+    const bLen = 5.4 + (i % 2) * 1.4;
+    const br = new THREE.CylinderGeometry(0.24, 0.44, bLen, 5);
+    br.rotateZ(0.78 + (i % 2) * 0.12);
+    br.translate(2.1, 13.4 + (i % 3) * 0.7, 0);
+    br.rotateY(ang);
+    trunkParts.push(br.toNonIndexed());
+
+    // Raízes aéreas arqueadas descendo dos galhos altos até o solo (estética Pandora / Samaúma)
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(Math.cos(ang) * 3.1, 12.6 + (i % 2) * 0.6, Math.sin(ang) * 3.1),
+      new THREE.Vector3(Math.cos(ang + 0.14) * 3.8, 7.4, Math.sin(ang + 0.14) * 3.8),
+      new THREE.Vector3(Math.cos(ang + 0.06) * 3.2, 3.0, Math.sin(ang + 0.06) * 3.2),
+      new THREE.Vector3(Math.cos(ang) * 3.6, -0.3, Math.sin(ang) * 3.6),
+    ]);
+    const aerial = new THREE.TubeGeometry(curve, 8, 0.14, 5, false);
+    trunkParts.push(aerial.toNonIndexed());
+  }
+  const trunk = BufferGeometryUtils.mergeGeometries(trunkParts)!;
+  trunk.computeVertexNormals();
+
+  // Copa colossal em múltiplos platôs folhosos
+  const puffs: [number, number, number, number, number, number][] = [
+    [0.0, 16.8, 0.0, 5.4, 0.52, 1.2],
+    [4.4, 15.0, 1.8, 3.8, 0.48, 3.1],
+    [-4.2, 15.4, -1.6, 4.0, 0.50, 5.4],
+    [1.6, 14.6, -4.4, 3.7, 0.46, 7.3],
+    [-2.0, 14.8, 4.2, 3.6, 0.48, 9.5],
+    [0.6, 18.8, 0.5, 3.5, 0.56, 11.7],
+    [-3.1, 17.3, 2.2, 3.1, 0.50, 13.4],
+    [3.2, 17.1, -2.4, 3.2, 0.50, 15.8],
+  ];
+  const crownParts = puffs.map(([x, y, z, r, sy, seed]) => {
+    const g = new THREE.IcosahedronGeometry(r, 2);
+    sculptFoliageCluster(g, seed, 0.22);
+    g.scale(1.18, sy, 1.14);
+    g.translate(x, y, z);
+    return g.toNonIndexed();
+  });
+  const crown = BufferGeometryUtils.mergeGeometries(crownParts)!;
+  crown.computeVertexNormals();
+
+  // LOD1 / LOD2
+  const trunkL1 = new THREE.CylinderGeometry(0.62, 1.32, 15.2, 5, 1);
+  trunkL1.translate(0, 7.6, 0);
+  const c1a = new THREE.IcosahedronGeometry(6.8, 0);
+  c1a.scale(1.24, 0.48, 1.18);
+  c1a.translate(0, 16.4, 0);
+  const c1b = new THREE.IcosahedronGeometry(4.2, 0);
+  c1b.scale(1.18, 0.52, 1.15);
+  c1b.translate(0.5, 18.6, 0.4);
+  const crownL1 = BufferGeometryUtils.mergeGeometries([c1a.toNonIndexed(), c1b.toNonIndexed()])!;
+  crownL1.computeVertexNormals();
+
+  const trunkL2 = new THREE.CylinderGeometry(0.58, 1.24, 15.0, 4, 1);
+  trunkL2.translate(0, 7.5, 0);
+  const crownL2 = new THREE.OctahedronGeometry(7.6, 0);
+  crownL2.scale(1.22, 0.46, 1.18);
+  crownL2.translate(0, 16.5, 0);
+  crownL2.computeVertexNormals();
+
+  return { trunk, crown, trunkL1, crownL1, trunkL2, crownL2 };
+}
+
+/** 8) Heliamphora nutans — Planta carnívora endêmica dos tepuyes (jarros tubulares com capuz de néctar). */
+function heliamphoraGeometry() {
+  const parts: THREE.BufferGeometry[] = [];
+  const pitcherProfile = [
+    new THREE.Vector2(0.03, 0.0),
+    new THREE.Vector2(0.11, 0.14),
+    new THREE.Vector2(0.09, 0.34),
+    new THREE.Vector2(0.15, 0.58),
+    new THREE.Vector2(0.19, 0.78),
+    new THREE.Vector2(0.13, 0.88),
+    new THREE.Vector2(0.05, 0.94),
+  ];
+  for (let i = 0; i < 6; i++) {
+    const ang = (i / 6) * Math.PI * 2 + (i % 2) * 0.22;
+    const pitcher = new THREE.LatheGeometry(pitcherProfile, 7);
+    const sc = 0.78 + (i % 3) * 0.22;
+    pitcher.scale(sc, sc * (0.9 + (i % 2) * 0.24), sc);
+    pitcher.rotateX(0.32 + (i % 2) * 0.16);
+    pitcher.rotateY(ang);
+    pitcher.translate(Math.cos(ang) * 0.12, 0, Math.sin(ang) * 0.12);
+    parts.push(pitcher.toNonIndexed());
+  }
+  const merged = BufferGeometryUtils.mergeGeometries(parts)!;
+  merged.computeVertexNormals();
+
+  const lod1 = new THREE.ConeGeometry(0.42, 0.75, 5, 1);
+  lod1.rotateX(Math.PI);
+  lod1.translate(0, 0.38, 0);
+  lod1.computeVertexNormals();
+  return { lod0: merged, lod1 };
+}
+
+/** 9) Samambaia Gigante Amazônica (roseta densa de 12 frondes amplas para primeiro plano e sub-bosque). */
+function giantFernGeometry() {
+  const parts: THREE.BufferGeometry[] = [];
+  for (let k = 0; k < 12; k++) {
+    const ang = (k / 12) * Math.PI * 2 + (k % 2) * 0.15;
+    const len = 2.4 + (k % 3) * 0.45;
+    const width = 0.88 + (k % 2) * 0.18;
+    const fg = new THREE.PlaneGeometry(width, len, 2, 5);
+    fg.translate(0, len * 0.5, 0);
+    const p = fg.attributes.position as THREE.BufferAttribute;
+    const pitch = 0.44 + (k % 3) * 0.16;
+    for (let i = 0; i < p.count; i++) {
+      const vx = p.getX(i);
+      const t = p.getY(i) / len;
+      const taper = Math.sin(Math.min(1, t * 1.08) * Math.PI);
+      const outZ = t * len * Math.cos(pitch);
+      const upY = t * len * Math.sin(pitch) - t * t * 0.46 * len;
+      p.setXYZ(i, vx * (0.25 + 0.85 * taper), upY - Math.abs(vx) * 0.14, outZ);
+    }
+    fg.rotateY(ang);
+    parts.push(fg.toNonIndexed());
+  }
+  const merged = BufferGeometryUtils.mergeGeometries(parts)!;
+  merged.computeVertexNormals();
+
+  const lod1 = new THREE.ConeGeometry(1.9, 1.4, 6, 1);
+  lod1.rotateX(Math.PI);
+  lod1.translate(0, 0.7, 0);
+  lod1.computeVertexNormals();
+  return { lod0: merged, lod1 };
+}
+
+/** 10) Rocha Úmida de Arenito Pré-Cambriano com Musgo Natural e Líquens (Canaima). */
+function mossyRockGeometry() {
+  const g = new THREE.DodecahedronGeometry(1.0, 2);
+  const p = g.attributes.position as THREE.BufferAttribute;
+  const cols = new Float32Array(p.count * 3);
+  const charcoalCol = new THREE.Color(0x1f1c1d);
+  const sandstoneCol = new THREE.Color(0x5d3225);
+  const mossCol = new THREE.Color(0x214e1c);
+  const lichenCol = new THREE.Color(0x7c8662);
+  const tmp = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    let vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i);
+    const crag = 1.0 + Math.sin(vx * 4.2 + vz * 3.5) * 0.16 + Math.cos(vy * 5.8) * 0.10;
+    vx *= 1.35 * crag;
+    vy *= 0.68 * (vy > 0.2 ? 0.88 : 1.0);
+    vz *= 1.15 * crag;
+    p.setXYZ(i, vx, vy + 0.42, vz);
+    const strataMix = THREE.MathUtils.clamp(0.5 + Math.sin(vy * 9.0 + vx * 1.4) * 0.45, 0, 1);
+    const mossMask = THREE.MathUtils.smoothstep(vy, -0.02, 0.36);
+    const lichenMask = Math.sin(vx * 3.1 + vz * 2.7) * Math.cos(vz * 3.4 - vx * 2.1);
+    tmp.copy(charcoalCol).lerp(sandstoneCol, strataMix * 0.72).lerp(mossCol, mossMask * 0.86);
+    if (lichenMask > 0.56 && vy > -0.05) tmp.lerp(lichenCol, 0.42);
+    cols[i * 3] = tmp.r;
+    cols[i * 3 + 1] = tmp.g;
+    cols[i * 3 + 2] = tmp.b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  g.computeVertexNormals();
+
+  const lod1 = new THREE.DodecahedronGeometry(1.05, 0);
+  lod1.scale(1.3, 0.65, 1.1);
+  lod1.translate(0, 0.4, 0);
+  lod1.computeVertexNormals();
+  return { lod0: g, lod1 };
+}
+
+/** 11) Drosera roraimae — Planta carnívora endêmica dos tepuyes (roseta carmesim com gotículas de mucilagem). */
+function droseraGeometry() {
+  const parts: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 12; i++) {
+    const ang = (i / 12) * Math.PI * 2 + (i % 2) * 0.14;
+    const outer = i >= 5;
+    const len = outer ? 0.36 : 0.24;
+    const blade = new THREE.PlaneGeometry(0.11, len, 1, 2);
+    blade.translate(0, len * 0.5, 0);
+    blade.rotateX(outer ? 1.24 : 0.78);
+    blade.rotateY(ang);
+    parts.push(blade.toNonIndexed());
+
+    // Ponta glandular avermelhada brilhando sob o sol
+    const tip = new THREE.OctahedronGeometry(0.052, 0);
+    tip.scale(1.1, 0.45, 1.25);
+    const dist = len * (outer ? 0.92 : 0.74);
+    const yTip = outer ? 0.11 : 0.17;
+    tip.translate(Math.sin(ang) * dist, yTip, Math.cos(ang) * dist);
+    parts.push(tip.toNonIndexed());
+  }
+  const merged = BufferGeometryUtils.mergeGeometries(parts)!;
+  merged.computeVertexNormals();
+
+  const lod1 = new THREE.CylinderGeometry(0.32, 0.26, 0.12, 6);
+  lod1.translate(0, 0.06, 0);
+  lod1.computeVertexNormals();
+  return { lod0: merged, lod1 };
+}
+
+/** 12) Orquídea Selvagem de Canaima (Cattleya / Sobralia): hastes arqueadas com flores naturais rosadas/lilás. */
+function wildOrchidGeometry() {
+  const parts: THREE.BufferGeometry[] = [];
+  const leafCol = new THREE.Color(0x285a20);
+  const petalCol = new THREE.Color(0xc874a6);
+  const lipCol = new THREE.Color(0x8e245c);
+
+  const colorize = (geo: THREE.BufferGeometry, col: THREE.Color) => {
+    const g = geo.toNonIndexed();
+    const n = g.attributes.position.count;
+    const arr = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      arr[i * 3] = col.r;
+      arr[i * 3 + 1] = col.g;
+      arr[i * 3 + 2] = col.b;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+    return g;
+  };
+
+  // Folhas lanceoladas basais
+  for (let l = 0; l < 5; l++) {
+    const ang = (l / 5) * Math.PI * 2 + 0.2;
+    const leaf = new THREE.PlaneGeometry(0.16, 0.62, 1, 2);
+    leaf.translate(0, 0.31, 0);
+    leaf.rotateX(0.68 + (l % 2) * 0.22);
+    leaf.rotateY(ang);
+    parts.push(colorize(leaf, leafCol));
+  }
+  // 2 hastes florais finas com flores de orquídea silvestre
+  for (let s = 0; s < 2; s++) {
+    const ang = s * 2.5 + 0.4;
+    const h = 0.72 + s * 0.18;
+    const stem = new THREE.CylinderGeometry(0.015, 0.022, h, 4);
+    stem.translate(0, h * 0.5, 0);
+    stem.rotateZ(0.24 * (s === 0 ? 1 : -1));
+    stem.rotateY(ang);
+    parts.push(colorize(stem, leafCol));
+
+    const fx = Math.sin(ang) * 0.16;
+    const fz = Math.cos(ang) * 0.16;
+    for (let p = 0; p < 5; p++) {
+      const pa = (p / 5) * Math.PI * 2;
+      const petal = new THREE.PlaneGeometry(0.12, 0.20, 1, 1);
+      petal.rotateX(0.45);
+      petal.rotateY(pa);
+      petal.translate(fx + Math.sin(pa) * 0.08, h + 0.02, fz + Math.cos(pa) * 0.08);
+      parts.push(colorize(petal, p === 0 ? lipCol : petalCol));
+    }
+  }
+  const merged = BufferGeometryUtils.mergeGeometries(parts)!;
+  merged.computeVertexNormals();
+
+  const lod1 = colorize(new THREE.OctahedronGeometry(0.26, 0), petalCol);
+  lod1.translate(0, 0.55, 0);
+  lod1.computeVertexNormals();
+  return { lod0: merged, lod1 };
+}
+
 export interface VegetationSystem {
   group: THREE.Group;
-  update: (t: number, windX: number, windZ: number, playerPos?: THREE.Vector3) => void;
+  update: (
+    t: number,
+    windX: number,
+    windZ: number,
+    playerPos?: THREE.Vector3,
+    sunDir?: THREE.Vector3,
+    sunColor?: THREE.Color,
+    nightFactor?: number,
+  ) => void;
 }
 
 export function buildVegetation(seed = 7, density = 1, lod?: LODController): VegetationSystem {
@@ -349,21 +632,55 @@ export function buildVegetation(seed = 7, density = 1, lod?: LODController): Veg
   const mor = moricheGeometry();
   const jun = jungleTreeGeometry();
   const bon = bonnetiaTreeGeometry();
+  const colTree = colossalTreeGeometry();
   const savShrub = savannaShrubGeometry();
   const tropShrub = tropicalShrubGeometry();
   const broShape = bromeliaGeometry();
+  const heliShape = heliamphoraGeometry();
+  const droseraShape = droseraGeometry();
+  const orchidShape = wildOrchidGeometry();
+  const gFernShape = giantFernGeometry();
+  const mossRockShape = mossyRockGeometry();
 
   const uTime = { value: 0 };
   const uWind = { value: new THREE.Vector2(0.2, 0.1) };
   const uCamPos = { value: new THREE.Vector3(0, 0, 0) };
+  const uSunDir = { value: new THREE.Vector3(0.58, 0.42, 0.38).normalize() };
+  const uSunColor = { value: new THREE.Color(0xffd699) };
+  const uNight = { value: 0.0 };
 
-  const addCanopyWind = (mat: THREE.MeshStandardMaterial, swayStartY: number, strength: number, topY: number, maxDrawDist = 420) => {
+  const addCanopyWind = (
+    mat: THREE.MeshStandardMaterial,
+    swayStartY: number,
+    strength: number,
+    topY: number,
+    maxDrawDist = 420,
+    sssStrength = 0.55,
+  ) => {
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uTreeTime = uTime;
       sh.uniforms.uTreeWind = uWind;
       sh.uniforms.uCamPos = uCamPos;
+      sh.uniforms.uTreeSunDir = uSunDir;
+      sh.uniforms.uTreeSunCol = uSunColor;
+      sh.uniforms.uTreeNight = uNight;
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float uTreeTime;\nuniform vec2 uTreeWind;\nuniform vec3 uCamPos;\nvarying float vCanopyH;')
+        .replace(
+          '#include <common>',
+          `#include <common>
+uniform float uTreeTime;
+uniform vec2 uTreeWind;
+uniform vec3 uCamPos;
+varying float vCanopyH;
+varying vec3 vFolWorldPos;
+varying vec3 vFolWorldNorm;
+float folHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float folNoise(vec2 p){
+  vec2 i = floor(p); vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(folHash(i), folHash(i + vec2(1.0, 0.0)), f.x), mix(folHash(i + vec2(0.0, 1.0)), folHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}`,
+        )
         .replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
@@ -371,27 +688,59 @@ export function buildVegetation(seed = 7, density = 1, lod?: LODController): Veg
           vCanopyH = clamp((position.y - ${(swayStartY - 1.4).toFixed(1)}) / ${Math.max(1.5, topY - swayStartY + 1.4).toFixed(1)}, 0.0, 1.0);
           #ifdef USE_INSTANCING
           vec3 instPos = instanceMatrix[3].xyz;
-          float phase = instPos.x * 0.17 + instPos.z * 0.13;
           float camDist = length(instPos.xz - uCamPos.xz);
           float lodScale = 1.0 - smoothstep(${(maxDrawDist * 0.85).toFixed(1)}, ${maxDrawDist.toFixed(1)}, camDist);
           transformed *= lodScale;
+          vec4 wpFol = modelMatrix * instanceMatrix * vec4(transformed, 1.0);
+          vFolWorldNorm = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal);
           #else
-          float phase = 0.0;
+          vec3 instPos = vec3(0.0);
+          vec4 wpFol = modelMatrix * vec4(transformed, 1.0);
+          vFolWorldNorm = normalize(mat3(modelMatrix) * objectNormal);
           #endif
-          float gust = sin(uTreeTime * 1.65 + phase) * 0.65 + sin(uTreeTime * 2.9 + phase * 1.7) * 0.35;
-          transformed.x += (uTreeWind.x * 0.55 + gust * 0.45) * hFactor * ${strength.toFixed(3)};
-          transformed.z += (uTreeWind.y * 0.55 + cos(uTreeTime * 1.45 + phase) * 0.35) * hFactor * ${strength.toFixed(3)};`,
+          // Vento orgânico baseado em ruído espacial 2D sincronizado com o clima
+          float wMag = max(length(uTreeWind), 0.12);
+          vec2 wDir = uTreeWind / wMag;
+          float nGust = folNoise(wpFol.xz * 0.045 - wDir * uTreeTime * (0.45 + wMag * 0.40)) * 2.0 - 1.0;
+          float nFlutter = sin(uTreeTime * (2.6 + wMag * 1.6) + wpFol.x * 0.32 + wpFol.z * 0.27) * 0.35;
+          float swayAmt = (0.48 + nGust * 0.58 + nFlutter * 0.28) * hFactor * ${strength.toFixed(3)} * (0.65 + wMag * 0.85);
+          transformed.x += (wDir.x * swayAmt + nFlutter * 0.14 * hFactor * ${strength.toFixed(3)});
+          transformed.z += (wDir.y * swayAmt + cos(uTreeTime * 1.9 + instPos.z * 0.2) * 0.14 * hFactor * ${strength.toFixed(3)});
+          transformed.y -= abs(swayAmt) * 0.08 * hFactor;
+          vFolWorldPos = wpFol.xyz;`,
         );
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vCanopyH;')
+        .replace(
+          '#include <common>',
+          `#include <common>
+uniform vec3 uTreeSunDir;
+uniform vec3 uTreeSunCol;
+uniform float uTreeNight;
+varying float vCanopyH;
+varying vec3 vFolWorldPos;
+varying vec3 vFolWorldNorm;`,
+        )
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
-          vec3 shadeTint = mix(vec3(0.44, 0.52, 0.42), vec3(1.22, 1.18, 0.88), smoothstep(0.06, 0.94, vCanopyH));
+          vec3 shadeTint = mix(vec3(0.45, 0.54, 0.42), vec3(1.18, 1.16, 0.90), smoothstep(0.06, 0.94, vCanopyH));
           diffuseColor.rgb *= shadeTint;`,
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+          // Subsurface Scattering realista de clorofila sob luz solar direta (100% natural, zero brilho noturno)
+          vec3 sssView = normalize(cameraPosition - vFolWorldPos);
+          vec3 sssLight = normalize(uTreeSunDir);
+          vec3 sssHalf = normalize(-sssLight + normalize(vFolWorldNorm) * 0.44);
+          float sssBack = pow(clamp(dot(sssView, sssHalf), 0.0, 1.0), 3.1);
+          float sssWrap = clamp(dot(normalize(vFolWorldNorm), sssLight) * 0.5 + 0.5, 0.0, 1.0);
+          float dayGate = 1.0 - smoothstep(0.18, 0.65, uTreeNight);
+          vec3 leafSss = mix(diffuseColor.rgb * vec3(0.64, 1.24, 0.34), vec3(0.32, 0.68, 0.20), 0.30);
+          totalEmissiveRadiance += leafSss * uTreeSunCol * (sssBack * 0.72 + sssWrap * 0.11) * (0.42 + 0.58 * vCanopyH) * ${sssStrength.toFixed(2)} * dayGate;`,
         );
     };
-    mat.customProgramCacheKey = () => `sv-canopy-pbr-${swayStartY}-${maxDrawDist}`;
+    mat.customProgramCacheKey = () => `sv-canaima-doc-sss-${swayStartY}-${maxDrawDist}-${sssStrength}`;
   };
 
   const barkTex = getBarkTexture();
@@ -400,37 +749,76 @@ export function buildVegetation(seed = 7, density = 1, lod?: LODController): Veg
   const morBark = new THREE.MeshStandardMaterial({ color: 0x8f7764, map: barkTex, roughness: 0.90, metalness: 0.02 });
   const junBark = new THREE.MeshStandardMaterial({ color: 0x705844, map: barkTex, roughness: 0.92, metalness: 0.02 });
   const bonBark = new THREE.MeshStandardMaterial({ color: 0x4f3d32, map: barkTex, roughness: 0.94, metalness: 0.02 });
+  const colossalBark = new THREE.MeshStandardMaterial({ color: 0x5c4a3c, map: barkTex, roughness: 0.88, metalness: 0.02 });
   const palmMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     map: palmTex,
     alphaTest: 0.34,
-    roughness: 0.56,
+    roughness: 0.54,
     metalness: 0.02,
     side: THREE.DoubleSide,
   });
-  const leafyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.76, metalness: 0.01 });
-  const bonLeafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.74, metalness: 0.01 });
-  const bushMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, metalness: 0.01 });
-  const tropBushMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.76, metalness: 0.01 });
-  const bromeliaMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.68, metalness: 0.02 });
+  const leafyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72, metalness: 0.01 });
+  const colossalLeafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.68, metalness: 0.01 });
+  const bonLeafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72, metalness: 0.01 });
+  const bushMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.80, metalness: 0.01 });
+  const tropBushMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72, metalness: 0.01 });
+  const bromeliaMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.58, metalness: 0.02 });
+  const heliMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.44, metalness: 0.03, side: THREE.DoubleSide });
+  const droseraMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    roughness: 0.24,
+    metalness: 0.02,
+    clearcoat: 0.95,
+    clearcoatRoughness: 0.08,
+    side: THREE.DoubleSide,
+  });
+  const orchidMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.52,
+    metalness: 0.01,
+    side: THREE.DoubleSide,
+  });
+  const giantFernMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.56, metalness: 0.02, side: THREE.DoubleSide });
+  const mossyRockMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.36,
+    metalness: 0.03,
+    clearcoat: 0.68,
+    clearcoatRoughness: 0.18,
+  });
 
   // Materiais mais baratos (sem vento de vértice) para LOD2 distante — economiza GPU em Android
   const farCanopyMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   const farPalmMat = new THREE.MeshLambertMaterial({ color: 0x3f752b });
   const farBarkMat = new THREE.MeshLambertMaterial({ color: 0x4f3b2c });
 
-  addCanopyWind(palmMat, 8.2, 0.28, 12.2, 480);
-  addCanopyWind(leafyMat, 6.2, 0.14, 11.6, 460);
-  addCanopyWind(bonLeafMat, 3.8, 0.12, 7.2, 420);
-  addCanopyWind(bushMat, 0.2, 0.05, 1.3, 240);
-  addCanopyWind(tropBushMat, 0.2, 0.06, 1.2, 220);
+  addCanopyWind(palmMat, 8.2, 0.30, 12.2, 480, 0.66);
+  addCanopyWind(leafyMat, 6.2, 0.16, 11.6, 460, 0.58);
+  addCanopyWind(colossalLeafMat, 12.0, 0.22, 19.5, 560, 0.66);
+  addCanopyWind(bonLeafMat, 3.8, 0.14, 7.2, 420, 0.54);
+  addCanopyWind(bushMat, 0.2, 0.07, 1.3, 240, 0.48);
+  addCanopyWind(tropBushMat, 0.2, 0.08, 1.2, 220, 0.58);
+  addCanopyWind(bromeliaMat, 0.1, 0.05, 0.9, 190, 0.56);
+  addCanopyWind(heliMat, 0.1, 0.05, 0.95, 190, 0.64);
+  addCanopyWind(droseraMat, 0.04, 0.025, 0.35, 130, 0.52);
+  addCanopyWind(orchidMat, 0.12, 0.055, 0.95, 165, 0.58);
+  addCanopyWind(giantFernMat, 0.15, 0.12, 2.2, 220, 0.72);
 
-  const nMor = Math.round(520 * density);
-  const nJun = Math.round(680 * density);
-  const nBon = Math.round(320 * density);
-  const nBush = Math.round(920 * density);
-  const nTropBush = Math.round(540 * density);
-  const nBro = Math.round(320 * density);
+  const nMor = Math.round(680 * density);
+  const nJun = Math.round(740 * density);
+  const nCol = Math.round(92 * density);
+  const nBon = Math.round(340 * density);
+  const nBush = Math.round(960 * density);
+  const nTropBush = Math.round(580 * density);
+  const nBro = Math.round(380 * density);
+  const nHeli = Math.round(280 * density);
+  const nDrosera = Math.round(240 * density);
+  const nOrchid = Math.round(210 * density);
+  const nGFern = Math.round(340 * density);
+  const nMossRock = Math.round(260 * density);
 
   const reg = (layer: InstancedLODLayer) => {
     group.add(layer.group);
@@ -464,6 +852,19 @@ export function buildVegetation(seed = 7, density = 1, lod?: LODController): Veg
     distances: [82, 200, 440], castShadow: true, receiveShadow: true, useColor: true, name: 'LOD_JungleCrown',
   }));
 
+  const colT = reg(createInstancedLOD(nCol, {
+    lod0Geo: colTree.trunk, lod0Mat: colossalBark,
+    lod1Geo: colTree.trunkL1, lod1Mat: colossalBark,
+    lod2Geo: colTree.trunkL2, lod2Mat: farBarkMat,
+    distances: [115, 260, 560], castShadow: true, receiveShadow: true, name: 'LOD_ColossalTrunk',
+  }));
+  const colC = reg(createInstancedLOD(nCol, {
+    lod0Geo: colTree.crown, lod0Mat: colossalLeafMat,
+    lod1Geo: colTree.crownL1, lod1Mat: colossalLeafMat,
+    lod2Geo: colTree.crownL2, lod2Mat: farCanopyMat,
+    distances: [115, 260, 560], castShadow: true, receiveShadow: true, useColor: true, name: 'LOD_ColossalCrown',
+  }));
+
   const bonT = reg(createInstancedLOD(nBon, {
     lod0Geo: bon.trunk, lod0Mat: bonBark,
     lod1Geo: bon.trunkL1, lod1Mat: bonBark,
@@ -491,6 +892,31 @@ export function buildVegetation(seed = 7, density = 1, lod?: LODController): Veg
     lod0Geo: broShape.lod0, lod0Mat: bromeliaMat,
     lod1Geo: broShape.lod1, lod1Mat: farCanopyMat,
     distances: [44, 130, 185], receiveShadow: true, useColor: true, name: 'LOD_Bromelia',
+  }));
+  const heli = reg(createInstancedLOD(nHeli, {
+    lod0Geo: heliShape.lod0, lod0Mat: heliMat,
+    lod1Geo: heliShape.lod1, lod1Mat: farCanopyMat,
+    distances: [42, 125, 185], receiveShadow: true, useColor: true, name: 'LOD_Heliamphora',
+  }));
+  const drosera = reg(createInstancedLOD(nDrosera, {
+    lod0Geo: droseraShape.lod0, lod0Mat: droseraMat,
+    lod1Geo: droseraShape.lod1, lod1Mat: farCanopyMat,
+    distances: [32, 90, 130], receiveShadow: true, useColor: true, name: 'LOD_DroseraRoraimae',
+  }));
+  const wildOrchid = reg(createInstancedLOD(nOrchid, {
+    lod0Geo: orchidShape.lod0, lod0Mat: orchidMat,
+    lod1Geo: orchidShape.lod1, lod1Mat: farCanopyMat,
+    distances: [38, 108, 165], receiveShadow: true, name: 'LOD_WildOrchid',
+  }));
+  const gFern = reg(createInstancedLOD(nGFern, {
+    lod0Geo: gFernShape.lod0, lod0Mat: giantFernMat,
+    lod1Geo: gFernShape.lod1, lod1Mat: farCanopyMat,
+    distances: [56, 145, 220], receiveShadow: true, useColor: true, name: 'LOD_GiantFern',
+  }));
+  const mossRock = reg(createInstancedLOD(nMossRock, {
+    lod0Geo: mossRockShape.lod0, lod0Mat: mossyRockMat,
+    lod1Geo: mossRockShape.lod1, lod1Mat: farBarkMat,
+    distances: [64, 160, 240], castShadow: true, receiveShadow: true, name: 'LOD_MossyRock',
   }));
 
   const dummy = new THREE.Object3D();
@@ -623,36 +1049,115 @@ export function buildVegetation(seed = 7, density = 1, lod?: LODController): Veg
     [0.72, 1.48], undefined, [0.05, 0.62, 0.36],
   );
 
-  // Cipós / lianas pendentes emoldurando a mata de galeria e os flancos da cachoeira (Ref. Foto 1)
-  const nLianas = Math.round(140 * density);
+  // Árvores colossais Samaúma com raízes aéreas emoldurando a selva e o acesso ao Salto Ángel
+  const heroGiants: [number, number, number][] = [
+    [-54, 412, 1.15], [-2, 418, 1.10], [42, 238, 1.25], [88, 178, 1.18],
+    [40, -108, 1.22], [86, -124, 1.16], [POI.waterfallX - 36, -182, 1.28], [POI.waterfallX + 35, -184, 1.24],
+  ];
+  place(
+    colT, nCol,
+    (x, z, y) => {
+      if (y < 2.0 || y > 58 || slopeAt(x, z) > 0.56 || distToTrail(x, z) < 6.5 || nearStart(x, z) || nearMirador(x, z)) return false;
+      const mi = mesaInfo(x, z);
+      if (mi.s < 1.08) return false;
+      return distToRiver(x, z) < 58 || Math.hypot(x - LAGUNA.x, z - LAGUNA.z) < 130 || mi.s < 1.32;
+    },
+    [0.88, 1.38], colC, [0.33, 0.54, 0.24], heroGiants,
+  );
+
+  // Heliamphora nutans (plantas carnívoras endêmicas dos tepuyes, encostas úmidas e margens musgosas)
+  const heroHeli: [number, number, number][] = [
+    [-26, 428, 1.15], [-39, 430, 1.05], [70, -118, 1.25], [96, -142, 1.20],
+    [POI.waterfallX - 18, -190, 1.30], [POI.waterfallX + 19, -191, 1.22],
+  ];
+  place(
+    heli, nHeli,
+    (x, z, y) => {
+      if (y < 0.9 || slopeAt(x, z) > 0.72 || distToTrail(x, z) < 1.8 || nearStart(x, z)) return false;
+      const mi = mesaInfo(x, z);
+      return y > 135 || distToRiver(x, z) < 26 || (mi.s > 1.02 && mi.s < 1.24) || Math.hypot(x - 100, z + 146) < 42;
+    },
+    [0.75, 1.45], undefined, [0.96, 0.62, 0.34], heroHeli,
+  );
+
+  // Drosera roraimae (plantas carnívoras endêmicas em turfeiras úmidas, encostas do tepuy e margens dos rios)
+  const heroDrosera: [number, number, number][] = [
+    [-28, 431, 1.15], [-36, 429, 1.05], [73, -120, 1.22], [98, -144, 1.18],
+    [POI.waterfallX - 16, -193, 1.25], [POI.waterfallX + 17, -192, 1.20],
+  ];
+  place(
+    drosera, nDrosera,
+    (x, z, y) => {
+      if (y < 0.7 || slopeAt(x, z) > 0.62 || distToTrail(x, z) < 1.6 || nearStart(x, z)) return false;
+      const mi = mesaInfo(x, z);
+      return y > 130 || distToRiver(x, z) < 20 || (mi.s > 1.02 && mi.s < 1.20) || Math.hypot(x - 100, z + 146) < 38;
+    },
+    [0.85, 1.55], undefined, [0.98, 0.72, 0.30], heroDrosera,
+  );
+
+  // Orquídeas selvagens nativas de Canaima (Cattleya / Sobralia) em rochas úmidas, morichales e base do Salto Ángel
+  const heroOrchids: [number, number, number][] = [
+    [-32, 426, 1.12], [-18, 428, 1.05], [64, -115, 1.18], [94, -140, 1.15],
+    [POI.waterfallX - 21, -187, 1.25], [POI.waterfallX + 20, -189, 1.20],
+  ];
+  place(
+    wildOrchid, nOrchid,
+    (x, z, y) => {
+      if (y < 1.0 || slopeAt(x, z) > 0.74 || distToTrail(x, z) < 1.8 || nearStart(x, z)) return false;
+      const mi = mesaInfo(x, z);
+      return distToRiver(x, z) < 34 || Math.hypot(x - LAGUNA.x, z - LAGUNA.z) < 110 || (mi.s > 1.02 && mi.s < 1.30);
+    },
+    [0.78, 1.38], undefined, undefined, heroOrchids,
+  );
+
+  // Samambaias arbóreas e gigantes amazônicas no sub-bosque úmido e ao redor da cachoeira
+  const heroGFerns: [number, number, number][] = [
+    [-42, 426, 1.20], [-14, 428, 1.15], [POI.waterfallX - 24, -188, 1.35], [POI.waterfallX + 24, -188, 1.30],
+    [60, -114, 1.22], [82, -126, 1.18],
+  ];
+  place(
+    gFern, nGFern,
+    (x, z, y) => y > 0.8 && y < 56 && slopeAt(x, z) < 0.74 && (distToRiver(x, z) < 46 || Math.hypot(x - LAGUNA.x, z - LAGUNA.z) < 120 || mesaInfo(x, z).s < 1.30) && distToTrail(x, z) > 2.4 && !nearStart(x, z),
+    [0.72, 1.36], undefined, [0.31, 0.56, 0.25], heroGFerns,
+  );
+
+  // Rochas úmidas de arenito cobertas de musgo e líquens nas margens, selva e base do tepuy
+  place(
+    mossRock, nMossRock,
+    (x, z, y) => y > 0.2 && y < 65 && slopeAt(x, z) < 0.72 && (distToRiver(x, z) < 38 || Math.hypot(x - LAGUNA.x, z - LAGUNA.z) < 125 || mesaInfo(x, z).s < 1.28) && distToTrail(x, z) > 2.5 && !nearStart(x, z),
+    [0.65, 2.15], undefined, undefined,
+  );
+
+  // Cipós / lianas pendentes naturais emoldurando a mata de galeria e os flancos da cachoeira
+  const nLianas = Math.round(180 * density);
   const lianaGeo = lianaGeometry();
   const lianaMat = new THREE.MeshStandardMaterial({
-    color: 0x3b6e24,
-    roughness: 0.75,
+    color: 0x355f22,
+    roughness: 0.70,
     metalness: 0.0,
     side: THREE.DoubleSide,
   });
-  addCanopyWind(lianaMat, -5.5, 0.22, 0.0, 220);
+  addCanopyWind(lianaMat, -5.5, 0.26, 0.0, 240, 0.58);
   const lianaMesh = new THREE.InstancedMesh(lianaGeo, lianaMat, nLianas);
   lianaMesh.castShadow = false;
   lianaMesh.receiveShadow = true;
   let lCount = 0, lTries = 0;
   while (lCount < nLianas && lTries < nLianas * 24) {
     lTries++;
-    const nearFall = lCount < Math.min(28, nLianas);
+    const nearFall = lCount < Math.min(36, nLianas);
     const x = nearFall
-      ? POI.waterfallX + (rnd() - 0.5) * 62
-      : (rnd() - 0.5) * 440;
+      ? POI.waterfallX + (rnd() - 0.5) * 66
+      : (rnd() - 0.5) * 460;
     const z = nearFall
-      ? -195 + (rnd() - 0.5) * 34
-      : (rnd() - 0.5) * 620;
+      ? -194 + (rnd() - 0.5) * 38
+      : (rnd() - 0.5) * 640;
     const y = heightAt(x, z);
-    if (y < 1.8 || y > 45 || distToTrail(x, z) < 3.0) continue;
-    if (!nearFall && distToRiver(x, z) > 36) continue;
-    const hangH = 7.5 + rnd() * 4.5;
+    if (y < 1.8 || y > 48 || distToTrail(x, z) < 3.0) continue;
+    if (!nearFall && distToRiver(x, z) > 40) continue;
+    const hangH = 7.8 + rnd() * 5.2;
     dummy.position.set(x, y + hangH, z);
     dummy.rotation.set(0, rnd() * Math.PI * 2, 0);
-    const ls = 0.85 + rnd() * 0.65;
+    const ls = 0.85 + rnd() * 0.72;
     dummy.scale.set(ls, ls * (0.9 + rnd() * 0.45), ls);
     dummy.updateMatrix();
     lianaMesh.setMatrixAt(lCount++, dummy.matrix);
@@ -664,10 +1169,13 @@ export function buildVegetation(seed = 7, density = 1, lod?: LODController): Veg
 
   return {
     group,
-    update: (t, windX, windZ, playerPos) => {
+    update: (t, windX, windZ, playerPos, sunDir, sunColor, nightFactor = 0) => {
       uTime.value = t;
       uWind.value.set(windX, windZ);
       if (playerPos) uCamPos.value.copy(playerPos);
+      if (sunDir) uSunDir.value.copy(sunDir).normalize();
+      if (sunColor) uSunColor.value.copy(sunColor);
+      uNight.value = nightFactor;
     },
   };
 }
