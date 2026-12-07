@@ -7,12 +7,16 @@ const WorldScript := preload("res://scripts/world/World.gd")
 const AtmosphereScript := preload("res://scripts/world/Atmosphere.gd")
 const HUDScript := preload("res://scripts/ui/HUD.gd")
 const StoryScript := preload("res://scripts/narrative/Story.gd")
+const SpatialAudioScript := preload("res://scripts/systems/SpatialAudioManager.gd")
+const DayNightScript := preload("res://scripts/systems/DayNightCycle24h.gd")
 
 var world
 var atmo
 var hud
 var player
 var story
+var spatial_audio
+var daynight
 var cine_cam: Camera3D
 var state := "menu"        # menu | play | talk | choice | cine | pause | end
 var t := 0.0
@@ -45,6 +49,19 @@ func _ready() -> void:
 			"niebla": "🌫️ Neblina densa envolve o topo e as encostas.",
 		}
 		if msgs.has(w): hud.toast(msgs[w], 3.4))
+
+	# Áudio espacial 3D + ciclo dia/noite
+	spatial_audio = SpatialAudioScript.new()
+	spatial_audio.name = "SpatialAudio"
+	add_child(spatial_audio)
+
+	daynight = DayNightScript.new()
+	daynight.name = "DayNightCycle"
+	add_child(daynight)
+	daynight.hour_changed.connect(func(_h, _label, nf):
+		spatial_audio.set_night_factor(nf)
+	)
+
 	player = PlayerScene.instantiate()
 	player.world = world; player.main = self
 	add_child(player)
@@ -68,7 +85,7 @@ func _ready() -> void:
 	story = StoryScript.new(); story.name = "Story"; add_child(story)
 	story.setup(self)
 	cine_cam = Camera3D.new(); cine_cam.fov = 55.0; cine_cam.far = 2500.0; add_child(cine_cam)
-	for n in [world, atmo, player, story]:
+	for n in [world, atmo, player, story, spatial_audio, daynight]:
 		n.process_mode = Node.PROCESS_MODE_PAUSABLE
 	AudioManager.start_ambience()
 	_to_menu()
