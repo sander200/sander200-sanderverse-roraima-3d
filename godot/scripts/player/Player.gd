@@ -19,7 +19,7 @@ const STAMINA_MAX := 100.0
 
 var world
 var main
-var visual: CharacterVisual
+var visual: SpriteCharacter
 var state := S.GROUND
 var stamina := STAMINA_MAX
 var running := false          # alternado pelo botão de toque
@@ -48,10 +48,9 @@ var cam_pitch := -0.18
 var cam_dist := 4.6
 
 func _ready() -> void:
-	visual = CharacterVisual.new()   # Sander 3D com shader toon + contorno + olhos
+	visual = SpriteCharacter.new()
+	visual.sprite_id = "sander"
 	visual.name = "Visual"
-	visual.model_path = "res://assets/characters/sander_hd.glb"
-	visual.outline_width = 0.006
 	add_child(visual)
 	visual.setup()
 	spring.add_excluded_object(get_rid())
