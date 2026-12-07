@@ -1,7 +1,8 @@
-import { GALLERY, ANIME_ARTWORKS, OUTFITS, MAIN_MISSION, CONTROLS, TOUCH_HELP, JOURNAL_ENTRIES, ACHIEVEMENTS, type AchievementDef, type GalleryItem } from '../data/content';
+import { GALLERY, ANIME_ARTWORKS, OUTFITS, MAIN_MISSION, CONTROLS, TOUCH_HELP, JOURNAL_ENTRIES, ACHIEVEMENTS, MYSTERY_CLUES, type AchievementDef, type GalleryItem } from '../data/content';
 import { STORY_RELICS, MAWARI_TRIALS } from '../world/expedition';
 import type { SaveData } from '../game/state';
 import type { ActiveContextHint } from '../game/hints';
+import type { TacticalHudState } from '../game/actionMoba';
 import { WORLD_SIZE } from '../world/layout';
 import { DISCOVERY_POIS, type DiscoveryCategory } from '../world/discovery';
 import { i18n } from '../game/i18n';
@@ -37,11 +38,27 @@ export class HUD {
   onDeletePhoto: (id: string) => void = () => {};
   onDismissHint: () => void = () => {};
   onHintPulse: () => void = () => {};
+  onCastSkill: (skill: 'strike' | 'terrain' | 'dash' | 'kai') => void = () => {};
+  onSolveMystery: (verdict: 'caiman_traidor' | 'barbara_macumba' | 'pacto_sombra') => void = () => {};
+  onDialogueClose: () => void = () => {};
 
   constructor() {
     $('#dialogue').addEventListener('click', () => { if (!this.choiceOpen) this.advance(); });
+    const dlgClose = document.querySelector<HTMLButtonElement>('#dlg-close-x');
+    if (dlgClose) {
+      dlgClose.addEventListener('click', ev => {
+        ev.stopPropagation();
+        this.closeDialogue();
+      });
+    }
     document.querySelectorAll<HTMLButtonElement>('.tabs button[data-tab]').forEach(b =>
       b.addEventListener('click', () => { this.tab = b.dataset.tab!; if (this.lastSave) this.renderPanelTab(this.lastSave); }));
+    document.querySelectorAll<HTMLButtonElement>('.moba-skill[data-skill]').forEach(btn => {
+      btn.addEventListener('click', ev => {
+        ev.stopPropagation();
+        this.onCastSkill(btn.dataset.skill as 'strike' | 'terrain' | 'dash' | 'kai');
+      });
+    });
   }
 
   setMapImage(img: HTMLCanvasElement) { this.mapImg = img; }
@@ -52,9 +69,10 @@ export class HUD {
     const done = save.objective >= objs.length;
     const rel = (save.relics ?? []).length;
     const tri = (save.trials ?? []).length;
+    const clues = (save.mysteryClues ?? []).length;
     $('.mission-title').textContent = MAIN_MISSION.title;
     $('.mission-obj').textContent = done ? 'Capítulo completado · Explora libremente' : objs[save.objective].text;
-    $('.mission-side').textContent = `📷 ${save.gallery.length}/${GALLERY.length} · 🧭 Pistas ${rel}/${STORY_RELICS.length} · ⚡ Pruebas ${tri}/${MAWARI_TRIALS.length}`;
+    $('.mission-side').textContent = `📷 ${save.gallery.length}/${GALLERY.length} · 🔍 Misterio ${clues}/${MYSTERY_CLUES.length} · 🧭 Pistas ${rel}/${STORY_RELICS.length} · ⚡ Pruebas ${tri}/${MAWARI_TRIALS.length}`;
   }
 
   trialHud(active: { name: string; remaining: number; collected: number; total: number } | null) {
@@ -130,12 +148,86 @@ export class HUD {
     setTimeout(() => el.remove(), ms);
   }
 
+  tacticalHud(st: TacticalHudState) {
+    const hpPct = Math.max(0, Math.min(100, (st.hp / st.maxHp) * 100));
+    const hpFill = $('#moba-hp-fill');
+    if (hpFill) {
+      hpFill.style.width = `${hpPct}%`;
+      hpFill.classList.toggle('low', hpPct < 30);
+    }
+    const hpNum = $('#moba-hp-num');
+    if (hpNum) hpNum.textContent = `${st.hp}`;
+
+    const stateEl = $('#moba-state-txt');
+    if (stateEl) {
+      if (st.inStealth) {
+        stateEl.textContent = '🌿 OCULTO · Golpe Crítico ×2.2';
+        stateEl.className = 'moba-state-txt stealth';
+      } else if (st.alertLevel === 'persecucion') {
+        stateEl.textContent = '⚔️ PERSECUCIÓN ACTIVA · Usa maleza (C)';
+        stateEl.className = 'moba-state-txt danger';
+      } else if (st.alertLevel === 'alerta') {
+        stateEl.textContent = '👁️ Enemigos buscando tu rastro';
+        stateEl.className = 'moba-state-txt alert';
+      } else {
+        const terrLbl = st.terrain === 'selva' ? 'Selva / Pantanal' : st.terrain === 'agua' ? 'Río / Orilla' : 'Roca / Tepuy';
+        stateEl.textContent = `${terrLbl}${st.barbaraBlessing ? ' · Contra de Bárbara' : ''}`;
+        stateEl.className = 'moba-state-txt';
+      }
+    }
+
+    const vig = $('#stealth-vignette');
+    if (vig) {
+      vig.classList.toggle('stealth', st.inStealth);
+      vig.classList.toggle('hurt', st.hurtFlash);
+    }
+
+    const strikeLbl = $('#sk-lbl-strike');
+    if (strikeLbl) strikeLbl.textContent = st.inStealth ? 'Emboscada ×2.2' : 'Machete';
+    const terrLbl = $('#sk-lbl-terrain');
+    if (terrLbl) terrLbl.textContent = st.terrainSkillName;
+    const terrIco = $('#sk-ico-terrain');
+    if (terrIco) terrIco.textContent = st.terrain === 'selva' ? '🌿' : st.terrain === 'agua' ? '💧' : '🪨';
+
+    const updateCd = (key: 'strike' | 'terrain' | 'dash' | 'kai', val: number) => {
+      const cdEl = $(`#sk-cd-${key}`);
+      const btn = document.querySelector<HTMLButtonElement>(`.moba-skill[data-skill="${key}"]`);
+      if (!cdEl || !btn) return;
+      if (val > 0.05) {
+        cdEl.hidden = false;
+        cdEl.textContent = `${val.toFixed(1)}`;
+        btn.classList.add('cooling');
+      } else {
+        cdEl.hidden = true;
+        btn.classList.remove('cooling');
+      }
+      if (key === 'strike') btn.classList.toggle('stealth-ready', st.inStealth && val <= 0.05);
+    };
+    updateCd('strike', st.cooldowns.strike);
+    updateCd('terrain', st.cooldowns.terrain);
+    updateCd('dash', st.cooldowns.dash);
+    updateCd('kai', st.cooldowns.kai);
+
+    const bossBar = $('#boss-bar');
+    if (bossBar) {
+      if (!st.boss) {
+        bossBar.hidden = true;
+      } else {
+        bossBar.hidden = false;
+        $('#boss-name').textContent = st.boss.name;
+        $('#boss-sub').textContent = st.boss.subtitle;
+        $('#boss-hp-txt').textContent = `${Math.ceil(st.boss.hp)} / ${st.boss.maxHp}`;
+        $('#boss-fill').style.width = `${Math.max(0, Math.min(100, (st.boss.hp / st.boss.maxHp) * 100))}%`;
+      }
+    }
+  }
+
   kaComment(text: string, ms = 5400) {
     const host = $('#ka-comments');
     while (host.children.length >= 2) host.firstElementChild?.remove();
     const el = document.createElement('div');
     el.className = 'ka-comment';
-    el.innerHTML = `<div class="ka-who">💬 Ka</div><div class="ka-text">«${text}»</div>`;
+    el.innerHTML = `<div class="ka-who">💬 Sander</div><div class="ka-text">«${text}»</div>`;
     host.appendChild(el);
     setTimeout(() => el.remove(), ms);
   }
@@ -318,14 +410,36 @@ export class HUD {
   }
   choiceOpen = false;
   private choiceCb: ((i: number) => void) | null = null;
+  private setDialoguePortrait(who: string) {
+    const img = document.querySelector<HTMLImageElement>('#dialogue .dlg-portrait');
+    if (!img) return;
+    const w = who.toLowerCase();
+    let src = '';
+    if (w.includes('bárbara') || w.includes('barbara')) src = '/assets/aistudio/1000120125_7f1e1e6f.jpg';
+    else if (w.includes('sander')) src = './portraits/sander.png';
+    else if (w.includes('nayara')) src = './portraits/nayara.png';
+    else if (w.includes('ramón') || w.includes('abuelo')) src = './portraits/ramon.png';
+    else if (w.includes('montiel')) src = './portraits/montiel.png';
+    else if (w.includes('ernesto')) src = './portraits/ernesto.png';
+    if (src) {
+      img.src = src;
+      img.alt = who;
+      img.hidden = false;
+    } else {
+      img.hidden = true;
+      img.removeAttribute('src');
+    }
+  }
   /** decisión: varias opciones; el resultado cambia la historia */
   choice(who: string, prompt: string, options: string[], cb: (i: number) => void) {
     this.choiceOpen = true; this.dialogueOpen = true; this.choiceCb = cb;
     const dlg = $('#dialogue'); dlg.hidden = false; dlg.classList.add('choosing');
+    this.setDialoguePortrait(who);
     $('#dialogue .who').textContent = who;
     $('#dialogue .text').textContent = prompt;
-    let box = dlg.querySelector('.choices') as HTMLElement | null;
-    if (!box) { box = document.createElement('div'); box.className = 'choices'; dlg.insertBefore(box, dlg.querySelector('.hint')); }
+    const body = dlg.querySelector('.dlg-body') ?? dlg;
+    let box = body.querySelector('.choices') as HTMLElement | null;
+    if (!box) { box = document.createElement('div'); box.className = 'choices'; body.insertBefore(box, body.querySelector('.hint')); }
     box.innerHTML = '';
     options.forEach((o, i) => {
       const b = document.createElement('button'); b.innerHTML = `<span class="k">${i + 1}</span> ${o}`;
@@ -340,13 +454,31 @@ export class HUD {
     const box = dlg.querySelector('.choices'); if (box) box.innerHTML = '';
     cb?.(i);
   }
+  closeDialogue() {
+    this.dlgQueue = [];
+    const wasChoice = this.choiceOpen;
+    this.choiceOpen = false;
+    this.choiceCb = null;
+    this.dialogueOpen = false;
+    const dlg = $('#dialogue');
+    dlg.classList.remove('choosing');
+    dlg.hidden = true;
+    const box = dlg.querySelector('.choices');
+    if (box) box.innerHTML = '';
+    const d = this.dlgDone;
+    this.dlgDone = null;
+    if (!wasChoice && d) d();
+    this.onDialogueClose();
+  }
   advance() {
     const next = this.dlgQueue.shift();
     if (!next) {
       $('#dialogue').hidden = true; this.dialogueOpen = false;
       const d = this.dlgDone; this.dlgDone = null; d?.();
+      this.onDialogueClose();
       return;
     }
+    this.setDialoguePortrait(next.who);
     $('#dialogue .who').textContent = next.who;
     $('#dialogue .text').textContent = next.text;
   }
@@ -450,7 +582,7 @@ export class HUD {
         </div>
         <div class="journal-header">
           <div>
-            <h3>Diario de Viaje de Ka</h3>
+            <h3>Diario de Viaje de Sander</h3>
             <div class="journal-sub">Notas automáticas al descubrir puntos de interés, pistas de arcos y misiones</div>
           </div>
           <span class="journal-count">${allEntries.length} / ${total} notas registradas</span>
@@ -472,13 +604,82 @@ export class HUD {
               <h4>${e.title}</h4>
               <p>«${e.reflection}»</p>
             </article>`).join('')}</div>`
-          : `<p class="note">${allEntries.length ? 'Aún no hay notas en esta categoría. Sigue explorando los tepuyes y completando objetivos.' : 'Comienza la travesía por Canaima: Ka anotará automáticamente cada punto de interés descubierto y cada misión completada.'}</p>`}
+          : `<p class="note">${allEntries.length ? 'Aún no hay notas en esta categoría. Sigue explorando los tepuyes y completando objetivos.' : 'Comienza la travesía por Canaima: Sander anotará automáticamente cada punto de interés descubierto y cada misión completada.'}</p>`}
         <p class="note">El Diario de Viaje se guarda automáticamente y se transfiere al archivo del Capítulo IV.</p>`;
 
       c.querySelectorAll<HTMLButtonElement>('[data-jfilter]').forEach(btn => {
         btn.onclick = () => {
           this.journalFilter = btn.dataset.jfilter as 'all' | 'poi' | 'mision';
           this.renderPanelTab(this.lastSave!);
+        };
+      });
+    } else if (this.tab === 'misterio') {
+      const found = new Set(save.mysteryClues ?? []);
+      const cleared = new Set(save.ambushesCleared ?? []);
+      const barbaraState = save.flags.barbara === 'aliada'
+        ? 'Pacto sellado · Contra de raíz roja activa'
+        : save.flags.barbara === 'vencida' || save.flags.barbara === 'rival'
+          ? 'Amarre roto en combate · Testigo liberado'
+          : 'Sin confrontar aún (Pantanal Occidental)';
+      const caimanState = cleared.has('caiman_isla')
+        ? 'Derrotado en Isla Ratón · Huyó al helicóptero'
+        : cleared.has('caiman_playa')
+          ? 'Emboscada de playa superada · Acecha en el río e Isla Ratón'
+          : 'Activo en Canaima · Prepara atentados en la ruta';
+      const canSolve = found.size >= 3 && !save.mysteryVerdict;
+      const verdictLabels: Record<string, string> = {
+        caiman_traidor: 'Caimán y el infiltrado del campamento (montaje con brebajes robados)',
+        barbara_macumba: 'Doña Bárbara y sus jugos de mando en el pantanal',
+        pacto_sombra: 'Conspiración compartida entre Caimán y los secretos del pantanal',
+      };
+
+      c.innerHTML = `<div class="journal-header">
+          <div>
+            <h3>Expediente: Las Muertes del Carrao</h3>
+            <div class="journal-sub">Reúne evidencias forenses en el Pantanal, el Campamento de Caimán e Isla Ratón para resolver los crímenes</div>
+          </div>
+          <span class="journal-count">${found.size} / ${MYSTERY_CLUES.length} evidencias</span>
+        </div>
+        <div class="barbara-dossier">
+          <img src="/assets/aistudio/1000120125_7f1e1e6f.jpg" alt="Doña Bárbara" />
+          <div>
+            <h4>Doña Bárbara · La Dueña de los Pantanales</h4>
+            <p>Temida en el Carrao por su macumba, sus jugos de mando y los amarres de selva con los que retiene a quien ama. Estado actual: <b>${barbaraState}</b>.</p>
+          </div>
+        </div>
+        <div class="arcs-summary">
+          <div class="arc-stat"><div class="k">Doña Bárbara</div><div class="v" style="font-size:12.5px">${barbaraState}</div></div>
+          <div class="arc-stat"><div class="k">Caimán</div><div class="v" style="font-size:12.5px">${caimanState}</div></div>
+          <div class="arc-stat"><div class="k">Atentados Superados</div><div class="v">${cleared.size} / 3</div></div>
+          <div class="arc-stat"><div class="k">Caso</div><div class="v" style="font-size:12.5px">${save.mysteryVerdict ? 'Resuelto' : `${found.size}/3 para dictar veredicto`}</div></div>
+        </div>
+        <div class="grid">${MYSTERY_CLUES.map((cl, i) => {
+          const ok = found.has(cl.id);
+          return `<div class="card ${ok ? '' : 'locked'}">
+            <div class="kind">Evidencia #${i + 1} · ${ok ? cl.suspect : 'Sin examinar'}</div>
+            <h4>${ok ? cl.title : '??? (Rastrea con Pulso Q)'}</h4>
+            <p>${ok ? cl.summary : `Ubicación aproximada: ${cl.location}`}</p>
+          </div>`;
+        }).join('')}</div>
+        ${save.mysteryVerdict
+          ? `<div class="mystery-verdict-box"><h4>Veredicto registrado para el Capítulo IV</h4><p>${verdictLabels[save.mysteryVerdict] ?? save.mysteryVerdict}</p></div>`
+          : canSolve
+            ? `<div class="mystery-verdict-box">
+                <h4>Tienes suficientes pruebas para resolver las muertes del Carrao</h4>
+                <p>Elige a quién señalas ante Inparques y la comunidad pemón. Tu deducción definirá enemigos y aliados en el Capítulo IV:</p>
+                <div class="mystery-verdict-btns">
+                  <button type="button" class="primary" data-verdict="caiman_traidor">Acusar a Caimán y su infiltrado</button>
+                  <button type="button" data-verdict="barbara_macumba">Acusar a Doña Bárbara por macumba</button>
+                  <button type="button" data-verdict="pacto_sombra">Exponer una conspiración de ambos</button>
+                </div>
+              </div>`
+            : `<p class="note">Explora el Pantanal Occidental de Doña Bárbara, el Campamento de Caimán e Isla Ratón (usa <b>Q</b> para detectar las evidencias forenses).</p>`}`;
+
+      c.querySelectorAll<HTMLButtonElement>('[data-verdict]').forEach(btn => {
+        btn.onclick = () => {
+          const v = btn.dataset.verdict as 'caiman_traidor' | 'barbara_macumba' | 'pacto_sombra';
+          this.closePanel();
+          this.onSolveMystery(v);
         };
       });
     } else if (this.tab === 'logros') {

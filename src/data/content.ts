@@ -461,8 +461,134 @@ export const DIALOGUES: Record<string, { who: string; text: string }[]> = {
     { who: 'Radio · ???', text: '(estática) …Sander… si escuchas esto… no estoy muerto.' },
     { who: 'Radio · Ernesto', text: 'No confíes en— (la señal se corta)' },
   ],
+  // ---------- Arco de Doña Bárbara: La Dueña de los Pantanales ----------
+  barbara_intro: [
+    { who: 'Doña Bárbara', text: 'Así que el muchacho de Ernesto se atreve a pisar mis pantanales… Pocos entran sin perder el rumbo entre el humo y la raíz.' },
+    { who: 'Sander', text: 'Usted es Doña Bárbara. En la aldea hablan de su macumba, de sus brebajes de mando… y de los cuerpos que aparecieron en el Carrao.' },
+    { who: 'Doña Bárbara', text: 'La selva le teme a lo que no puede comprar, mijo. Cuando yo me apasiono, amarro mi amor con raíz, rezos y jugo de mando para que la selva nunca me lo arrebate…' },
+    { who: 'Doña Bárbara', text: 'Pero yo no mato con plomo ni ensucio el agua con mercurio. Los hombres de Caimán robaron mis frascos para culparme de las muertes del río. Si quieres saber a quién escondí en el pantanal… elige cómo tratas conmigo.' },
+  ],
+  barbara_pacto: [
+    { who: 'Doña Bárbara', text: 'Inteligente como tu padre. Toma esta contra de raíz roja: te protegerá en las emboscadas de Caimán y agudizará tu paso entre la maleza.' },
+    { who: 'Doña Bárbara', text: 'Y escucha bien: Ernesto estuvo aquí herido antes de subir al tepuy. Le di refugio… pero alguien del campamento vendió su ruta a Caimán. Descubre quién fue.' },
+  ],
+  barbara_romper: [
+    { who: 'Doña Bárbara', text: '¡Atrevido! Nadie rechaza el brebaje de la dueña de los pantanales y sale caminando sin pagar tributo… ¡Que la maleza y mis sombras te prueben!' },
+    { who: 'Sander', text: '¡Trampa en el pantanal! Tengo que ocultarme entre los helechos, esquivar y romper sus tótems de amarre.' },
+  ],
+  barbara_vencida: [
+    { who: 'Doña Bárbara', text: 'Rompiste el amarre sin caer… tienes la misma sangre terca de Ernesto. El sobreviviente que escondía es libre, y el amuleto del suelo dice la verdad: Caimán robó mis brebajes para encubrir sus crímenes.' },
+    { who: 'Sander', text: 'Con esto podré resolver las muertes del Carrao… y ajustar cuentas con Caimán.' },
+  ],
+  barbara_again_aliada: [
+    { who: 'Doña Bárbara', text: 'Mi contra sigue contigo, Sander. Usa la maleza para ocultarte y golpea desde la sombra cuando los hombres de Caimán te persigan.' },
+  ],
+  barbara_again_rival: [
+    { who: 'Doña Bárbara', text: 'Ya probaste tu temple en mis pantanos. No te metas con mis rezos y yo no me cruzaré en tu caza contra Caimán.' },
+  ],
+  // ---------- Escalada de Caimán: Atentados, Persecución y Duelo Táctico ----------
+  caiman_emboscada_playa: [
+    { who: 'Caimán', text: '¡Te advertí que no metieras las narices en mis asuntos, chamo! ¡Muchachos, ciérrenle el paso y no lo dejen llegar al río!' },
+    { who: 'Sander', text: '¡Emboscada! Si me agacho en la maleza alta (C) pierden mi rastro y puedo atacar por sorpresa (F) o usar el terreno (R).' },
+  ],
+  caiman_persecucion_rio: [
+    { who: 'Radio · Caimán', text: '¿Creías que la curiara te salvaría en el Carrao? ¡Mis balsas ya tienen el cañón cerrado! ¡Lancen los barriles y no dejen que cruce vivo!' },
+    { who: 'Radio · Nayara', text: '¡Sander, Caimán te está persiguiendo con sus lanchas! Esquiva los barriles incendiarios y acelera por el centro del río.' },
+  ],
+  caiman_duelo_isla: [
+    { who: 'Caimán', text: 'Hasta aquí llegaste, hijo de Ernesto. Primero los guardaparques, luego los boteros… y hoy el salto se traga a uno más.' },
+    { who: 'Sander', text: '¡Así que tú ordenaste las muertes en el Carrao! ¡Vamos a terminar esto aquí mismo!' },
+  ],
+  caiman_retirada: [
+    { who: 'Caimán', text: '¡Maldita sea, este chamo pelea como un demonio de la selva! ¡Retirada al helicóptero! ¡Nos vemos en la cima del tepuy, Sander!' },
+    { who: 'Sander', text: 'Caimán escapó herido… dejó caer pistas sobre su cómplice en el campamento. Tengo que seguir subiendo y cerrar este misterio.' },
+  ],
+  // ---------- Resolución del Misterio de las Muertes ----------
+  misterio_caiman_traidor: [
+    { who: 'Sander', text: 'Todo encaja: Caimán asesinó al botero y al guardaparques con plomo en el Churún, y un informante del campamento robó los frascos de Doña Bárbara para incriminarla con falsos amarres.' },
+    { who: 'Radio · Dra. Montiel', text: '¡Evidencia irrefutable, Sander! Ya envié tu informe a Inparques y la fiscalía ambiental. Las muertes del Carrao no quedarán impunes.' },
+  ],
+  misterio_barbara: [
+    { who: 'Sander', text: 'Los restos del jugo de mando no mienten: la macumba de Doña Bárbara desorientó a las víctimas en el pantanal y las dejó a merced de la selva y del río.' },
+    { who: 'Doña Bárbara', text: 'Me acusas sin ver quién jala el gatillo en la sombra… Cuando llegues a Sarisariñama entenderás tu error.' },
+  ],
+  misterio_pacto: [
+    { who: 'Sander', text: 'No actuaron solos: Caimán compró silencio con oro y aprovechó el miedo a los rezos de Doña Bárbara mientras ambos ocultaban lo que Ernesto descubrió en el tepuy.' },
+    { who: 'Radio · Nayara', text: 'Ahora todo tiene sentido en Canaima… con ambos vigilándote, tendrás que confiar solo en tu instinto y en Kai.' },
+  ],
   bienvenida_vuelta: [{ who: 'Sander', text: 'Sigamos. El río no espera.' }],
 };
+
+export interface MysteryClueDef {
+  id: string;
+  title: string;
+  location: string;
+  suspect: 'Doña Bárbara' | 'Caimán' | 'Conspiración';
+  x: number;
+  z: number;
+  summary: string;
+  dialogue: { who: string; text: string }[];
+  journalId: string;
+}
+
+export const MYSTERY_CLUES: MysteryClueDef[] = [
+  {
+    id: 'clue_brebaje',
+    title: 'Frasco de Jugo de Mando y Cinta Roja',
+    location: 'Orilla del Pantanal Occidental',
+    suspect: 'Doña Bárbara',
+    x: -54,
+    z: 404,
+    summary: 'Hallado junto al lugar de la primera muerte: huele a raíces de amarre y brebaje de Doña Bárbara, pero el sello del frasco fue forzado.',
+    journalId: 'clue_brebaje',
+    dialogue: [
+      { who: 'Sander', text: 'Un frasco roto con cinta roja y olor dulce y amargo… es el famoso jugo de mando de Doña Bárbara. Todos juran que su macumba mató al botero.' },
+      { who: 'Sander', text: 'Espera… el tapón tiene marcas de navaja militar, no el nudo ritual del pantanal. Alguien quiso que lo encontráramos.' },
+    ],
+  },
+  {
+    id: 'clue_mercurio',
+    title: 'Casquillo Calibre 9mm y Frasco de Mercurio',
+    location: 'Campamento de Emboscada de Caimán',
+    suspect: 'Caimán',
+    x: 6,
+    z: 386,
+    summary: 'Un casquillo oculto entre cenizas y rastros de mercurio gris prueban que la segunda víctima murió por disparos de los mineros de Caimán.',
+    journalId: 'clue_mercurio',
+    dialogue: [
+      { who: 'Sander', text: 'Aquí no hubo brujería: hay un casquillo percutido y espuma gris de mercurio en la arena.' },
+      { who: 'Sander', text: 'El guardaparques descubrió las balsas ilegales de Caimán y lo silenciaron antes de que avisara por radio.' },
+    ],
+  },
+  {
+    id: 'clue_amarre',
+    title: 'Amuleto Roto del Amarre de Selva',
+    location: 'Santuario del Pantanal de Doña Bárbara',
+    suspect: 'Conspiración',
+    x: -74,
+    z: 378,
+    summary: 'Un amuleto con iniciales «E.V.» (Ernesto) demuestra que Doña Bárbara usó su amarre para esconder a un testigo herido lejos de los sicarios.',
+    journalId: 'clue_amarre',
+    dialogue: [
+      { who: 'Sander', text: 'Un amuleto de cuerda tejida con las iniciales de mi papá… y una nota húmeda: «Bárbara me amarró en el pantanal para que Caimán no me remate».' },
+      { who: 'Sander', text: 'Doña Bárbara es peligrosa y posesiva cuando se enamora… pero las ejecuciones en el río llevan otra firma.' },
+    ],
+  },
+  {
+    id: 'clue_diario_guarda',
+    title: 'Libreta Ensangrentada del Guardaparques',
+    location: 'Desembarco de Isla Ratón',
+    suspect: 'Caimán',
+    x: 78,
+    z: -124,
+    summary: 'Confirma que Caimán pagó a un soplón para robar brebajes del pantanal, culpar a Doña Bárbara y despejar la ruta al Auyantepuy.',
+    journalId: 'clue_diario_guarda',
+    dialogue: [
+      { who: 'Sander', text: 'La libreta del guardaparques desaparecido… última entrada: «Caimán robó los brebajes del pantanal para sembrar pánico y culpar a Doña Bárbara».' },
+      { who: 'Sander', text: 'Ya tengo las piezas del rompecabezas. Puedo abrir el panel de Misterio (Tab) o hablar con Doña Bárbara para dictar mi veredicto.' },
+    ],
+  },
+];
 
 export interface JournalEntryDef {
   id: string;
@@ -740,6 +866,70 @@ export const JOURNAL_ENTRIES: Record<string, JournalEntryDef> = {
     title: 'Prueba de Luz: Salto sobre las Nubes',
     reflection: 'Correr sobre la meseta entre la neblina y cruzar el último anillo dorado dejó a Sander sin aliento y con el corazón latiendo al ritmo del cielo.',
   },
+  barbara_pantanal: {
+    id: 'barbara_pantanal',
+    objectiveId: 'barbara',
+    category: 'mision',
+    location: 'Pantanal de Doña Bárbara',
+    title: 'La Dueña de los Pantanales',
+    reflection: 'Entre velas rojas, humo de raíces y aguas oscuras habita Doña Bárbara. Su fama de macumba y jugos de mando hiela la sangre, pero su dominio sobre la selva oculta verdades que nadie más se atreve a pronunciar.',
+  },
+  emboscada_caiman: {
+    id: 'emboscada_caiman',
+    objectiveId: 'caiman',
+    category: 'mision',
+    location: 'Orilla de Canaima y Río Carrao',
+    title: 'Atentado de los Hombres del Mercurio',
+    reflection: 'Caimán pasó de las amenazas a las balas y emboscadas. Ocultarse entre los helechos y aprovechar la fuerza del terreno fue la única forma de voltear la cacería a favor de Sander.',
+  },
+  duelo_caiman: {
+    id: 'duelo_caiman',
+    objectiveId: 'caiman',
+    category: 'mision',
+    location: 'Isla Ratón · Arena de Emboscada',
+    title: 'Duelo táctico contra Caimán',
+    reflection: 'Frente al estruendo del Salto Ángel, Caimán acorraló a Sander con sus sicarios y bombas de bengala. Combinar sigilo, esquivas y la ayuda de Kai lo obligó a huir hacia su helicóptero.',
+  },
+  clue_brebaje: {
+    id: 'clue_brebaje',
+    objectiveId: 'misterio',
+    category: 'poi',
+    location: 'Pantanal Occidental',
+    title: 'Evidencia #1: Jugo de mando manipulado',
+    reflection: 'El frasco de brebaje hallado junto a la primera víctima del Carrao parece obra de Doña Bárbara, pero las marcas de corte indican que alguien lo sembró como señuelo.',
+  },
+  clue_mercurio: {
+    id: 'clue_mercurio',
+    objectiveId: 'misterio',
+    category: 'poi',
+    location: 'Campamento de Caimán',
+    title: 'Evidencia #2: Plomo y mercurio negro',
+    reflection: 'Casquillos de bala y mercurio en la orilla demuestran que los sicarios de Caimán ejecutaron al guardaparques cuando descubrió sus balsas ilegales.',
+  },
+  clue_amarre: {
+    id: 'clue_amarre',
+    objectiveId: 'misterio',
+    category: 'poi',
+    location: 'Santuario del Pantanal',
+    title: 'Evidencia #3: El amarre que salvó una vida',
+    reflection: 'Un amuleto con las iniciales de Ernesto confirma que Doña Bárbara usó sus amarres de selva para esconder a los sobrevivientes del acecho de Caimán.',
+  },
+  clue_diario_guarda: {
+    id: 'clue_diario_guarda',
+    objectiveId: 'misterio',
+    category: 'poi',
+    location: 'Isla Ratón',
+    title: 'Evidencia #4: La libreta del guardaparques',
+    reflection: 'La última anotación confirma el montaje: Caimán robó brebajes de Doña Bárbara para sembrar terror sobrenatural mientras eliminaba testigos en el río.',
+  },
+  misterio_resuelto: {
+    id: 'misterio_resuelto',
+    objectiveId: 'misterio',
+    category: 'mision',
+    location: 'Parque Nacional Canaima',
+    title: 'Veredicto de las Muertes del Carrao',
+    reflection: 'Sander reunió las pruebas entre el pantanal, el río y la isla para señalar al responsable de las muertes. Esta verdad sacudirá a toda la región en el Capítulo IV.',
+  },
 };
 
 export interface AchievementDef {
@@ -814,6 +1004,18 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'secreto_orilla', title: 'Jardín de Orquídeas', desc: 'Descubre la orilla occidental oculta de Canaima cubierta de flores silvestres.', category: 'secreto', icon: '🌸', secret: true,
     localizedTitle: { 'es-VE': 'Jardín de Orquídeas', 'pt-BR': 'Jardim de Orquídeas', 'en-US': 'Orchid Garden' },
     localizedDesc: { 'es-VE': 'Descubre la orilla occidental oculta de Canaima cubierta de flores silvestres.', 'pt-BR': 'Descubra a margem ocidental oculta de Canaima coberta de flores silvestres.', 'en-US': 'Discover Canaima’s hidden western shore covered in wild orchids.' } },
+  { id: 'duena_pantanales', title: 'Dueña de los Pantanales', desc: 'Encuentra a Doña Bárbara en el pantanal y decide tu destino ante su jugo de mando.', category: 'narrativa', icon: '🕯️',
+    localizedTitle: { 'es-VE': 'Dueña de los Pantanales', 'pt-BR': 'Dona dos Pantanais', 'en-US': 'Mistress of the Marshes' },
+    localizedDesc: { 'es-VE': 'Encuentra a Doña Bárbara en el pantanal y decide tu destino ante su jugo de mando.', 'pt-BR': 'Encontre Doña Bárbara no pantanal e decida seu destino diante de seu brebaje.', 'en-US': 'Confront Doña Bárbara in the marshlands and choose your fate before her brew.' } },
+  { id: 'cazador_emboscadas', title: 'Contraataque en el Carrao', desc: 'Sobrevive a un atentado de Caimán y derrota a sus sicarios o fuérzalo a retirarse.', category: 'narrativa', icon: '⚔️',
+    localizedTitle: { 'es-VE': 'Contraataque en el Carrao', 'pt-BR': 'Contra-ataque no Carrao', 'en-US': 'Carrao Counterstrike' },
+    localizedDesc: { 'es-VE': 'Sobrevive a un atentado de Caimán y derrota a sus sicarios o fuérzalo a retirarse.', 'pt-BR': 'Sobreviva a um atentado de Caimán e derrote seus capangas ou force sua retirada.', 'en-US': 'Survive Caimán’s ambush and defeat his raiders or force his retreat.' } },
+  { id: 'maestro_sigilo', title: 'Sombra de la Selva', desc: 'Ejecuta un golpe crítico desde ocultación en la maleza combinado con una habilidad de terreno.', category: 'exploración', icon: '🌿',
+    localizedTitle: { 'es-VE': 'Sombra de la Selva', 'pt-BR': 'Sombra da Selva', 'en-US': 'Jungle Shadow' },
+    localizedDesc: { 'es-VE': 'Ejecuta un golpe crítico desde ocultación en la maleza combinado con una habilidad de terreno.', 'pt-BR': 'Execute um golpe crítico a partir da ocultação na mata combinado com poder do terreno.', 'en-US': 'Land a stealth bush ambush critical strike paired with a terrain ability.' } },
+  { id: 'detective_carrao', title: 'Misterio del Carrao Resuelto', desc: 'Reúne las evidencias y resuelve el misterio de las muertes en el pantanal y el río.', category: 'narrativa', icon: '🔍',
+    localizedTitle: { 'es-VE': 'Misterio del Carrao Resuelto', 'pt-BR': 'Mistério do Carrao Resolvido', 'en-US': 'Carrao Mystery Solved' },
+    localizedDesc: { 'es-VE': 'Reúne las evidencias y resuelve el misterio de las muertes en el pantanal y el río.', 'pt-BR': 'Reúna as evidências e resolva o mistério das mortes no pantanal e no rio.', 'en-US': 'Gather the forensic clues and solve the Carrao river murders.' } },
 ];
 
 export interface SecretZoneDef {
@@ -999,13 +1201,19 @@ export const PHOTO_FILTERS: PhotoFilterDef[] = [
 
 export const CONTROLS: [string, string][] = [
   ['W A S D / flechas', 'Moverse / remar'], ['Ratón / rueda', 'Cámara (clic para capturar) / acercar-alejar'], ['Shift', 'Correr (gasta resistencia)'],
-  ['Espacio', 'Saltar'], ['E', 'Interactuar / pistas / pruebas / curiara'], ['Q', 'Pulso de Ernesto (detecta pistas, pruebas y objetivos)'],
-  ['1', 'Beber de la cantimplora'], ['J', 'Abrir Diario de Viaje directamente'],
-  ['Tab o I', 'Galería, Diario de Viaje, logros, mochila, vestimentas, mapa'], ['M', 'Minimapa'], ['P', 'Modo foto cinematográfico (DOF, apertura, enfoque, filtros)'], ['T', 'Avanzar ciclo solar de 24 horas'], ['Esc', 'Pausa'],
+  ['Espacio', 'Saltar'], ['C', 'Agacharse / Ocultarse en la maleza (Sigilo)'],
+  ['F', 'Golpe de Machete (×2.2 daño crítico + aturdir desde sigilo)'],
+  ['R', 'Poder de Terreno MOBA (Selva: Raíces · Agua: Niebla · Roca: Estallido)'],
+  ['X', 'Esquiva / Rodar Sombra (invulnerabilidad contra ataques y bombas)'],
+  ['K', 'Llamar a Kai (embiste y aturde al enemigo cercano)'],
+  ['E', 'Interactuar / pistas / pruebas / curiara'], ['Q', 'Pulso de Ernesto (detecta pistas, evidencias y objetivos)'],
+  ['1', 'Beber de la cantimplora (recupera vida y resistencia)'], ['J', 'Abrir Diario de Viaje directamente'],
+  ['Tab o I', 'Galería, Diario, Misterio, Logros, Mochila, Vestimentas, Mapa'], ['M', 'Minimapa'], ['P', 'Modo foto cinematográfico'], ['T', 'Avanzar ciclo solar de 24 horas'], ['Esc', 'Pausa'],
 ];
 
 export const TOUCH_HELP: [string, string][] = [
-  ['Izquierda', 'Arrastra para moverte o remar'], ['Derecha', 'Arrastra para mirar'], ['✋', 'Acción contextual: hablar, pistas, pruebas, foto, curiara'],
-  ['⤒', 'Saltar'], ['🏃', 'Correr (activar/desactivar)'], ['🧭', 'Pulso de Ernesto (rastrea pistas y pruebas)'],
-  ['💧', 'Beber de la cantimplora'], ['📖', 'Diario de Viaje'], ['🎒', 'Galería, logros y mochila'], ['📷', 'Modo foto'], ['🌅', 'Ciclo atmosférico'], ['❚❚', 'Pausa'],
+  ['Izquierda', 'Arrastra para moverte o remar'], ['Derecha', 'Arrastra para mirar'], ['✋', 'Acción contextual: hablar, pistas, evidencias, foto, curiara'],
+  ['⚔️ / 🌿 / ⚡ / 🐕', 'Barra táctica MOBA inferior: Machete, Poder de Terreno, Esquiva y Kai'],
+  ['⤒', 'Saltar'], ['🏃', 'Correr'], ['🧭', 'Pulso de Ernesto'],
+  ['💧', 'Beber de la cantimplora'], ['📖', 'Diario y Misterio'], ['🎒', 'Galería, logros y mochila'], ['📷', 'Modo foto'], ['🌅', 'Ciclo atmosférico'], ['❚❚', 'Pausa'],
 ];

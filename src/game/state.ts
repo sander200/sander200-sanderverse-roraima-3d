@@ -43,6 +43,12 @@ export interface SaveData {
   trials: string[];
   /** pontos de interesse (flora rara e formações rochosas) descobertos por proximidade no minimapa */
   discoveredPois: string[];
+  /** pistas forenses del misterio de las muertes del Carrao */
+  mysteryClues: string[];
+  /** resolución del misterio de las muertes elegida por Sander */
+  mysteryVerdict?: string;
+  /** emboscadas de Caimán y desafíos tácticos superados */
+  ambushesCleared: string[];
   /** decisiones del jugador: cambian eventos, actitudes, clima y rutas; se guardan para el Capítulo IV */
   flags: Record<string, string | number | boolean>;
   choices: { id: string; label: string }[];
@@ -66,6 +72,8 @@ export function newSave(): SaveData {
     relics: [],
     trials: [],
     discoveredPois: [],
+    mysteryClues: [],
+    ambushesCleared: [],
     flags: {},
     choices: [],
     seed: Math.floor(Math.random() * 1e9),
@@ -93,6 +101,9 @@ export function exportForNextChapter(d: SaveData) {
         relics: d.relics,
         trials: d.trials,
         discoveredPois: d.discoveredPois,
+        mysteryClues: d.mysteryClues,
+        mysteryVerdict: d.mysteryVerdict,
+        ambushesCleared: d.ambushesCleared,
         outfit: d.outfit,
         savedAt: new Date().toISOString(),
       }),

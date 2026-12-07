@@ -399,6 +399,7 @@ export class DynamicWeather {
   phase: DayPhase = 'tarde';
   nightFactor = 0;
   crimsonBand = 0.16;
+  dawnMistFactor = 0;
 
   private timer = 36;
   private queued: WeatherState | null = null;
@@ -553,6 +554,16 @@ export class DynamicWeather {
     this.nightFactor += (nightTarget - this.nightFactor) * k;
     this.crimsonBand += (crimsonTarget - this.crimsonBand) * k;
 
+    // Curva de neblina matinal difusa al amanecer (04:40 - 09:00, persiste algo más en la cumbre del tepuy)
+    const dawnRise = THREE.MathUtils.clamp((hour - 4.45) / 1.35, 0, 1);
+    const dawnRiseS = dawnRise * dawnRise * (3 - 2 * dawnRise);
+    const dawnBurnEnd = onSummit ? 9.4 : 8.8;
+    const dawnBurnStart = onSummit ? 7.2 : 6.8;
+    const dawnBurn = 1 - THREE.MathUtils.clamp((hour - dawnBurnStart) / (dawnBurnEnd - dawnBurnStart), 0, 1);
+    const dawnBurnS = dawnBurn * dawnBurn * (3 - 2 * dawnBurn);
+    const dawnMistTarget = dawnRiseS * dawnBurnS;
+    this.dawnMistFactor += (dawnMistTarget - this.dawnMistFactor) * k;
+
     // Ángulo solar real de 24h: 06:00 sale al Este (0 rad), 12:00 cenit (PI/2), 18:00 se pone al Oeste (PI), 00:00 nadir (-PI/2)
     const sunAngle = ((hour - 6.0) / 24.0) * Math.PI * 2.0;
     const tilt = 0.34; // inclinación tropical (~5° N de la Gran Sabana + sesgo cinematográfico sobre el tepuy)
@@ -656,20 +667,27 @@ export class DynamicWeather {
     }
 
     _groundFogTarget.copy(k0.mistTint).lerp(k1.mistTint, u).lerp(p.groundFogColor, dayWeatherInfluence * 0.65);
-    const groundFogDensityTarget = p.groundFogDensity * fogBias;
+    if (this.dawnMistFactor > 0.01) {
+      _groundFogTarget.lerp(_horGlowTarget, this.dawnMistFactor * 0.34);
+    }
+    const groundFogDensityTarget = p.groundFogDensity * fogBias + this.dawnMistFactor * 0.42;
     this.curGroundFogColor.lerp(_groundFogTarget, k);
     this.curGroundFogDensity += (groundFogDensityTarget - this.curGroundFogDensity) * k;
     targets.groundFog.setAtmosphere(this.curGroundFogColor, this.curGroundFogDensity);
 
     _mistTarget.copy(k0.mistTint).lerp(k1.mistTint, u).lerp(p.fogColor, dayWeatherInfluence * 0.52);
-    const wallMistDensityTarget = p.wallMistDensity * fogBias;
+    if (this.dawnMistFactor > 0.01) {
+      _mistTarget.lerp(_horGlowTarget, this.dawnMistFactor * 0.30);
+    }
+    const wallMistDensityTarget = p.wallMistDensity * fogBias + this.dawnMistFactor * 0.36;
     this.curWallMistColor.lerp(_mistTarget, k);
     this.curWallMistDensity += (wallMistDensityTarget - this.curWallMistDensity) * k;
     targets.wallMist?.setAtmosphere(this.curWallMistColor, this.curWallMistDensity);
 
-    const volDensTarget = p.volumetricDensity * fogBias * (stormHeavy ? 1.25 : 1.0);
+    const volDensTarget = p.volumetricDensity * fogBias * (stormHeavy ? 1.25 : 1.0) * (1 + this.dawnMistFactor * 0.28);
+    const volScatterTarget = p.volumetricScatter + this.dawnMistFactor * 0.34;
     this.curVolDensity += (volDensTarget - this.curVolDensity) * expK;
-    this.curVolScatter += (p.volumetricScatter - this.curVolScatter) * expK;
+    this.curVolScatter += (volScatterTarget - this.curVolScatter) * expK;
     this.curVolHeightBias += (p.volumetricHeightBias - this.curVolHeightBias) * expK;
     this.fogDensityNorm = THREE.MathUtils.clamp((this.curVolDensity - 0.65) / 1.6, 0, 1);
 

@@ -203,6 +203,42 @@ export function getScenicViewpoints(fx: number, wallZ: number): ScenicViewpoint[
         'en-US': 'Rose-quartz sand pools, rust-orange ledges & orange flora',
       },
     },
+    {
+      id: 'pantanal_barbara',
+      x: -57.5,
+      z: 392.5,
+      lookAt: [-68.0, heightAt(-68.0, 386.0) + 1.6, 386.0],
+      idealHour: 17.6,
+      icon: '🕯️',
+      name: {
+        'pt-BR': 'Pantanal de Doña Bárbara',
+        'es-VE': 'Pantanal de Doña Bárbara',
+        'en-US': "Doña Bárbara's Marsh Sanctuary",
+      },
+      subtitle: {
+        'pt-BR': 'Altar de velas, brebajes de mando e selva de sigilo',
+        'es-VE': 'Altar de velas, brebajes de mando y maleza de sigilo',
+        'en-US': 'Candlelit marsh altar, herbal brews & stealth thickets',
+      },
+    },
+    {
+      id: 'arena_caiman',
+      x: 64.0,
+      z: -120.0,
+      lookAt: [76.0, heightAt(76.0, -128.0) + 1.8, -128.0],
+      idealHour: 16.4,
+      icon: '⚔️',
+      name: {
+        'pt-BR': 'Emboscada de Caimán (Isla Ratón)',
+        'es-VE': 'Emboscada de Caimán (Isla Ratón)',
+        'en-US': "Caimán's Ambush (Isla Ratón)",
+      },
+      subtitle: {
+        'pt-BR': 'Duelo tático MOBA com sigilo, habilidades de terreno e chefe',
+        'es-VE': 'Duelo táctico MOBA con sigilo, poderes de terreno y jefe',
+        'en-US': 'Tactical MOBA duel with stealth bushes, terrain skills & boss',
+      },
+    },
   ];
 }
 

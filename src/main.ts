@@ -33,7 +33,7 @@ import { Input } from './game/input';
 import { CrystalPuzzle } from './game/puzzle';
 import { Ambience } from './game/audio';
 import { loadSave, newSave, writeSave, clearSave, objectiveId, exportForNextChapter, type SaveData } from './game/state';
-import { GALLERY, OUTFITS, MAIN_MISSION, DIALOGUES, CONTROLS, TOUCH_HELP, JOURNAL_ENTRIES } from './data/content';
+import { GALLERY, OUTFITS, MAIN_MISSION, DIALOGUES, CONTROLS, TOUCH_HELP, JOURNAL_ENTRIES, MYSTERY_CLUES } from './data/content';
 import { HUD, type MinimapMarker } from './ui/hud';
 import { createSaltoAngelZones, checkSaltoAngelCinematic } from './world/cinematics';
 import { DynamicWeather } from './world/weather';
@@ -47,6 +47,7 @@ import { SituationalCommentSystem } from './game/situational';
 import { ContextualHintSystem } from './game/hints';
 import { WeatherParticleManager } from './world/weatherParticles';
 import { i18n, type LangCode } from './game/i18n';
+import { ActionMobaDirector, BARBARA_POS } from './game/actionMoba';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/examples/jsm/postprocessing/SSAOPass.js';
@@ -185,10 +186,102 @@ const syncControlUI = () => {
   touch.show(touchActive && mode === 'play');
 };
 let save: SaveData = loadSave() ?? newSave();
-save.flags ??= {}; save.choices ??= []; save.journal ??= []; save.photos ??= []; save.achievements ??= []; save.relics ??= []; save.trials ??= [];
+save.flags ??= {}; save.choices ??= []; save.journal ??= []; save.photos ??= []; save.achievements ??= []; save.relics ??= []; save.trials ??= []; save.mysteryClues ??= []; save.ambushesCleared ??= [];
 const expedition = buildExpedition();
 scene.add(expedition.group);
 expedition.syncFound(save.relics, save.trials);
+const actionMoba = new ActionMobaDirector({
+  toast: (html, ms) => hud.toast(html, ms),
+  onStartEncounter: (id) => {
+    if (id === 'caiman_playa') {
+      recordJournal('caiman_atentado');
+      beat('caiman_emboscada_playa');
+    } else if (id === 'caiman_rio') {
+      recordJournal('caiman_atentado');
+      beat('caiman_persecucion_rio');
+    } else if (id === 'caiman_isla') {
+      recordJournal('caiman_atentado');
+      beat('caiman_duelo_isla');
+    }
+  },
+  onEncounterCleared: (id) => {
+    if (!save.ambushesCleared.includes(id)) save.ambushesCleared.push(id);
+    achievements.unlock(save, 'cazador_emboscadas');
+    persist();
+    hud.objectives(save);
+    audio.chime(true);
+    if (id === 'barbara_ritual') {
+      save.flags.barbara = 'vencida';
+      persist();
+      talk('barbara_vencida');
+    } else if (id === 'caiman_isla') {
+      save.flags.caiman_derrotado = true;
+      syncStoryCast();
+      persist();
+      talk('caiman_retirada');
+    } else {
+      hud.toast('⚔️ ¡Emboscada de los sicarios de Caimán neutralizada!', 4200);
+    }
+  },
+  onStealthCombo: () => {
+    achievements.unlock(save, 'maestro_sigilo');
+    persist();
+  },
+  onPlayerDefeated: () => {
+    canoeState.inside = false;
+    canoeState.speed = 0;
+    touch.setCanoe(false);
+    rig.mode = 'hombro';
+    if (safePos.lengthSq() > 1) player.pos.copy(safePos);
+    else player.pos.set(POI.start.x, heightAt(POI.start.x, POI.start.z), POI.start.z);
+    player.vel.set(0, 0, 0);
+    hud.toast('🩹 Sander retrocede a cubierto y recupera el aliento. Usa la maleza (<b>C</b>) y esquiva (<b>X</b>).', 4800);
+  },
+  onHitAudio: (heavy) => audio.chime(heavy),
+  onThunderAudio: () => audio.thunder(false),
+});
+scene.add(actionMoba.group);
+actionMoba.syncState(save.mysteryClues, save.ambushesCleared, save.flags.barbara === 'aliada');
+
+hud.onCastSkill = (skill) => {
+  if (mode !== 'play') return;
+  if (skill === 'strike') actionMoba.castStrike(player, canoeState.inside);
+  else if (skill === 'terrain') actionMoba.castTerrainSkill(player, canoeState.inside);
+  else if (skill === 'dash') actionMoba.castDash(player, canoeState.inside);
+  else if (skill === 'kai') actionMoba.castKai(player, canoeState.inside);
+};
+
+hud.onSolveMystery = (verdict) => {
+  save.mysteryVerdict = verdict;
+  save.flags.misterio = verdict;
+  const labelMap: Record<typeof verdict, string> = {
+    caiman_traidor: 'Veredicto: Caimán asesinó a los expedicionarios por el oro del Carrao',
+    barbara_macumba: 'Veredicto: Doña Bárbara ejecutó los amarres mortales del pantanal',
+    pacto_sombra: 'Veredicto: Pacto oculto entre Caimán y Doña Bárbara sobre los tepuyes',
+  };
+  if (!save.choices.some(c => c.id === 'misterio_veredicto')) {
+    save.choices.push({ id: 'misterio_veredicto', label: labelMap[verdict] });
+  }
+  recordJournal('misterio_resuelto');
+  achievements.unlock(save, 'detective_carrao');
+  persist();
+  hud.objectives(save);
+  if (hud.panelOpen) closePanel();
+  const dlgMap: Record<typeof verdict, string> = {
+    caiman_traidor: 'misterio_caiman_traidor',
+    barbara_macumba: 'misterio_barbara',
+    pacto_sombra: 'misterio_pacto',
+  };
+  talk(dlgMap[verdict]);
+};
+
+hud.onDialogueClose = () => {
+  if (mode === 'dialogue') {
+    mode = 'play';
+    syncControlUI();
+  }
+};
+
 const saltoAngelZones = createSaltoAngelZones(fx, wallZ, fallTop);
 const weather = new DynamicWeather();
 const situational = new SituationalCommentSystem((line) => { hud.kaComment(line); });
@@ -210,7 +303,25 @@ let lunaSprite: SpriteActor | null = null;
 let montielSprite: SpriteActor | null = null;
 let caimanSprite: SpriteActor | null = null;
 let krimSprite: SpriteActor | null = null;
-let kaiSprite: SpriteActor | null = null;
+
+// Ubicaciones narrativas distribuidas por todo Canaima (aparecen conforme avanza la trama, no amontonados al inicio)
+const NPC_HOMES = {
+  luna: { x: 18, z: 132 },          // Paso del Río Tek / Gran Sabana (desde objetivo 2)
+  montiel: { x: 82, z: -134 },      // Estación de campo en Isla Ratón (desde objetivo 3)
+  caiman: { x: 10, z: 394 },        // Campamento de Caimán en la costa este (desde objetivo 1)
+  krim: { x: 102, z: -146 },        // Mirador Laime rumbo al Salto Ángel (desde objetivo 3)
+};
+
+function syncStoryCast() {
+  const obj = save.objective ?? 0;
+  if (nayaraSprite) nayaraSprite.root.visible = true;
+  if (caimanSprite) caimanSprite.root.visible = obj >= 1 && !save.flags?.caiman_derrotado;
+  if (lunaSprite) lunaSprite.root.visible = obj >= 2;
+  if (montielSprite) montielSprite.root.visible = obj >= 3;
+  if (ramonSprite) ramonSprite.root.visible = obj >= 3;
+  if (krimSprite) krimSprite.root.visible = obj >= 3;
+  actionMoba.setStoryStage(obj);
+}
 
 loadSpriteCast(QUALITY).then(cast => {
   sanderSprite = cast.make('sander');
@@ -226,15 +337,15 @@ loadSpriteCast(QUALITY).then(cast => {
   nayaraSprite.attachHeadMarker();
   ramonSprite = put('ramon', POI.abuelo.x, POI.abuelo.z, fx, wallZ);
   ramonSprite.attachHeadMarker();
-  lunaSprite = put('luna', POI.nayara.x - 5.5, POI.nayara.z + 3.5, POI.start.x, POI.start.z);
+  lunaSprite = put('luna', NPC_HOMES.luna.x, NPC_HOMES.luna.z, 12, 120);
   lunaSprite.attachHeadMarker();
-  montielSprite = put('montiel', POI.start.x + 6.5, POI.start.z - 2.5, POI.start.x, POI.start.z);
+  montielSprite = put('montiel', NPC_HOMES.montiel.x, NPC_HOMES.montiel.z, POI.islaLand.x, POI.islaLand.z);
   montielSprite.attachHeadMarker();
-  caimanSprite = put('caiman', POI.nayara.x + 8.5, POI.nayara.z - 4.0, POI.canoeStart.x, POI.canoeStart.z);
+  caimanSprite = put('caiman', NPC_HOMES.caiman.x, NPC_HOMES.caiman.z, POI.canoeStart.x, POI.canoeStart.z);
   caimanSprite.attachHeadMarker();
-  krimSprite = put('krim', POI.start.x - 4.5, POI.start.z + 5.5, POI.start.x, POI.start.z);
+  krimSprite = put('krim', NPC_HOMES.krim.x, NPC_HOMES.krim.z, fx, wallZ);
   krimSprite.attachHeadMarker();
-  kaiSprite = put('kai', -30, 430, POI.start.x, POI.start.z);
+  syncStoryCast();
 });
 
 const rig = new CameraRig(camera);
@@ -248,7 +359,7 @@ const placeAt = (o: THREE.Object3D, x: number, z: number, faceX?: number, faceZ?
 const canoe = buildCuriara(); scene.add(canoe);
 const canoeState = { x: POI.canoeStart.x, z: POI.canoeStart.z, yaw: Math.atan2(LAGUNA.x - POI.canoeStart.x, LAGUNA.z - POI.canoeStart.z), speed: 0, inside: false };
 const dockMarks = [
-  { name: 'Embarcadero — Laguna de Canaima', x: POI.canoeStart.x, z: POI.canoeStart.z + 8, land: { x: POI.start.x + 10, z: POI.start.z - 4 } },
+  { name: 'Embarcadero — Laguna de Canaima', x: POI.canoeStart.x, z: POI.canoeStart.z + 10, land: { x: POI.start.x + 12, z: POI.start.z - 8 } },
   { name: 'Embarcadero — Isla Ratón', x: POI.isla.x, z: POI.isla.z, land: POI.islaLand },
 ];
 // postes de embarcadero
@@ -444,6 +555,7 @@ function advanceObjective(id: string) {
     despertar: 'umbral_cap4',
   };
   if (achMap[id]) achievements.unlock(save, achMap[id]);
+  syncStoryCast();
   persist();
   hud.objectives(save);
   audio.chime(true);
@@ -578,7 +690,7 @@ const interactables: Interactable[] = [
         talk(F('nayaraTrust') === 'recela' ? 'nayara_again_recela' : F('nayaraTrust') === 'confia' ? 'nayara_again_confia' : 'nayara_again');
       }
     } },
-  { label: () => 'Hablar con el <b>abuelo Ramón</b>', shortLabel: () => 'Abuelo', pos: () => ramonSprite?.root.position ?? new THREE.Vector3(), r: 3.4, ok: () => !canoeState.inside,
+  { label: () => 'Hablar con el <b>abuelo Ramón</b>', shortLabel: () => 'Abuelo', pos: () => ramonSprite?.root.position ?? new THREE.Vector3(), r: 3.4, ok: () => !canoeState.inside && !!ramonSprite?.root.visible,
     act: () => {
       triggerRamonBlessing(1.8);
       talk('abuelo', () => decide('permiso_d', 'Abuelo Ramón', 'El abuelo te ofrece tabaco para pedir permiso a los mawari antes de subir al tepuy.', [
@@ -586,22 +698,56 @@ const interactables: Interactable[] = [
         { label: 'No hay tiempo: seguir adelante', set: () => { save.flags.permiso = false; }, then: 'abuelo_sinpermiso' },
       ], () => advanceObjective('abuelo')));
     } },
-  { label: () => 'Hablar con <b>Luna</b>', shortLabel: () => 'Luna', pos: () => lunaSprite?.root.position ?? new THREE.Vector3(), r: 3.2, ok: () => !canoeState.inside,
+  { label: () => 'Hablar con <b>Luna</b>', shortLabel: () => 'Luna', pos: () => lunaSprite?.root.position ?? new THREE.Vector3(), r: 3.2, ok: () => !canoeState.inside && !!lunaSprite?.root.visible,
     act: () => {
       triggerLunaPickup(2.2);
       talk('luna_playa');
     } },
-  { label: () => 'Hablar con la <b>Dra. Montiel</b>', shortLabel: () => 'Montiel', pos: () => montielSprite?.root.position ?? new THREE.Vector3(), r: 3.2, ok: () => !canoeState.inside,
+  { label: () => 'Hablar con la <b>Dra. Montiel</b>', shortLabel: () => 'Montiel', pos: () => montielSprite?.root.position ?? new THREE.Vector3(), r: 3.2, ok: () => !canoeState.inside && !!montielSprite?.root.visible,
     act: () => {
       triggerMontielPickup(2.4);
       talk('montiel_campo');
     } },
-  { label: () => 'Hablar con <b>Caimán</b>', shortLabel: () => 'Caimán', pos: () => caimanSprite?.root.position ?? new THREE.Vector3(), r: 3.4, ok: () => !canoeState.inside,
+  { label: () => 'Hablar con <b>Caimán</b>', shortLabel: () => 'Caimán', pos: () => caimanSprite?.root.position ?? new THREE.Vector3(), r: 3.4, ok: () => !canoeState.inside && !!caimanSprite?.root.visible,
     act: () => {
       triggerCaimanPickup(2.4);
-      talk('caiman_playa');
+      talk('caiman_playa', () => {
+        if (!save.ambushesCleared.includes('caiman_playa')) actionMoba.triggerPlayaAmbushNow();
+      });
     } },
-  { label: () => 'Hablar con <b>Krim</b>', shortLabel: () => 'Krim', pos: () => krimSprite?.root.position ?? new THREE.Vector3(), r: 3.0, ok: () => !canoeState.inside,
+  { label: () => 'Hablar con <b>Doña Bárbara</b> (Dueña de los Pantanales)', shortLabel: () => 'Bárbara', pos: () => actionMoba.barbaraGroup.position, r: 3.8, ok: () => !canoeState.inside,
+    act: () => {
+      if (!F('barbara')) {
+        talk('barbara_intro', () => decide('barbara_d', 'Doña Bárbara · Dueña de los Pantanales', 'Su brebaje humea entre velas rojas. «El que entra al pantanal pacta conmigo… o la selva lo amarra.»', [
+          {
+            label: 'Pactar con Doña Bárbara (aceptar la Contra de raíz roja)',
+            set: () => {
+              save.flags.barbara = 'aliada';
+              actionMoba.barbaraBlessing = true;
+              achievements.unlock(save, 'duena_pantanales');
+              recordJournal('barbara_pantanal');
+            },
+            then: 'barbara_pacto',
+          },
+          {
+            label: 'Rechazar su macumba y romper el amarre del pantanal',
+            set: () => {
+              save.flags.barbara = 'rival';
+              achievements.unlock(save, 'duena_pantanales');
+              recordJournal('barbara_pantanal');
+            },
+            then: 'barbara_romper',
+          },
+        ], () => {
+          if (F('barbara') === 'rival') actionMoba.startBarbaraRitual();
+        }));
+      } else if (F('barbara') === 'aliada') {
+        talk('barbara_again_aliada');
+      } else {
+        talk('barbara_again_rival');
+      }
+    } },
+  { label: () => 'Hablar con <b>Krim</b>', shortLabel: () => 'Krim', pos: () => krimSprite?.root.position ?? new THREE.Vector3(), r: 3.0, ok: () => !canoeState.inside && !!krimSprite?.root.visible,
     act: () => {
       talk('krim_playa');
     } },
@@ -627,7 +773,7 @@ const interactables: Interactable[] = [
     act: () => { const p = SUMMIT.rampTop; player.pos.set(p.x, heightAt(p.x, p.z), p.z); player.vel.set(0, 0, 0); hud.toast('Subes por la escalera de cuerda hasta la cima.'); } },
   { label: () => 'Bajar por la <b>escalera de cuerda</b>', shortLabel: () => 'Bajar', pos: () => new THREE.Vector3(SUMMIT.ladderTop.x, heightAt(SUMMIT.ladderTop.x, SUMMIT.ladderTop.z), SUMMIT.ladderTop.z), r: 3, ok: () => !!F('escalera'),
     act: () => { const p = summit.ladderBottom; player.pos.set(p.x, heightAt(p.x, p.z), p.z); player.vel.set(0, 0, 0); hud.toast('Bajas por la escalera de cuerda.'); } },
-  { label: () => 'Subir a la <b>curiara</b>', shortLabel: () => 'Curiara', pos: () => canoe.position, r: 9, ok: () => !canoeState.inside && save.objective >= 1,
+  { label: () => 'Subir a la <b>curiara</b>', shortLabel: () => 'Curiara', pos: () => canoe.position, r: 18, ok: () => !canoeState.inside && save.objective >= 1,
     act: () => enterCanoe() },
   { label: () => 'Recoger <b>cantimplora</b>', shortLabel: () => 'Agua', pos: () => canteen.position, r: 2.2, ok: () => !save.inventory.cantimplora,
     act: () => { triggerSanderPickup(); save.inventory.cantimplora = 1; save.inventory.agua = canteenMax(); canteen.visible = false; persist(); hud.toast(touchActive ? 'Cantimplora en la mochila. Pulsa <b>💧</b> para beber.' : 'Cantimplora en la mochila. Tecla <b>1</b> para beber.'); } },
@@ -669,8 +815,8 @@ const interactables: Interactable[] = [
         persist();
         audio.chime(true);
       }
-      mode = 'dialogue'; input.unlock();
-      hud.dialogue(r.def.dialogue, () => { mode = 'play'; });
+      mode = 'dialogue'; input.unlock(); syncControlUI();
+      hud.dialogue(r.def.dialogue, () => { mode = 'play'; syncControlUI(); });
     },
   })),
   ...expedition.trialStarts.map(ts => ({
@@ -686,13 +832,45 @@ const interactables: Interactable[] = [
       hud.toast(`⚡ <b>${ts.def.name}</b>: ¡cruza los ${ts.def.rings.length} aros dorados en ${ts.def.timeLimit}s!`, 4600);
     },
   })),
+  ...actionMoba.clueNodes.map(cl => ({
+    label: () => `Inspeccionar evidencia: <b>${cl.def.title}</b>`,
+    shortLabel: () => 'Evidencia',
+    pos: () => cl.mesh.position,
+    r: 3.2,
+    ok: () => !canoeState.inside && !save.mysteryClues.includes(cl.def.id),
+    act: () => {
+      triggerSanderPickup(1.25);
+      save.mysteryClues.push(cl.def.id);
+      cl.mesh.visible = false;
+      recordJournal(cl.def.journalId);
+      hud.objectives(save);
+      persist();
+      audio.chime(true);
+      const total = MYSTERY_CLUES.length;
+      const found = save.mysteryClues.length;
+      hud.toast(
+        found >= 3
+          ? `🔍 Evidencia ${found}/${total}: <b>${cl.def.title}</b>. ¡Abre <b>Tab → Misterio</b> para emitir tu veredicto!`
+          : `🔍 Evidencia forense ${found}/${total}: <b>${cl.def.title}</b>`,
+        5200,
+      );
+      mode = 'dialogue'; input.unlock();
+      hud.dialogue(cl.def.dialogue, () => { mode = 'play'; syncControlUI(); });
+    },
+  })),
 ];
 
 function triggerExplorerPulse() {
   expedition.triggerPulse(player.pos);
   audio.chime();
-  // Buscar el punto de interés sin descubrir más cercano (reliquia, prueba, hallazgo o misión)
+  // Buscar el punto de interés sin descubrir más cercano (evidencia, reliquia, prueba o hallazgo)
   const candidates: { name: string; x: number; z: number }[] = [];
+  for (const cl of actionMoba.clueNodes) {
+    if (!save.mysteryClues.includes(cl.def.id)) candidates.push({ name: `Evidencia · ${cl.def.title}`, x: cl.def.x, z: cl.def.z });
+  }
+  if (!F('barbara')) {
+    candidates.push({ name: 'Santuario · Doña Bárbara (Pantanal)', x: BARBARA_POS.x, z: BARBARA_POS.z });
+  }
   for (const r of expedition.relicNodes) {
     if (!save.relics.includes(r.def.id)) candidates.push({ name: `Pista · ${r.def.title}`, x: r.def.x, z: r.def.z });
   }
@@ -703,7 +881,7 @@ function triggerExplorerPulse() {
     if (!save.gallery.includes(c.g.id)) candidates.push({ name: `Hallazgo · ${c.g.name}`, x: c.g.pos.x, z: c.g.pos.z });
   }
   if (!candidates.length) {
-    hud.toast('🧭 Pulso de Ernesto: ¡has descubierto todas las pistas, pruebas y hallazgos de esta zona!', 4200);
+    hud.toast('🧭 Pulso de Ernesto: ¡has descubierto todas las pistas, evidencias, pruebas y hallazgos de esta zona!', 4200);
     return;
   }
   let best = candidates[0], bestD = Infinity;
@@ -718,17 +896,30 @@ function triggerExplorerPulse() {
 }
 
 function enterCanoe() {
-  canoeState.inside = true; rig.mode = 'curiara'; rig.yaw = canoeState.yaw;
+  // Asegurar que la curiara esté flotando en agua libre al subir (evita atasco en la orilla)
+  if (heightAt(canoeState.x, canoeState.z) > -0.35) {
+    const dx = LAGUNA.x - canoeState.x;
+    const dz = LAGUNA.z - canoeState.z;
+    const len = Math.hypot(dx, dz) || 1;
+    canoeState.x += (dx / len) * 6;
+    canoeState.z += (dz / len) * 6;
+  }
+  canoeState.inside = true;
+  canoeState.speed = 0;
+  rig.mode = 'curiara';
+  rig.yaw = canoeState.yaw;
   advanceObjective('subir_curiara');
   touch.setCanoe(true);
+  syncControlUI();
   hud.toast(touchActive ? 'En la curiara: <b>joystick</b> para remar y girar, <b>✋</b> para bajar en un embarcadero.' : 'En la curiara: <b>W</b> avanza, <b>A/D</b> gira, <b>E</b> baja cerca de un embarcadero.');
 }
 function exitCanoe() {
-  const near = dockMarks.find(d => Math.hypot(d.x - canoeState.x, d.z - canoeState.z) < 22);
+  const near = dockMarks.find(d => Math.hypot(d.x - canoeState.x, d.z - canoeState.z) < 28);
   if (!near) { hud.toast('Acércate a un embarcadero (bandera amarilla) para bajar.'); return; }
   canoeState.inside = false; canoeState.speed = 0; rig.mode = 'hombro'; touch.setCanoe(false);
   player.pos.set(near.land.x, heightAt(near.land.x, near.land.z), near.land.z);
   player.vel.set(0, 0, 0);
+  syncControlUI();
   if (near.name.includes('Isla')) { hud.location('Isla Ratón'); recordJournal('poi_isla'); advanceObjective('navegar'); talk('isla'); }
 }
 
@@ -738,6 +929,8 @@ function startGame(fresh: boolean) {
   if (fresh) {
     clearSave(); save = newSave(); achievements.syncFromLocalStorage(save); updateDiaryButtons(); collectibles.forEach(c => (c.grp.visible = true)); canteen.visible = true;
     expedition.cancelTrial(); expedition.syncFound(save.relics, save.trials);
+    actionMoba.hp = actionMoba.maxHp;
+    actionMoba.syncState(save.mysteryClues, save.ambushesCleared, false);
     puzzle.reset(); fall.rainbow.visible = false; fall.rainbowMat.uniforms.uA.value = 0;
     player.pos.set(POI.start.x, heightAt(POI.start.x, POI.start.z), POI.start.z);
     Object.assign(canoeState, { x: POI.canoeStart.x, z: POI.canoeStart.z, yaw: Math.atan2(LAGUNA.x - POI.canoeStart.x, LAGUNA.z - POI.canoeStart.z), speed: 0, inside: false });
@@ -745,6 +938,8 @@ function startGame(fresh: boolean) {
   hints.reset();
   hud.contextHint(null);
   expedition.syncFound(save.relics, save.trials);
+  actionMoba.syncState(save.mysteryClues, save.ambushesCleared, F('barbara') === 'aliada');
+  syncStoryCast();
   applyOutfit();
   summit.ladder.visible = !!F('escalera');
   summit.lightCrystal.visible = F('cristal') !== 'tomado';
@@ -797,6 +992,7 @@ $('#btn-anime-gallery').onclick = () => { showScreen('#menu', false); openPanel(
 $('#btn-controls').onclick = () => alertBox(i18n.t.controlsBtn, (touchActive ? TOUCH_HELP : CONTROLS).map(([k, d]) => `<b>${k}</b> — ${d}`).join('<br>'));
 $('#btn-credits').onclick = () => alertBox(i18n.t.creditsBtn, i18n.t.creditsHtml);
 $('#btn-resume').onclick = () => resume();
+$('#pause-close-x').onclick = () => resume();
 $('#btn-pause-diary').onclick = () => { showScreen('#pause', false); openPanel('diario', 'pause'); };
 $('#btn-panel').onclick = () => { showScreen('#pause', false); openPanel(); };
 const tBtn = $('#btn-time-cycle');
@@ -880,8 +1076,8 @@ const applyTranslations = () => {
   menuAudioLang.value = i18n.audioLang;
 
   const tabMap: Record<string, string> = {
-    galeria: s.tabGaleria, diario: s.tabDiario, logros: s.tabLogros,
-    mochila: s.tabMochila, vestimentas: s.tabVestimentas, mapa: s.tabMapa, controles: s.tabControles,
+    galeria: s.tabGaleria, diario: s.tabDiario, misterio: i18n.textLang === 'en-US' ? 'Mystery' : i18n.textLang === 'pt-BR' ? 'Mistério' : 'Misterio',
+    logros: s.tabLogros, mochila: s.tabMochila, vestimentas: s.tabVestimentas, mapa: s.tabMapa, controles: s.tabControles,
   };
   document.querySelectorAll<HTMLButtonElement>('.tabs button[data-tab]').forEach(b => {
     const k = b.dataset.tab!;
@@ -895,8 +1091,8 @@ const applyTranslations = () => {
   $('#dialogue .hint').textContent = touchActive ? s.dialogueHintTouch : s.dialogueHintPc;
 
   const pcKeys = [
-    ['WASD', s.keysMove], ['Shift', s.keysRun], ['Espacio', s.keysJump], ['E', s.keysAct],
-    ['Q', s.keysPulse], ['1', s.keysWater], ['V', s.keysScenes], ['J', s.keysDiary], ['P', s.keysPhoto], ['T', s.keysSky], ['Tab', s.keysPanel],
+    ['WASD', s.keysMove], ['Shift', s.keysRun], ['C', 'Sigilo'], ['F', 'Machete'], ['R', 'Terreno'], ['X', 'Esquiva'], ['K', 'Kai'],
+    ['E', s.keysAct], ['Q', s.keysPulse], ['1', s.keysWater], ['V', s.keysScenes], ['P', s.keysPhoto], ['Tab', s.keysPanel],
   ];
   const pcList = $('.pc-keys-list');
   if (pcList) pcList.innerHTML = pcKeys.map(([k, v]) => `<span><b>${k}</b> ${v}</span>`).join('');
@@ -1002,8 +1198,10 @@ canvas.addEventListener('click', () => { if (mode === 'play' && !touchActive) in
 
 function alertBox(title: string, html: string) {
   const tc = $('#title-card'); tc.hidden = false;
-  tc.innerHTML = `<h1>${title}</h1><p>${html}</p><button class="primary" id="tc-ok">Volver</button>`;
-  $('#tc-ok').onclick = () => (tc.hidden = true);
+  tc.innerHTML = `<button type="button" class="modal-close-x" id="tc-close-x" aria-label="Cerrar">✕</button><h1>${title}</h1><p>${html}</p><button class="primary" id="tc-ok">Volver</button>`;
+  const close = () => { tc.hidden = true; };
+  $('#tc-ok').onclick = close;
+  $('#tc-close-x').onclick = close;
 }
 function pause() { mode = 'pause'; input.unlock(); syncTimeBtn(); syncCtrlBtn(); updateDiaryButtons(); touch.show(false); $('#pc-keys-bar').hidden = true; showScreen('#pause', true); savePosition(); }
 function resume() { showScreen('#pause', false); mode = 'play'; audio.resume(); syncControlUI(); }
@@ -1141,6 +1339,13 @@ function tick() {
         hud.toast(s.weatherMistClearing, 3200);
       }
     },
+    {
+      hour: weather.getHour(),
+      sunDir,
+      sunColor: sun.color,
+      horizonGlow: sky.uniforms.uHorizonGlow.value,
+      nightFactor: weather.nightFactor,
+    },
   );
   // Aplicar reducción real de visibilidad cuando hay neblina densa de cumbre o lluvia tropical
   if (wpState.visibilityReduction > 0.02) {
@@ -1195,16 +1400,31 @@ function tick() {
     });
     if (canoeState.inside) {
       const ax = input.axis();
-      const f = ax.f > 0 ? ax.f : ax.f * 0.6;
+      const f = ax.f > 0 ? ax.f : ax.f * 0.65;
       const turn = -ax.s;
-      audio.paddleTick(t, f > 0.2);
-      canoeState.speed += (f * 11 - canoeState.speed) * Math.min(1, dt * 1.2);
-      canoeState.yaw += turn * dt * 1.1 * Math.min(1, 0.3 + Math.abs(canoeState.speed) / 6);
+      audio.paddleTick(t, Math.abs(f) > 0.2);
+      canoeState.speed += (f * 13 - canoeState.speed) * Math.min(1, dt * 2.4);
+      canoeState.yaw += turn * dt * 1.45 * Math.min(1, 0.65 + Math.abs(canoeState.speed) / 5);
       const nx = canoeState.x + Math.sin(canoeState.yaw) * canoeState.speed * dt;
       const nz = canoeState.z + Math.cos(canoeState.yaw) * canoeState.speed * dt;
-      const deep = (x: number, z: number) => heightAt(x, z) < -1.2;
-      if (deep(nx, nz) && deep(nx + Math.sin(canoeState.yaw) * 3, nz + Math.cos(canoeState.yaw) * 3)) { canoeState.x = nx; canoeState.z = nz; }
-      else canoeState.speed *= 0.3;
+      const curH = heightAt(canoeState.x, canoeState.z);
+      const isWater = (x: number, z: number) => heightAt(x, z) < -0.1;
+      const canGo = (x: number, z: number) => {
+        const h = heightAt(x, z);
+        if (h < curH - 0.02) return true; // siempre permite salir hacia agua más profunda
+        const bowX = x + Math.sin(canoeState.yaw) * 2.2;
+        const bowZ = z + Math.cos(canoeState.yaw) * 2.2;
+        return isWater(x, z) && (isWater(bowX, bowZ) || heightAt(bowX, bowZ) < h);
+      };
+      if (canGo(nx, nz)) {
+        canoeState.x = nx; canoeState.z = nz;
+      } else if (canGo(nx, canoeState.z)) {
+        canoeState.x = nx; canoeState.speed *= 0.85;
+      } else if (canGo(canoeState.x, nz)) {
+        canoeState.z = nz; canoeState.speed *= 0.85;
+      } else {
+        canoeState.speed *= 0.35;
+      }
       player.pos.set(canoeState.x, WATER_Y, canoeState.z);
       player.yaw = canoeState.yaw; player.speedNow = 0;
       // la cámara sigue suavemente la proa
@@ -1236,7 +1456,7 @@ function tick() {
     if (input.hit('Digit1')) {
       if (!save.inventory.cantimplora) hud.toast('No tienes cantimplora. Está en el campamento.');
       else if ((save.inventory.agua ?? 0) <= 0) hud.toast('Cantimplora vacía. Rellénala en el río o en el Fogón Pemón.');
-      else { save.inventory.agua--; player.stamina = stats.staminaMax; persist(); hud.toast(`Bebes agua fresca (${save.inventory.agua}/${maxWater}). Resistencia al máximo.`); }
+      else { save.inventory.agua--; player.stamina = stats.staminaMax; actionMoba.heal(32); persist(); hud.toast(`Bebes agua fresca (${save.inventory.agua}/${maxWater}). Resistencia al máximo y +32 Salud.`); }
     }
     // interacción más cercana
     let best: Interactable | null = null, bd = Infinity;
@@ -1409,7 +1629,7 @@ function tick() {
     nayaraSprite.updateHeadMarker(dt, player.pos, camera, isDialogueOpen, 3.5);
   }
   if (ramonInteractTimer > 0) ramonInteractTimer = Math.max(0, ramonInteractTimer - dt);
-  if (ramonSprite) {
+  if (ramonSprite && ramonSprite.root.visible) {
     const rPos = ramonSprite.root.position;
     const dxPlayer = player.pos.x - rPos.x;
     const dzPlayer = player.pos.z - rPos.z;
@@ -1457,7 +1677,7 @@ function tick() {
     ramonSprite.updateHeadMarker(dt, player.pos, camera, isDialogueOpen, 3.5);
   }
   if (lunaInteractTimer > 0) lunaInteractTimer = Math.max(0, lunaInteractTimer - dt);
-  if (lunaSprite) {
+  if (lunaSprite && lunaSprite.root.visible) {
     const lPos = lunaSprite.root.position;
     const dxPlayer = player.pos.x - lPos.x;
     const dzPlayer = player.pos.z - lPos.z;
@@ -1475,8 +1695,8 @@ function tick() {
         const cycle = (t + 2.5) % 15.0;
         if (cycle < 6.5) {
           const ang = (cycle / 6.5) * Math.PI * 2.0;
-          const baseX = POI.nayara.x - 5.5;
-          const baseZ = POI.nayara.z + 3.5;
+          const baseX = NPC_HOMES.luna.x;
+          const baseZ = NPC_HOMES.luna.z;
           const tx = baseX + Math.cos(ang) * 1.6;
           const tz = baseZ + Math.sin(ang) * 1.3;
           const vx = tx - lPos.x;
@@ -1509,7 +1729,7 @@ function tick() {
     lunaSprite.updateHeadMarker(dt, player.pos, camera, isDialogueOpen, 3.5);
   }
   if (montielInteractTimer > 0) montielInteractTimer = Math.max(0, montielInteractTimer - dt);
-  if (montielSprite) {
+  if (montielSprite && montielSprite.root.visible) {
     const mPos = montielSprite.root.position;
     const dxPlayer = player.pos.x - mPos.x;
     const dzPlayer = player.pos.z - mPos.z;
@@ -1523,12 +1743,12 @@ function tick() {
       if (distToPlayer < 5.6) {
         montielSprite.facing = Math.atan2(dxPlayer, dzPlayer);
       } else {
-        // Ronda científica da Dra. Montiel coletando amostras e checando o rádio perto da laguna
+        // Ronda científica da Dra. Montiel coletando amostras em Isla Ratón
         const cycle = (t + 6.0) % 17.0;
         if (cycle < 7.2) {
           const ang = (cycle / 7.2) * Math.PI * 2.0;
-          const baseX = POI.start.x + 6.5;
-          const baseZ = POI.start.z - 2.5;
+          const baseX = NPC_HOMES.montiel.x;
+          const baseZ = NPC_HOMES.montiel.z;
           const tx = baseX + Math.cos(ang) * 1.5;
           const tz = baseZ + Math.sin(ang) * 1.25;
           const vx = tx - mPos.x;
@@ -1558,7 +1778,7 @@ function tick() {
     montielSprite.updateHeadMarker(dt, player.pos, camera, isDialogueOpen, 3.5);
   }
   if (caimanInteractTimer > 0) caimanInteractTimer = Math.max(0, caimanInteractTimer - dt);
-  if (caimanSprite) {
+  if (caimanSprite && caimanSprite.root.visible) {
     const cPos = caimanSprite.root.position;
     const dxPlayer = player.pos.x - cPos.x;
     const dzPlayer = player.pos.z - cPos.z;
@@ -1572,12 +1792,12 @@ function tick() {
       if (distToPlayer < 5.6) {
         caimanSprite.facing = Math.atan2(dxPlayer, dzPlayer);
       } else {
-        // Ronda suspeita de Caimán vigiando o embarcadero e inspecionando pepitas na margem
+        // Ronda suspeita de Caimán em seu acampamento na costa leste
         const cycle = (t + 2.5) % 18.0;
         if (cycle < 7.6) {
           const ang = (cycle / 7.6) * Math.PI * 2.0;
-          const baseX = POI.nayara.x + 8.5;
-          const baseZ = POI.nayara.z - 4.0;
+          const baseX = NPC_HOMES.caiman.x;
+          const baseZ = NPC_HOMES.caiman.z;
           const tx = baseX + Math.cos(ang) * 1.6;
           const tz = baseZ + Math.sin(ang) * 1.25;
           const vx = tx - cPos.x;
@@ -1606,7 +1826,7 @@ function tick() {
     });
     caimanSprite.updateHeadMarker(dt, player.pos, camera, isDialogueOpen, 3.5);
   }
-  if (krimSprite) {
+  if (krimSprite && krimSprite.root.visible) {
     const kPos = krimSprite.root.position;
     const dxPlayer = player.pos.x - kPos.x;
     const dzPlayer = player.pos.z - kPos.z;
@@ -1620,8 +1840,8 @@ function tick() {
         const cycle = (t + 4.0) % 14.0;
         if (cycle < 6.5) {
           const ang = (cycle / 6.5) * Math.PI * 2.0;
-          const baseX = POI.start.x - 4.5;
-          const baseZ = POI.start.z + 5.5;
+          const baseX = NPC_HOMES.krim.x;
+          const baseZ = NPC_HOMES.krim.z;
           const tx = baseX + Math.cos(ang) * 1.35;
           const tz = baseZ + Math.sin(ang) * 1.1;
           const vx = tx - kPos.x;
@@ -1644,10 +1864,13 @@ function tick() {
     krimSprite.update(dt, t, camera, krimSpeed);
     krimSprite.updateHeadMarker(dt, player.pos, camera, isDialogueOpen, 3.5);
   }
-  if (kaiSprite) {
-    kaiSprite.facing = Math.atan2(player.pos.x - kaiSprite.root.position.x, player.pos.z - kaiSprite.root.position.z);
-    kaiSprite.root.position.y = heightAt(kaiSprite.root.position.x, kaiSprite.root.position.z);
-    kaiSprite.update(dt, t, camera, 0);
+  const tacState = actionMoba.update(dt, t, player, input, canoeState.inside, mode === 'play');
+  if (mode === 'play') {
+    hud.tacticalHud(tacState);
+  } else {
+    $('#moba-bar').hidden = true;
+    $('#boss-bar').hidden = true;
+    $('#stealth-vignette').classList.remove('active');
   }
   puzzle.update(t);
   fall.update(t, sunDir, sun.color, water.uniforms.uSky.value, weather.nightFactor);
@@ -1777,6 +2000,15 @@ function tick() {
         marks.push({ x: tr.def.start.x, z: tr.def.start.z, color: '#6df2e2', kind: 'trial', clampToEdge: false });
       }
     }
+    // Evidencias forenses del misterio y santuario de Doña Bárbara en el minimapa
+    for (const cl of actionMoba.clueNodes) {
+      if (!save.mysteryClues.includes(cl.def.id) && Math.hypot(cl.def.x - player.pos.x, cl.def.z - player.pos.z) < 120) {
+        marks.push({ x: cl.def.x, z: cl.def.z, color: '#e1495b', kind: 'relic', pulse: 0.85, clampToEdge: false });
+      }
+    }
+    if (!F('barbara') && Math.hypot(BARBARA_POS.x - player.pos.x, BARBARA_POS.z - player.pos.z) < 130) {
+      marks.push({ x: BARBARA_POS.x, z: BARBARA_POS.z, color: '#c43e4c', kind: 'objective', clampToEdge: false });
+    }
     const op = objPos[id];
     const isNpcTarget = id === 'hablar_nayara' || id === 'abuelo';
     beacon.visible = !done && !isNpcTarget && id !== 'fin' && mode === 'play';
@@ -1839,6 +2071,11 @@ function tick() {
       y: Math.max(WATER_Y + 3.5, player.pos.y + 1.5),
       z: riverPt.z + (dirRz / rLen) * bankOffset,
     };
+    const riverProximity = THREE.MathUtils.clamp(
+      Math.max(1 - riverDist / 62, 1 - Math.hypot(player.pos.x + 2, player.pos.z - 420) / 95),
+      0,
+      1,
+    );
     camera.getWorldDirection(_camFwd);
     audio.update(
       t,
@@ -1860,6 +2097,7 @@ function tick() {
         fogDensity: Math.min(1, weather.fogDensityNorm + wpState.summitFogBoost * 0.68),
         nightFactor: weather.nightFactor,
         vegetationDensity,
+        riverProximity,
         foliagePos,
       },
     );

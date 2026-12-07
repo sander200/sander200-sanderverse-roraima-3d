@@ -84,6 +84,12 @@
     </div>
     <div id="context-hint" hidden></div>
     <div id="trial-hud" hidden></div>
+    <div id="boss-bar" hidden>
+      <div class="boss-head"><span id="boss-name"></span><span id="boss-hp-txt"></span></div>
+      <div class="boss-sub" id="boss-sub"></div>
+      <div class="boss-track"><div id="boss-fill"></div></div>
+    </div>
+    <div id="stealth-vignette"></div>
     <div id="offline-badge" hidden>📡 Sin conexión · Guardado local</div>
     <div id="vitals">
       <div class="bar"><div id="stamina-fill"></div></div>
@@ -103,27 +109,68 @@
     <div id="achievement-banners"></div>
     <div id="ka-comments"></div>
     <div id="prompt" hidden></div>
+    <div id="moba-bar" aria-label="Habilidades tácticas">
+      <div class="moba-status-row">
+        <div class="moba-hp-wrap">
+          <span class="moba-hp-lbl">VIDA</span>
+          <div class="moba-hp-track"><div id="moba-hp-fill"></div></div>
+          <span id="moba-hp-num" class="moba-hp-num">100</span>
+        </div>
+        <span id="moba-state-txt" class="moba-state-txt">Selva · Alerta normal</span>
+      </div>
+      <div class="moba-skills">
+        <button type="button" class="moba-skill" data-skill="strike" title="Golpe de Machete / Emboscada desde maleza (F)">
+          <span class="sk-key">F</span>
+          <span class="sk-ico">⚔️</span>
+          <span class="sk-lbl" id="sk-lbl-strike">Machete</span>
+          <span class="sk-cd" id="sk-cd-strike" hidden></span>
+        </button>
+        <button type="button" class="moba-skill" data-skill="terrain" title="Poder unido al terreno (R)">
+          <span class="sk-key">R</span>
+          <span class="sk-ico" id="sk-ico-terrain">🌿</span>
+          <span class="sk-lbl" id="sk-lbl-terrain">Cepo Raíces</span>
+          <span class="sk-cd" id="sk-cd-terrain" hidden></span>
+        </button>
+        <button type="button" class="moba-skill" data-skill="dash" title="Esquiva Sombra invulnerable (X)">
+          <span class="sk-key">X</span>
+          <span class="sk-ico">⚡</span>
+          <span class="sk-lbl">Esquiva</span>
+          <span class="sk-cd" id="sk-cd-dash" hidden></span>
+        </button>
+        <button type="button" class="moba-skill" data-skill="kai" title="Llamar a Kai para aturdir enemigos (K)">
+          <span class="sk-key">K</span>
+          <span class="sk-ico">🐕</span>
+          <span class="sk-lbl">Kai</span>
+          <span class="sk-cd" id="sk-cd-kai" hidden></span>
+        </button>
+      </div>
+    </div>
     <div id="toasts"></div>
     <div id="location"></div>
     <div id="pc-keys-bar" hidden>
       <button type="button" id="pc-keys-toggle" title="Mostrar u ocultar atajos">⌨️</button>
       <div class="pc-keys-list">
         <span><b>WASD</b> Mover</span>
-        <span><b>Shift</b> Correr</span>
-        <span><b>Espacio</b> Saltar</span>
+        <span><b>C</b> Sigilo</span>
+        <span><b>F</b> Machete</span>
+        <span><b>R</b> Terreno</span>
+        <span><b>X</b> Esquiva</span>
+        <span><b>K</b> Kai</span>
         <span><b>E</b> Acción</span>
         <span><b>Q</b> Pulso</span>
         <span><b>1</b> Agua</span>
-        <span><b>J</b> Diario</span>
         <span><b>P</b> Foto</span>
-        <span><b>T</b> Cielo</span>
         <span><b>Tab</b> Panel</span>
       </div>
     </div>
   </div>
 
   <div id="dialogue" hidden>
-    <div class="who"></div><div class="text"></div><div class="hint">E / Espacio / clic para continuar</div>
+    <button type="button" class="dlg-close" id="dlg-close-x" aria-label="Cerrar texto">✕</button>
+    <img class="dlg-portrait" alt="" hidden />
+    <div class="dlg-body">
+      <div class="who"></div><div class="text"></div><div class="hint">E / Espacio / clic para continuar</div>
+    </div>
   </div>
 
   <div id="panel" class="screen" hidden>
@@ -131,6 +178,7 @@
       <div class="tabs">
         <button data-tab="galeria" class="active">Galería</button>
         <button data-tab="diario">Diario de Viaje</button>
+        <button data-tab="misterio">Misterio</button>
         <button data-tab="logros">Logros</button>
         <button data-tab="mochila">Mochila</button>
         <button data-tab="vestimentas">Vestimentas</button>
@@ -146,6 +194,7 @@
 
   <div id="pause" class="screen" hidden>
     <div class="menu-inner small">
+      <button type="button" id="pause-close-x" class="modal-close-x" aria-label="Cerrar pausa">✕</button>
       <h2 id="pause-title">Pausa y Configuración</h2>
       <button id="btn-resume" class="primary">Continuar</button>
       <button id="btn-pause-diary">Diario de Viaje</button>

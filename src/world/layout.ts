@@ -25,7 +25,7 @@ export const MIRADOR = { x: 108, z: -150, r: 50, h: 34 }; // mirador Laime (coli
 export const POI = {
   start: { x: -34, z: 436 },
   nayara: { x: -22, z: 440 },
-  canoeStart: { x: -21, z: 418 },
+  canoeStart: { x: -16, z: 404 },
   isla: { x: 48, z: -112 },        // embarcadero de Isla Ratón (orilla este)
   islaLand: { x: 66, z: -116 },
   abuelo: { x: 96, z: -140 },

@@ -56,7 +56,7 @@ export class SituationalCommentSystem {
       lines: [
         'Llevo demasiado tiempo bajo este aguacero… hasta las notas del diario se van a arrugar.',
         'Esta lluvia del tepuy cala hondo. Ernesto decía que aquí el agua siempre tiene la última palabra.',
-        'Empapada de pies a cabeza… y ni un techo en kilómetros. ¡Toca seguir adelante!',
+        'Empapado de pies a cabeza… y ni un techo en kilómetros. ¡Toca seguir adelante!',
       ],
     },
     lluvia_protegida: {

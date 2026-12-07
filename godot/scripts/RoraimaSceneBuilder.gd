@@ -16,6 +16,8 @@ const SpatialAudioScript := preload("res://scripts/systems/SpatialAudioManager.g
 const DayNightScript := preload("res://scripts/systems/DayNightCycle24h.gd")
 const PhotoModeScript := preload("res://scripts/systems/CinematicPhotoMode.gd")
 const NightFirefliesScript := preload("res://scripts/systems/NaturalNightFireflies.gd")
+const TepuyWeatherScript := preload("res://scripts/systems/TepuyWeatherParticles.gd")
+const ActionMobaScript := preload("res://scripts/systems/ActionMobaStealthSystem.gd")
 
 var rng := RandomNumberGenerator.new()
 var terrain_noise: FastNoiseLite
@@ -75,9 +77,15 @@ func _setup_audio_daynight_and_photomode() -> void:
 	add_child(night_fireflies)
 	night_fireflies.setup(cam, Callable(self, "_height_at"))
 
-	day_cycle.hour_changed.connect(func(_h: float, _lbl: String, nf: float):
+	var tepuy_weather := TepuyWeatherScript.new()
+	tepuy_weather.name = "TepuyWeatherParticles"
+	add_child(tepuy_weather)
+
+	day_cycle.hour_changed.connect(func(h: float, _lbl: String, nf: float):
 		spatial_audio.set_night_factor(nf)
 		night_fireflies.set_night_factor(nf)
+		var sun_col := day_cycle.sun_light.light_color if day_cycle.sun_light != null else Color(1.0, 0.92, 0.82)
+		tepuy_weather.sync_lighting(h, sun_col, nf, day_cycle.crimson_factor)
 		for fm in _canaima_foliage_mats:
 			fm.set_shader_parameter("night_factor", nf)
 	)
@@ -86,6 +94,11 @@ func _setup_audio_daynight_and_photomode() -> void:
 	photo_mode.name = "CinematicPhotoMode"
 	add_child(photo_mode)
 	photo_mode.bind_targets(cam, day_cycle)
+
+	var action_moba := ActionMobaScript.new()
+	action_moba.name = "ActionMobaStealthSystem"
+	add_child(action_moba)
+	action_moba.setup(cam, Callable(self, "_height_at"))
 
 # ==============================================================================
 # UTILITÁRIOS DE ÁRVORE E TERRENO

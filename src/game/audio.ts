@@ -19,6 +19,8 @@ export interface SpatialAudioContext {
   nightFactor?: number;
   /** Densidade local de vegetação densa / mata de galeria (0 = rocha/sabana aberta, 1 = selva fechada) */
   vegetationDensity?: number;
+  /** Proximidade aos rios Carrao/Churún e margens da Laguna de Canaima (0 = distante, 1 = na margem) */
+  riverProximity?: number;
   /** Posição 3D da mata densa mais próxima para direcionar pássaros e grilos quando em área aberta */
   foliagePos?: { x: number; y: number; z: number };
 }
@@ -41,6 +43,10 @@ export class Ambience {
   private cricketsPannerL!: PannerNode;
   private cricketsR!: GainNode;
   private cricketsPannerR!: PannerNode;
+  private cicadas!: GainNode;
+  private cicadasPanner!: PannerNode;
+  private riverInsects!: GainNode;
+  private riverInsectsPanner!: PannerNode;
   private sabanaWind!: GainNode;
   private sabanaWindFilter!: BiquadFilterNode;
   private sabanaWindPanner!: PannerNode;
@@ -77,6 +83,7 @@ export class Ambience {
   private lastAltitudeNorm = 0;
   private lastCanyonFactor = 0;
   private lastVegetationDensity = 0.5;
+  private lastRiverProximity = 0;
   private lastWaterfallProximity = 0;
   private lastAltitudeZone: 'vale' | 'encosta' | 'cume' = 'vale';
 
@@ -283,6 +290,40 @@ export class Ambience {
       const right = mkCricketBed(1.09, 4920);
       this.cricketsR = right.g;
       this.cricketsPannerR = right.panner;
+    }
+
+    // Cigarras nativas de Canaima (Quesada gigas) espacializadas nas copas ensolaradas da mata densa
+    {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.cicadaBuffer();
+      src.loop = true;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 6650;
+      bp.Q.value = 2.6;
+      this.cicadas = this.ctx.createGain();
+      this.cicadas.gain.value = 0;
+      this.cicadasPanner = this.createPanner(7, 88, 0.95);
+      src.connect(bp); bp.connect(this.cicadas); this.cicadas.connect(this.cicadasPanner);
+      this.cicadasPanner.connect(this.master);
+      src.start(0, Math.random() * 2.0);
+    }
+
+    // Insetos ribeirinhos nativos (libélulas, esperanças e micro-coro úmido) ancorados na margem dos rios Carrao/Churún
+    {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.riverInsectBuffer();
+      src.loop = true;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 3150;
+      bp.Q.value = 2.1;
+      this.riverInsects = this.ctx.createGain();
+      this.riverInsects.gain.value = 0;
+      this.riverInsectsPanner = this.createPanner(5, 68, 1.12);
+      src.connect(bp); bp.connect(this.riverInsects); this.riverInsects.connect(this.riverInsectsPanner);
+      this.riverInsectsPanner.connect(this.master);
+      src.start(0, Math.random() * 1.4);
     }
 
     // Viento cálido barriendo los pastizales abiertos de la Gran Sabana (emisor 3D dedicado)
@@ -512,6 +553,56 @@ export class Ambience {
     return b;
   }
 
+  /** Buffer procedural de cigarras tropicais da selva amazônica de Canaima (trinado metálico crescente). */
+  private cicadaBuf: AudioBuffer | null = null;
+  private cicadaBuffer() {
+    if (this.cicadaBuf) return this.cicadaBuf;
+    const ctx = this.ctx!;
+    const sr = ctx.sampleRate;
+    const dur = 3.8;
+    const len = Math.floor(sr * dur);
+    const b = ctx.createBuffer(1, len, sr);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const t = i / sr;
+      // Envoltória orgânica de cigarra: sobe gradualmente, vibra e descansa
+      const swell = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin((t / dur) * Math.PI * 2 - Math.PI * 0.5), 1.4);
+      const buzz = 0.65 + 0.35 * Math.sin(2 * Math.PI * 22 * t) * Math.cos(2 * Math.PI * 7.5 * t);
+      const carrier =
+        Math.sin(2 * Math.PI * 6320 * t) * 0.55 +
+        Math.sin(2 * Math.PI * 7040 * t) * 0.30 +
+        Math.sin(2 * Math.PI * 3160 * t) * 0.15;
+      const edge = Math.min(1, i / 500, (len - 1 - i) / 500);
+      d[i] = carrier * buzz * swell * 0.52 * edge;
+    }
+    this.cicadaBuf = b;
+    return b;
+  }
+
+  /** Buffer procedural de insetos ribeirinhos (zumbido delicado de asas + estalos suaves de esperanças na margem). */
+  private riverInsBuf: AudioBuffer | null = null;
+  private riverInsectBuffer() {
+    if (this.riverInsBuf) return this.riverInsBuf;
+    const ctx = this.ctx!;
+    const sr = ctx.sampleRate;
+    const dur = 2.9;
+    const len = Math.floor(sr * dur);
+    const b = ctx.createBuffer(1, len, sr);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const t = i / sr;
+      const humEnv = 0.4 + 0.6 * Math.pow(0.5 + 0.5 * Math.sin(2 * Math.PI * 0.68 * t), 1.6);
+      const wing = Math.sin(2 * Math.PI * 2650 * t + 0.6 * Math.sin(2 * Math.PI * 46 * t)) * 0.38;
+      const katydidCycle = t % 0.95;
+      const katydidGate = katydidCycle < 0.11 ? Math.sin((katydidCycle / 0.11) * Math.PI) : 0;
+      const katydid = katydidGate * Math.sin(2 * Math.PI * 3580 * t) * Math.pow(Math.max(0, Math.sin(2 * Math.PI * 58 * t)), 1.5) * 0.55;
+      const edge = Math.min(1, i / 400, (len - 1 - i) / 400);
+      d[i] = (wing * humEnv + katydid) * 0.55 * edge;
+    }
+    this.riverInsBuf = b;
+    return b;
+  }
+
   setVolume(v: number) { this.volume = v; if (this.master) this.master.gain.value = v; }
 
   getState() {
@@ -520,6 +611,7 @@ export class Ambience {
       altitudeZone: this.lastAltitudeZone,
       canyonFactor: this.lastCanyonFactor,
       vegetationDensity: this.lastVegetationDensity,
+      riverProximity: this.lastRiverProximity,
       waterfallProximity: this.lastWaterfallProximity,
       running: this.ctx?.state === 'running',
     };
@@ -557,10 +649,12 @@ export class Ambience {
     const canyonFactor = Math.min(1, Math.max(spatial.nearWall, spatial.inCanyon, altNorm > 0.22 && altNorm < 0.85 ? 0.55 : 0));
     const fogDamp = 1 - Math.min(0.35, (spatial.fogDensity ?? 0) * 0.35);
     const vegDensity = Math.min(1, Math.max(0, spatial.vegetationDensity ?? lowlandFactor * 0.72));
+    const riverProx = Math.min(1, Math.max(0, spatial.riverProximity ?? Math.max(0, 1 - distWater / 58)));
     const waterfallProx = Math.min(1, Math.max(0, 1 - Math.max(0, distFall - 28) / 360));
     this.lastAltitudeNorm = altNorm;
     this.lastCanyonFactor = canyonFactor;
     this.lastVegetationDensity = vegDensity;
+    this.lastRiverProximity = riverProx;
     this.lastWaterfallProximity = waterfallProx;
     this.lastAltitudeZone = spatial.altitude > 135 ? 'cume' : spatial.altitude > 40 ? 'encosta' : 'vale';
 
@@ -582,7 +676,7 @@ export class Ambience {
     this.rain.gain.setTargetAtTime(rainAmt * 0.22, now, 0.7);
     this.rainFilter.frequency.setTargetAtTime(3200 - rainAmt * 850 - (spatial.fogDensity ?? 0) * 450, now, 0.5);
 
-    // 4. Fauna de vegetação densa (grilos 3D em sub-bosque + cigarras/folhagem) + vento da Gran Sabana
+    // 4. Fauna nativa de Canaima vinculada à vegetação densa e proximidade de rios
     const night = Math.min(1, Math.max(0, spatial.nightFactor ?? 0));
     const foliageAnchor = spatial.foliagePos ?? {
       x: spatial.listenerPos.x + Math.cos(t * 0.16) * 12,
@@ -591,6 +685,7 @@ export class Ambience {
     };
     const waterfallMask = 1 - waterfallProx * 0.32;
     const jungleRainMute = Math.max(0.24, 1 - rainAmt * 0.72);
+    const habitatRichness = Math.min(1, Math.max(vegDensity, riverProx * 0.85));
 
     const jungleAngle = t * 0.16;
     this.setNodePos(
@@ -601,17 +696,17 @@ export class Ambience {
       now,
     );
     const junglePulse = 0.68 + 0.32 * Math.sin(t * 0.85) * Math.cos(t * 0.29);
-    const densePresence = Math.max(lowlandFactor * 0.22, vegDensity);
+    const densePresence = Math.max(lowlandFactor * 0.22, habitatRichness);
     this.jungle.gain.setTargetAtTime(
       densePresence * (0.018 + vegDensity * 0.036 + night * 0.018) * junglePulse * jungleRainMute * fogDamp * waterfallMask,
       now,
       0.45,
     );
 
-    // Dois bancos 3D de grilos tropicais posicionados na vegetação densa próxima ao jogador
+    // Dois bancos 3D de grilos tropicais posicionados na vegetação densa e margens úmidas
     const crAngleL = t * 0.11 + 0.6;
     const crAngleR = -t * 0.09 + 2.4;
-    const crDist = 14 - vegDensity * 7.5;
+    const crDist = 14 - habitatRichness * 7.5;
     this.setNodePos(
       this.cricketsPannerL,
       foliageAnchor.x * (1 - vegDensity * 0.65) + (spatial.listenerPos.x + Math.cos(crAngleL) * crDist) * (vegDensity * 0.65),
@@ -621,16 +716,40 @@ export class Ambience {
     );
     this.setNodePos(
       this.cricketsPannerR,
-      foliageAnchor.x * (1 - vegDensity * 0.65) + (spatial.listenerPos.x + Math.cos(crAngleR) * crDist) * (vegDensity * 0.65),
+      rPos.x * (riverProx * 0.55) + (spatial.listenerPos.x + Math.cos(crAngleR) * crDist) * (1 - riverProx * 0.55),
       Math.max(0.5, spatial.listenerPos.y - 0.5),
-      foliageAnchor.z * (1 - vegDensity * 0.65) + (spatial.listenerPos.z + Math.sin(crAngleR) * crDist) * (vegDensity * 0.65),
+      rPos.z * (riverProx * 0.55) + (spatial.listenerPos.z + Math.sin(crAngleR) * crDist) * (1 - riverProx * 0.55),
       now,
     );
     const cricketTimeMul = 0.55 + night * 0.85;
     const cricketSwell = 0.78 + 0.22 * Math.sin(t * 0.42);
-    const cricketBase = Math.pow(vegDensity, 1.15) * (0.048 * cricketTimeMul) * cricketSwell * jungleRainMute * fogDamp * waterfallMask;
+    const cricketBase = Math.pow(habitatRichness, 1.1) * (0.050 * cricketTimeMul) * cricketSwell * jungleRainMute * fogDamp * waterfallMask;
     this.cricketsL.gain.setTargetAtTime(cricketBase, now, 0.42);
     this.cricketsR.gain.setTargetAtTime(cricketBase * (0.85 + 0.25 * Math.cos(t * 0.31)), now, 0.42);
+
+    // Cigarras diurnas nas copas densas (Quesada gigas): ativas com sol/calor em mata fechada
+    this.setNodePos(
+      this.cicadasPanner,
+      foliageAnchor.x * 0.55 + (spatial.listenerPos.x + Math.cos(t * 0.08 + 1.4) * 14) * 0.45,
+      spatial.listenerPos.y + 6.0,
+      foliageAnchor.z * 0.55 + (spatial.listenerPos.z + Math.sin(t * 0.08 + 1.4) * 14) * 0.45,
+      now,
+    );
+    const dayWarmth = Math.max(0, 1 - night * 1.25);
+    const cicadaSwell = 0.55 + 0.45 * Math.sin(t * 0.24 + 0.5);
+    const cicadaGain = Math.pow(vegDensity, 1.25) * dayWarmth * lowlandFactor * 0.036 * cicadaSwell * jungleRainMute * fogDamp * waterfallMask;
+    this.cicadas.gain.setTargetAtTime(cicadaGain, now, 0.55);
+
+    // Insetos ribeirinhos ancorados diretamente no leito/margem do rio (intensificam perto da água)
+    this.setNodePos(
+      this.riverInsectsPanner,
+      rPos.x + Math.cos(t * 0.35) * 4.5,
+      rPos.y + 1.2,
+      rPos.z + Math.sin(t * 0.35) * 4.5,
+      now,
+    );
+    const riverInsectGain = Math.pow(riverProx, 1.15) * (0.044 + night * 0.022) * (0.72 + 0.28 * Math.sin(t * 0.62)) * jungleRainMute * fogDamp * waterfallMask;
+    this.riverInsects.gain.setTargetAtTime(riverInsectGain, now, 0.4);
 
     const sabanaAngle = -t * 0.14 + 0.9;
     this.setNodePos(
@@ -686,26 +805,27 @@ export class Ambience {
     this.canyonReverbSend.gain.setTargetAtTime(0.06 + canyonFactor * 0.48 + altNorm * 0.14, now, 0.45);
     this.echoSend.gain.setTargetAtTime(0.08 + canyonFactor * 0.42 + summitFactor * 0.12, now, 0.45);
 
-    // 7. Fauna 3D responsiva à vegetação densa: pássaros amazônicos, grilos de sub-bosque e rãs noturnas
+    // 7. Fauna 3D responsiva à vegetação densa e rios: pássaros amazônicos, grilos e rãs ribeirinhas
     if (t > this.nextBird) {
-      if (altNorm < 0.72 && night < 0.78 && vegDensity > 0.08) {
-        const birdAmp = (0.38 + vegDensity * 0.82) * fogDamp * (1 - night * 0.62) * jungleRainMute * waterfallMask;
-        this.amazonBird3D(canyonFactor, birdAmp, vegDensity, foliageAnchor);
+      if (altNorm < 0.72 && night < 0.78 && habitatRichness > 0.08) {
+        const birdAmp = (0.38 + habitatRichness * 0.84) * fogDamp * (1 - night * 0.62) * jungleRainMute * waterfallMask;
+        this.amazonBird3D(canyonFactor, birdAmp, habitatRichness, foliageAnchor, riverProx);
       }
-      const baseGap = 4.9 - vegDensity * 3.5 + (altNorm > 0.45 ? 2.4 : 0);
-      this.nextBird = t + Math.max(1.0, baseGap) + Math.random() * (3.6 - vegDensity * 1.4);
+      const baseGap = 4.9 - habitatRichness * 3.5 + (altNorm > 0.45 ? 2.4 : 0);
+      this.nextBird = t + Math.max(0.95, baseGap) + Math.random() * (3.5 - habitatRichness * 1.4);
     }
     if (t > this.nextCricket) {
-      if (altNorm < 0.68 && vegDensity > 0.22 && rainAmt < 0.65) {
-        const crAmp = (0.35 + vegDensity * 0.85) * (0.65 + night * 0.55) * fogDamp * waterfallMask;
-        this.cricketChirp3D(canyonFactor, crAmp, vegDensity, foliageAnchor);
+      if (altNorm < 0.68 && habitatRichness > 0.20 && rainAmt < 0.65) {
+        const crAmp = (0.35 + habitatRichness * 0.85) * (0.65 + night * 0.55) * fogDamp * waterfallMask;
+        this.cricketChirp3D(canyonFactor, crAmp, habitatRichness, foliageAnchor);
       }
-      const crGap = 3.4 - vegDensity * 2.2 - night * 0.6;
-      this.nextCricket = t + Math.max(0.7, crGap) + Math.random() * 2.2;
+      const crGap = 3.3 - habitatRichness * 2.2 - night * 0.6;
+      this.nextCricket = t + Math.max(0.65, crGap) + Math.random() * 2.1;
     }
-    if (night > 0.35 && altNorm < 0.65 && vegDensity > 0.18 && t > this.nextNightFrog) {
-      this.nightFrog3D(canyonFactor, night * (0.45 + vegDensity * 0.75) * fogDamp * waterfallMask);
-      this.nextNightFrog = t + Math.max(1.1, 2.5 - vegDensity * 1.1) + Math.random() * 2.8;
+    if (night > 0.32 && altNorm < 0.65 && (riverProx > 0.22 || vegDensity > 0.25) && t > this.nextNightFrog) {
+      const frogBoost = Math.max(vegDensity * 0.75, riverProx * 1.05);
+      this.nightFrog3D(canyonFactor, night * (0.42 + frogBoost * 0.75) * fogDamp * waterfallMask);
+      this.nextNightFrog = t + Math.max(1.0, 2.4 - frogBoost * 1.15) + Math.random() * 2.6;
     }
 
     // 8. Trilha procedural com eco no cânion
@@ -721,12 +841,13 @@ export class Ambience {
     if (Math.random() < 0.25) this.trickleFilter.frequency.setValueAtTime(900 + Math.random() * 2600, now);
   }
 
-  /** Cantos de aves amazónicas y guayanesas posicionados en 3D en las copas (Campanero, Turpial, Guacamaya, Gallito). */
+  /** Cantos de aves amazónicas y guayanesas posicionados en 3D (Campanero, Turpial, Guacamaya, Gallito, Cristofué). */
   private amazonBird3D(
     canyonFactor: number,
     ampScale = 1.0,
     vegDensity = 0.6,
     foliageAnchor?: { x: number; y: number; z: number },
+    riverProx = 0.0,
   ) {
     const ctx = this.ctx!;
     const now = ctx.currentTime;
@@ -744,7 +865,29 @@ export class Ambience {
     p.connect(this.master);
     if (canyonFactor > 0.15) p.connect(this.canyonReverbSend);
 
-    const species = Math.floor(Math.random() * 4);
+    const species = riverProx > 0.4 && Math.random() < 0.34 ? 4 : Math.floor(Math.random() * 5);
+    if (species === 4) {
+      // Cristofué / Bem-te-vi venezuelano (Pitangus sulphuratus) — canto característico próximo a rios e morichais
+      const syllables = [
+        { dt: 0.0, f0: 1920, f1: 2180, dur: 0.09 },
+        { dt: 0.12, f0: 2100, f1: 2420, dur: 0.08 },
+        { dt: 0.23, f0: 2680, f1: 1840, dur: 0.20 },
+      ];
+      for (const s of syllables) {
+        const t0 = now + s.dt;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(s.f0, t0);
+        o.frequency.exponentialRampToValueAtTime(s.f1, t0 + s.dur);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(0.056 * ampScale, t0 + 0.014);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + s.dur);
+        o.connect(g); g.connect(p);
+        o.start(t0); o.stop(t0 + s.dur + 0.03);
+      }
+      return;
+    }
     if (species === 0) {
       // Pájaro campanero (Procnias albus): timbre metálico cristalino icónico del Escudo Guayanés
       const o1 = ctx.createOscillator();

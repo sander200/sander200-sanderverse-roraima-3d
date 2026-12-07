@@ -300,6 +300,7 @@ export class PhotoModeController {
 
   private buildUI() {
     this.ui.innerHTML = `
+      <button type="button" id="photo-close-x" aria-label="Cerrar modo foto">✕</button>
       <button type="button" class="photo-toggle" id="photo-collapse">▾ Ocultar cámara cinematográfica</button>
       <div class="photo-dock" id="photo-dock">
         <div class="photo-row photo-row-top">
@@ -444,6 +445,7 @@ export class PhotoModeController {
 
     (this.ui.querySelector('#photo-snap') as HTMLButtonElement).onclick = () => this.capture();
     (this.ui.querySelector('#photo-exit') as HTMLButtonElement).onclick = () => this.onExit();
+    (this.ui.querySelector('#photo-close-x') as HTMLButtonElement).onclick = () => this.onExit();
     collapseBtn.onclick = () => {
       this.collapsed = !this.collapsed;
       dock.hidden = this.collapsed;
