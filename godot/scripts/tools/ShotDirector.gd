@@ -54,6 +54,10 @@ func _ready() -> void:
 			main.hud.set_hud_visible(args.get("hud", "0") == "1")
 		if args.get("touch", "") == "1":
 			main.hud.touch.visible = true
+		if args.has("kit"):
+			var kit := main.get_node_or_null("FieldKit")
+			if kit and kit.has_method("demo"):
+				kit.demo(str(args["kit"]))
 	for i in frames:
 		await get_tree().process_frame
 	var img := get_viewport().get_texture().get_image()

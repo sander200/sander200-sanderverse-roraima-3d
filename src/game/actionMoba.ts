@@ -74,6 +74,8 @@ interface HostileUnit {
   attackCd: number;
   speed: number;
   detectRange: number;
+  lastX: number;
+  lastZ: number;
   visionRing: THREE.Mesh;
   aoeRing?: THREE.Mesh;
   aoePos?: THREE.Vector3;
@@ -648,16 +650,16 @@ export class ActionMobaDirector {
     }
 
     // 4. Enemigos Tácticos (Sicarios de Caimán, Jefe Caimán en Isla Ratón y Tótems de Doña Bárbara)
-    this.spawnEnemy('playa_sicario_1', 'caiman_playa', 'sicario', 'Sicario del Mercurio', 6, 398, 55, 4.1, 20);
-    this.spawnEnemy('playa_sicario_2', 'caiman_playa', 'sicario', 'Vigía de Caimán', 14, 388, 55, 4.3, 20);
+    this.spawnEnemy('playa_sicario_1', 'caiman_playa', 'sicario', 'Sicario del Mercurio', 6, 398, 55, 4.1, 52);
+    this.spawnEnemy('playa_sicario_2', 'caiman_playa', 'sicario', 'Vigía de Caimán', 14, 388, 55, 4.3, 52);
 
     this.spawnEnemy('totem_amarre_1', 'barbara_ritual', 'totem', 'Tótem de Amarre I', -60, 381, 45, 0, 22);
     this.spawnEnemy('totem_amarre_2', 'barbara_ritual', 'totem', 'Tótem de Amarre II', -75, 389, 45, 0, 22);
     this.spawnEnemy('totem_amarre_3', 'barbara_ritual', 'totem', 'Tótem de Amarre III', -66, 372, 45, 0, 22);
 
-    this.spawnEnemy('isla_caiman_boss', 'caiman_isla', 'caiman_boss', 'Caimán · Patrón del Mercurio', CAIMAN_ISLA_POS.x, CAIMAN_ISLA_POS.z, 175, 4.9, 28);
-    this.spawnEnemy('isla_sicario_1', 'caiman_isla', 'sicario', 'Escolta de Caimán', CAIMAN_ISLA_POS.x - 8, CAIMAN_ISLA_POS.z + 5, 65, 4.4, 24);
-    this.spawnEnemy('isla_sicario_2', 'caiman_isla', 'sicario', 'Escolta de Caimán', CAIMAN_ISLA_POS.x + 8, CAIMAN_ISLA_POS.z - 5, 65, 4.4, 24);
+    this.spawnEnemy('isla_caiman_boss', 'caiman_isla', 'caiman_boss', 'Caimán · Patrón del Mercurio', CAIMAN_ISLA_POS.x, CAIMAN_ISLA_POS.z, 175, 4.9, 64);
+    this.spawnEnemy('isla_sicario_1', 'caiman_isla', 'sicario', 'Escolta de Caimán', CAIMAN_ISLA_POS.x - 8, CAIMAN_ISLA_POS.z + 5, 65, 4.4, 58);
+    this.spawnEnemy('isla_sicario_2', 'caiman_isla', 'sicario', 'Escolta de Caimán', CAIMAN_ISLA_POS.x + 8, CAIMAN_ISLA_POS.z - 5, 65, 4.4, 58);
 
     // 5. Balsas Mineras en el Río Carrao/Churún + Lancha Perseguidora de Caimán
     const bargeSpots: [number, number, number][] = [
@@ -762,6 +764,8 @@ export class ActionMobaDirector {
       attackCd: 1.4,
       speed,
       detectRange,
+      lastX: x,
+      lastZ: z,
       visionRing,
       aoeRing,
       aoePos: new THREE.Vector3(),
@@ -1006,6 +1010,35 @@ export class ActionMobaDirector {
     }
   }
 
+  /** Golpe vindo do nunchaku, da pimenta ou do estilingue. Sem sangue. */
+  applyExternalHit(x: number, z: number, radius: number, dmg: number, knock: number, stun: number): number {
+    let n = 0;
+    for (const e of this.enemies) {
+      if (!e.alive || !e.active || e.kind === 'totem') continue;
+      const dx = e.pos.x - x;
+      const dz = e.pos.z - z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > radius) continue;
+      n++;
+      e.hp = Math.max(0, e.hp - dmg);
+      const len = dist || 1;
+      e.pos.x += (dx / len) * knock;
+      e.pos.z += (dz / len) * knock;
+      if (stun > 0) {
+        e.state = 'stun';
+        e.stateTimer = Math.max(e.stateTimer, stun);
+      }
+      this.spawnFx(e.pos, 0xffb15a, 1.6, 0.22);
+      if (e.hp <= 0) {
+        e.alive = false;
+        e.active = false;
+        e.mesh.visible = false;
+        this.checkEncounterCleared(e.encounter);
+      }
+    }
+    return n;
+  }
+
   private hurtPlayer(player: PlayerController, rawDmg: number, reason: string) {
     if (player.iFrame > 0) return;
     const dmg = Math.round(rawDmg * (this.barbaraBlessing ? 0.72 : 1.0));
@@ -1016,7 +1049,7 @@ export class ActionMobaDirector {
     this.cb.onHitAudio(true);
     this.cb.toast(`💥 ${reason} (-${dmg} vida)`, 2200);
     if (this.hp <= 0) {
-      this.hp = 75;
+      this.hp = 0;
       this.cb.onPlayerDefeated();
     }
   }
@@ -1113,7 +1146,7 @@ export class ActionMobaDirector {
       if (inCanoe && !this.triggeredRiverChase && player.pos.z < 210 && player.pos.z > -90) {
         this.triggeredRiverChase = true;
         this.chaseSkiffActive = true;
-        this.chaseSkiffTimer = 26;
+        this.chaseSkiffTimer = 52;
         this.chaseSkiff.visible = true;
         this.chaseSkiff.position.set(player.pos.x + 8, WATER_Y, player.pos.z + 26);
         this.cb.onStartEncounter('caiman_rio');
@@ -1226,9 +1259,11 @@ export class ActionMobaDirector {
       // Unidades móviles: Sicarios y Caimán Jefe
       if (!inCanoe && isPlaying && distP < effectiveDetect) {
         e.state = 'chase';
-      } else if (e.state === 'chase' && (this.inStealth || distP > e.detectRange * 1.45 || inCanoe)) {
+        e.lastX = player.pos.x;
+        e.lastZ = player.pos.z;
+      } else if (e.state === 'chase' && (this.inStealth || distP > e.detectRange * 3.6 || inCanoe)) {
         e.state = 'alert';
-        e.stateTimer = 2.6;
+        e.stateTimer = 16;
       }
 
       const ringMat = e.visionRing.material as THREE.MeshBasicMaterial;
@@ -1255,7 +1290,13 @@ export class ActionMobaDirector {
         anyAlert = true;
         ringMat.color.setHex(0xf59e0b);
         e.stateTimer -= dt;
-        e.yaw += dt * 1.4;
+        const lx = e.lastX - e.pos.x;
+        const lz = e.lastZ - e.pos.z;
+        if (Math.hypot(lx, lz) > 2.2) {
+          e.yaw = Math.atan2(lx, lz);
+          e.pos.x += Math.sin(e.yaw) * e.speed * 0.7 * dt;
+          e.pos.z += Math.cos(e.yaw) * e.speed * 0.7 * dt;
+        } else e.yaw += dt * 0.8;
         if (e.stateTimer <= 0) e.state = 'patrol';
       } else {
         ringMat.color.setHex(0x9ca3af);

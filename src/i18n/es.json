@@ -44,7 +44,27 @@
     "rightsTitle": "Derechos",
     "tech": "Tecnología",
     "tribute": "Canaima y los nombres pemón son lugares y cultura reales. El juego es un homenaje, no un producto oficial del parque.",
-    "localOnly": "Eliminar borra solo el perfil local (localStorage, IndexedDB y Preferences del aparato, si existen). Este proyecto no tiene cuenta en un servidor."
+    "localOnly": "Eliminar borra solo el perfil local (localStorage, IndexedDB y Preferences del aparato, si existen). Este proyecto no tiene cuenta en un servidor.",
+    "kit": {
+      "nunchaku": "Nunchaku",
+      "sling": "Honda",
+      "pepper": "Ají",
+      "stones": "Piedras",
+      "hp": "Vida",
+      "combo": "Golpe",
+      "stun": "Aturdido",
+      "blind": "El ají ciega al grupo un instante. Da para atacar o irse.",
+      "truck": "El vehículo se detiene. Sin explosión, sin sangre.",
+      "noPepper": "Sin ají. Las plantas están en la sabana.",
+      "noStone": "Sin piedra. Hay guijarros en el suelo.",
+      "pickupPepper": "Ají nativo. +2",
+      "pickupStone": "Piedras del suelo. +4",
+      "checkpoint": "Fogata segura",
+      "respawn": "Despiertas en la última fogata. La búsqueda sigue.",
+      "waypoint": "Ruta marcada",
+      "unknown": "Lugar aún no visto",
+      "map": "Mapa"
+    }
   },
   "intro": [
     "<b>Sanderverse: Aventuras Monte Roraima</b>",
@@ -298,5 +318,18 @@
     "luz_cima.1": "Debajo escribió una sola palabra: Wazacá.",
     "wazaca_llega.0": "El tocón del Wazacá… del tamaño de una casa, convertido en piedra. El haz sale de su corazón.",
     "primer_hallazgo.0": "Luna diría: foto, no lo toques. Llévate solo fotos, deja solo huellas."
+  },
+  "geo": {
+    "camp": "Campamento de Canaima",
+    "village": "Aldea",
+    "laguna": "Laguna de Canaima",
+    "auyan": "Auyantepui",
+    "kavak": "Cueva Kavak",
+    "aponguao": "Salto Aponguao",
+    "kama": "Salto Kama",
+    "tek": "Río Tek / Kukenán",
+    "paraitepuy": "Paraitepuy",
+    "kukenan": "Kukenán-tepui",
+    "roraima": "Monte Roraima"
   }
 }

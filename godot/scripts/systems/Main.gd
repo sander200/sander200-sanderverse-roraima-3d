@@ -93,7 +93,12 @@ func _ready() -> void:
 	hud.touch.attack_pressed.connect(_on_attack)
 	hud.touch.run_toggled.connect(func(on): player.running = on)
 	hud.touch.tool_pressed.connect(player.toggle_flashlight)
-	hud.touch.map_pressed.connect(func(): hud.big_map.visible = not hud.big_map.visible)
+	hud.touch.map_pressed.connect(func():
+		var kit := get_node_or_null("FieldKit")
+		if kit and kit.has_method("toggle_map"):
+			kit.toggle_map()
+		else:
+			hud.big_map.visible = not hud.big_map.visible)
 	hud.touch.pause_pressed.connect(func(): _pause(true))
 	hud.new_game.connect(_on_new_game)
 	hud.continue_game.connect(_on_continue)
@@ -107,6 +112,11 @@ func _ready() -> void:
 	encounters.name = "Encounters"
 	add_child(encounters)
 	encounters.setup(self)
+	var field_kit := preload("res://scripts/systems/FieldKit.gd").new()
+	field_kit.name = "FieldKit"
+	add_child(field_kit)
+	field_kit.setup(self)
+	hud.touch.weapon_pressed.connect(field_kit.set_weapon)
 	cine_cam = Camera3D.new(); cine_cam.fov = 55.0; cine_cam.far = 2500.0; add_child(cine_cam)
 	for n in [world, atmo, player, story, spatial_audio, daynight]:
 		n.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -476,7 +486,11 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("interact"):
 		_on_action()
 	elif e.is_action_pressed("map"):
-		hud.big_map.visible = not hud.big_map.visible
+		var kit_map := get_node_or_null("FieldKit")
+		if kit_map and kit_map.has_method("toggle_map"):
+			kit_map.toggle_map()
+		else:
+			hud.big_map.visible = not hud.big_map.visible
 	elif e.is_action_pressed("tool"):
 		player.toggle_flashlight()
 	elif e.is_action_pressed("journal"):
@@ -493,14 +507,13 @@ func _on_action() -> void:
 func _on_attack() -> void:
 	if state != "play":
 		return
+	var kit := get_node_or_null("FieldKit")
+	if kit and kit.has_method("use_primary"):
+		kit.use_primary()
+		AudioManager.play_sfx("ui", -10.0)
+		return
 	if not player.try_attack():
 		return
-	AudioManager.play_sfx("ui", -10.0)
-	var enc := get_node_or_null("Encounters")
-	if enc and enc.has_method("on_attack"):
-		var msg: String = enc.on_attack(player.global_position)
-		if msg != "":
-			hud.toast(msg, 2.6)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT:

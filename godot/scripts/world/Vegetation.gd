@@ -136,7 +136,7 @@ func _grass(density: float) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = GrassShader
 	var chunk := 40.0
-	var per_chunk := int(1650 * density)
+	var per_chunk := int(700 * density)
 	var cx := -Terrain.HALF
 	while cx < Terrain.HALF:
 		var cz := -Terrain.HALF

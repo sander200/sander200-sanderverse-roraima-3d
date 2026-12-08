@@ -4,8 +4,8 @@ extends RefCounted
 ## Uma área pequena e bem acabada: Laguna de Canaima → rio Carrao/Churún →
 ## Ilha Ratón → mirante Laime → La Rampa → topo do Auyantepui (Wazacá).
 
-const HALF := 200.0            # mundo jogável: x,z em [-200, 200]
-const RES := 1.25              # metros por vértice
+const HALF := 320.0            # mundo jogável mais largo, rumo à escala do web
+const RES := 2.0               # metros por vértice (a malha continua na mesma ordem de tamanho)
 const WATER_Y := 0.0
 
 const MESAS := [
@@ -13,11 +13,13 @@ const MESAS := [
 	{"name": "Kurún-tepui", "c": Vector2(-150, -55), "r": Vector2(48, 38), "h": 52.0, "wob": 0.05},
 	{"name": "Kusarí-tepui", "c": Vector2(-158, 112), "r": Vector2(38, 56), "h": 44.0, "wob": 0.05},
 	{"name": "Nonoy-tepui", "c": Vector2(158, 58), "r": Vector2(46, 42), "h": 50.0, "wob": 0.05},
-	{"name": "Monte Roraima", "c": Vector2(140, 158), "r": Vector2(48, 34), "h": 92.0, "wob": 0.02},
+	{"name": "Kukenán-tepui", "c": Vector2(175, 55), "r": Vector2(42, 32), "h": 78.0, "wob": 0.03},
+	{"name": "Monte Roraima", "c": Vector2(248, 22), "r": Vector2(58, 42), "h": 98.0, "wob": 0.02},
 	{"name": "Morro da Sabana", "c": Vector2(108, 78), "r": Vector2(16, 11), "h": 24.0, "wob": 0.04},
 	{"name": "Morro do Kama", "c": Vector2(168, 40), "r": Vector2(18, 12), "h": 30.0, "wob": 0.04},
 ]
 const RIVER := [Vector2(-2, 92), Vector2(14, 60), Vector2(2, 26), Vector2(-14, -4), Vector2(4, -34), Vector2(20, -62), Vector2(25, -84), Vector2(26, -100)]
+const TEK := [Vector2(210, 8), Vector2(206, 36), Vector2(200, 70), Vector2(192, 110), Vector2(184, 150)]
 const LAGUNA := {"c": Vector2(0, 130), "r": 46.0}
 const POZA := {"c": Vector2(26, -103), "r": 11.0}
 const MIRADOR := {"c": Vector2(62, -72), "h": 12.0, "s": 15.0}
@@ -109,6 +111,17 @@ static func height(x: float, z: float) -> float:
 				var cw := absf(z - cz)
 				if cw < 2.6:
 					h = lerpf(h, H - 34.0, 1.0 - smoothstep(1.4, 2.6, cw))
+	# Rio Tek / Kukenán, entre o Kukenán e o Roraima
+	var dtek := 1e9
+	var tp := Vector2(x, z)
+	for i in TEK.size() - 1:
+		var a: Vector2 = TEK[i]
+		var b: Vector2 = TEK[i + 1]
+		var ab := b - a
+		var u := clampf((tp - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+		dtek = minf(dtek, tp.distance_to(a + ab * u))
+	if dtek < 16.0:
+		h = lerpf(-1.2, h, smoothstep(2.4, 16.0, dtek))
 	# rio, laguna e poza
 	var dr := dist_to_river(x, z)
 	h = lerpf(-2.5, h, smoothstep(2.0, 13.0, dr))
@@ -126,7 +139,7 @@ static func height(x: float, z: float) -> float:
 			on_mesa = true
 			break
 	if not on_mesa:
-		h += smoothstep(170.0, 200.0, edge) * 14.0
+		h += smoothstep(270.0, 320.0, edge) * 14.0
 	return h
 
 static func moisture(x: float, z: float) -> float:

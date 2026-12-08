@@ -5,6 +5,7 @@ extends Control
 
 signal action_pressed
 signal attack_pressed
+signal weapon_pressed(id: String)
 signal jump_pressed
 signal run_toggled(on: bool)
 signal tool_pressed
@@ -22,6 +23,7 @@ var pressed_btn := {}
 var run_on := false
 var action_label := ""
 var action_ready := false
+var weapon_id := "nunchaku"
 const STICK_R := 90.0
 
 func _ready() -> void:
@@ -36,6 +38,9 @@ func _layout() -> void:
 	buttons = {
 		"action": {"c": Vector2(s.x - 190 * u, s.y - 175 * u), "r": 74 * u, "icon": "✋"},
 		"attack": {"c": Vector2(s.x - 310 * u, s.y - 230 * u), "r": 62 * u, "icon": "ATK"},
+		"w_nunchaku": {"c": Vector2(s.x * 0.5 - 70 * u, s.y - 78 * u), "r": 28 * u, "icon": "N"},
+		"w_sling": {"c": Vector2(s.x * 0.5, s.y - 78 * u), "r": 28 * u, "icon": "E"},
+		"w_pepper": {"c": Vector2(s.x * 0.5 + 70 * u, s.y - 78 * u), "r": 28 * u, "icon": "P"},
 		"jump":   {"c": Vector2(s.x - 80 * u, s.y - 270 * u), "r": 56 * u, "icon": "⤒"},
 		"run":    {"c": Vector2(s.x - 330 * u, s.y - 95 * u), "r": 52 * u, "icon": "»"},
 		"tool":   {"c": Vector2(s.x - 80 * u, s.y - 110 * u), "r": 46 * u, "icon": "☀"},
@@ -109,6 +114,15 @@ func _press(b: String) -> void:
 	match b:
 		"action": action_pressed.emit()
 		"attack": attack_pressed.emit()
+		"w_nunchaku":
+			weapon_id = "nunchaku"
+			weapon_pressed.emit("nunchaku")
+		"w_sling":
+			weapon_id = "sling"
+			weapon_pressed.emit("sling")
+		"w_pepper":
+			weapon_id = "pepper"
+			weapon_pressed.emit("pepper")
 		"jump":
 			Input.action_press("jump")
 			jump_pressed.emit()
@@ -133,6 +147,10 @@ func _action_word() -> String:
 	if GameState.lang == "es":
 		return "Acción"
 	return "Ação"
+
+func set_weapon(id: String) -> void:
+	weapon_id = id
+	queue_redraw()
 
 func _attack_word() -> String:
 	if GameState.lang == "en":
@@ -165,6 +183,8 @@ func _draw() -> void:
 		var bg := Color(0.08, 0.12, 0.16, 0.72)
 		if k == "attack":
 			bg = Color(0.72, 0.22, 0.16, 0.92)
+		elif str(k).begins_with("w_") and str(k).ends_with(weapon_id):
+			bg = Color(0.72, 0.28, 0.16, 0.95)
 		elif k == "action" and action_ready:
 			bg = Color(0.98, 0.78, 0.28, 0.9)
 		if on:

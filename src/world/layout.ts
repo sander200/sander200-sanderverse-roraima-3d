@@ -10,7 +10,30 @@ export const MESAS: Mesa[] = [
   { name: 'Kurún-tepui', x: -300, z: -120, rx: 90, rz: 70, h: 115, rot: 0.5 },
   { name: 'Kusarí-tepui', x: -330, z: 230, rx: 70, rz: 110, h: 95, rot: -0.3 },
   { name: 'Nonoy-tepui', x: 320, z: 170, rx: 85, rz: 75, h: 105, rot: 0.8 },
+  // Gran Sabana oriental: Kukenán a oeste do Roraima, como na fronteira tríplice.
+  { name: 'Kukenán-tepui', x: 268, z: 78, rx: 78, rz: 58, h: 132, rot: 0.15, apron: 0.2 },
+  { name: 'Monte Roraima', x: 392, z: 28, rx: 96, rz: 70, h: 158, rot: -0.08, apron: 0.18 },
 ];
+
+/** Rio Tek / Kukenán: nasce entre os dois tepuis e corre para o norte. */
+export const TEK: [number, number][] = [
+  [330, 8], [324, 48], [318, 90], [312, 132], [300, 170], [286, 210],
+];
+
+/** Marcos com posição relativa fiel (escala de jogo, não GIS). +Z = norte. */
+export const PLACES = {
+  camp: { x: -34, z: 436 },
+  village: { x: -70, z: 470 },
+  laguna: { x: 0, z: 330 },
+  auyan: { x: 60, z: -400 },
+  kavak: { x: 48, z: 214 },
+  aponguao: { x: 96, z: 36 },
+  kama: { x: 188, z: -8 },
+  tek: { x: 318, z: 96 },
+  paraitepuy: { x: 300, z: 196 },
+  kukenan: { x: 268, z: 78 },
+  roraima: { x: 392, z: 28 },
+};
 
 // Río Carrao → Churún (desde la Laguna de Canaima hasta la poza del Salto Ángel)
 export const RIVER: [number, number][] = [

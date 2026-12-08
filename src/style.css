@@ -596,4 +596,64 @@ table.keys td:first-child { color: var(--gold); font-weight: 700; }
   white-space: nowrap;
 }
 
+#kit-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 16;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  pointer-events: auto;
+  background: rgba(12, 8, 6, 0.72);
+  border: 1px solid rgba(243, 215, 154, 0.45);
+  border-radius: 999px;
+  padding: 4px 8px;
+}
+#kit-bar button { padding: 6px 10px; border-radius: 999px; font-size: 12px; }
+#kit-bar button.on { background: #b5462e; color: #fff; }
+#kit-counts { font-size: 12px; padding: 0 6px; white-space: nowrap; }
+#kit-compass {
+  position: fixed;
+  top: calc(78px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: rgba(12, 8, 6, 0.7);
+  border-radius: 999px;
+  padding: 4px 12px;
+  pointer-events: none;
+}
+#kit-arrow { display: inline-block; color: #f3d79a; font-size: 18px; }
+#kit-reticle {
+  position: fixed;
+  left: 50%;
+  top: 46%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border: 2px solid #f3d79a;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 12;
+}
+#kit-fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 30; }
+#atlas { position: fixed; inset: 0; z-index: 28; background: #102018; }
+#atlas canvas { width: 100%; height: 100%; touch-action: none; }
+#atlas-close { position: absolute; top: 16px; right: 16px; z-index: 2; }
+#atlas-card {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  background: rgba(12, 8, 6, 0.85);
+  border: 1px solid #f3d79a;
+  padding: 10px 14px;
+  border-radius: 10px;
+  max-width: 360px;
+}
+
 

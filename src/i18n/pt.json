@@ -44,7 +44,27 @@
     "rightsTitle": "Direitos",
     "tech": "Tecnologia",
     "tribute": "Canaima e os nomes pemón são lugares e cultura reais. O jogo é uma homenagem, não um produto oficial do parque.",
-    "localOnly": "A exclusão apaga só o perfil local (localStorage, IndexedDB e Preferences do aparelho, se existirem). Não há backend de conta neste projeto."
+    "localOnly": "A exclusão apaga só o perfil local (localStorage, IndexedDB e Preferences do aparelho, se existirem). Não há backend de conta neste projeto.",
+    "kit": {
+      "nunchaku": "Nunchaku",
+      "sling": "Estilingue",
+      "pepper": "Pimenta",
+      "stones": "Pedras",
+      "hp": "Vida",
+      "combo": "Golpe",
+      "stun": "Atordoado",
+      "blind": "A pimenta cega o grupo por um instante. Dá para atacar ou sair.",
+      "truck": "O veículo para. Sem explosão, sem sangue.",
+      "noPepper": "Sem pimenta. Os pés de pimenta nativa estão na savana.",
+      "noStone": "Sem pedra. Há seixos no chão.",
+      "pickupPepper": "Pimenta nativa. +2",
+      "pickupStone": "Pedras do chão. +4",
+      "checkpoint": "Fogueira segura",
+      "respawn": "Você acorda na última fogueira. A busca continua.",
+      "waypoint": "Rota marcada",
+      "unknown": "Lugar ainda não visto",
+      "map": "Mapa"
+    }
   },
   "intro": [
     "<b>Sanderverse: Aventuras Monte Roraima</b>",
@@ -298,5 +318,18 @@
     "luz_cima.1": "Embaixo ele escreveu uma palavra só: Wazacá.",
     "wazaca_llega.0": "O toco do Wazacá… do tamanho de uma casa, virado em pedra. O feixe sai do coração dele.",
     "primer_hallazgo.0": "A Luna diria: foto, não toque. Leve só fotos, deixe só pegadas."
+  },
+  "geo": {
+    "camp": "Acampamento de Canaima",
+    "village": "Aldeia",
+    "laguna": "Laguna de Canaima",
+    "auyan": "Auyantepui",
+    "kavak": "Cueva Kavak",
+    "aponguao": "Salto Aponguao",
+    "kama": "Salto Kama",
+    "tek": "Rio Tek / Kukenán",
+    "paraitepuy": "Paraitepuy",
+    "kukenan": "Kukenán-tepui",
+    "roraima": "Monte Roraima"
   }
 }
