@@ -400,8 +400,8 @@ beaconGem.position.y = 1.95;
 beacon.add(beaconBeam, beaconGem); scene.add(beacon);
 
 // ---------- Estado de juego ----------
-type Mode = 'menu' | 'cine' | 'play' | 'pause' | 'panel' | 'dialogue' | 'foto' | 'fin';
-let mode: Mode = 'menu';
+type Mode = 'intro' | 'menu' | 'cine' | 'play' | 'pause' | 'panel' | 'dialogue' | 'foto' | 'fin';
+let mode: Mode = 'intro';
 let panelReturnMode: Mode = 'play';
 let elapsed = 0;
 let safePos = new THREE.Vector3(); let safeTimer = 0; let creatureTimer = 45; let creatureOff = 0;
@@ -968,7 +968,7 @@ function restorePosition() {
   touch.setCanoe(p.canoe.inside);
 }
 function savePosition() {
-  if (mode === 'menu') return;
+  if (mode === 'menu' || mode === 'intro') return;
   save.pos = { x: player.pos.x, z: player.pos.z, yaw: player.yaw, canoe: { x: canoeState.x, z: canoeState.z, yaw: canoeState.yaw, inside: canoeState.inside } };
   persist();
 }
@@ -984,6 +984,95 @@ function beginPlay() {
     setTimeout(() => hud.toast('Sigue la <b>columna dorada</b> o busca <b>pistas y Pruebas de Luz</b> por la sabana.', 6000), 4200);
   } else if (save.objective > 0) setTimeout(() => talk('bienvenida_vuelta'), 600);
 }
+
+// ---------- Intro cinematográfico (antes do menu) ----------
+const introScreen = $('#intro-screen');
+const introVideo = $<HTMLVideoElement>('#intro-video');
+const introSkipBtn = $<HTMLButtonElement>('#intro-skip');
+const introUnmuteBtn = $<HTMLButtonElement>('#intro-unmute');
+const introHintEl = $('#intro-hint');
+const replayIntroBtn = $<HTMLButtonElement>('#btn-replay-intro');
+let introActive = false;
+let introFinishing = false;
+let introStartedAt = 0;
+
+function finishIntroVideo(immediate = false) {
+  if (!introActive && !immediate) return;
+  if (introFinishing && !immediate) return;
+  introFinishing = true;
+  introActive = false;
+  const revealMenu = () => {
+    try { introVideo.pause(); introVideo.currentTime = 0; } catch {}
+    introScreen.hidden = true;
+    introScreen.classList.remove('fading');
+    introUnmuteBtn.hidden = true;
+    introFinishing = false;
+    if (mode === 'intro') {
+      mode = 'menu';
+      showScreen('#menu', true);
+    }
+  };
+  if (immediate) {
+    revealMenu();
+  } else {
+    introScreen.classList.add('fading');
+    setTimeout(revealMenu, 420);
+  }
+}
+
+async function playIntroVideo(userGesture = false) {
+  introFinishing = false;
+  introActive = true;
+  introStartedAt = performance.now();
+  mode = 'intro';
+  showScreen('#menu', false);
+  audio.suspend();
+  introScreen.classList.remove('fading');
+  introScreen.hidden = false;
+  introUnmuteBtn.hidden = true;
+  try {
+    introVideo.currentTime = 0;
+  } catch {}
+  introVideo.muted = false;
+  try {
+    await introVideo.play();
+  } catch {
+    if (userGesture) {
+      finishIntroVideo(true);
+      return;
+    }
+    // Navegador bloqueou autoplay com áudio: inicia sem som e mostra botão de ativar áudio
+    introVideo.muted = true;
+    try {
+      await introVideo.play();
+      if (introActive) introUnmuteBtn.hidden = false;
+    } catch {
+      finishIntroVideo(true);
+    }
+  }
+}
+
+introVideo.addEventListener('ended', () => finishIntroVideo(false));
+introVideo.addEventListener('error', () => finishIntroVideo(true));
+introUnmuteBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  introVideo.muted = false;
+  introUnmuteBtn.hidden = true;
+  introVideo.play().catch(() => {});
+});
+introSkipBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  finishIntroVideo(false);
+});
+window.addEventListener('keydown', (e) => {
+  if (!introActive || introFinishing) return;
+  if (e.repeat) return;
+  if (performance.now() - introStartedAt < 450) return;
+  e.preventDefault();
+  finishIntroVideo(false);
+});
+replayIntroBtn.onclick = () => { playIntroVideo(true); };
+
 $('#btn-start').onclick = () => startGame(true);
 $('#btn-continue').hidden = !loadSave();
 $('#btn-continue').onclick = () => startGame(false);
@@ -1049,6 +1138,10 @@ const applyTranslations = () => {
   $('.chapter').textContent = s.chapter;
   $('#btn-start').textContent = s.startBtn;
   $('#btn-continue').textContent = s.continueBtn;
+  replayIntroBtn.textContent = i18n.textLang === 'pt-BR' ? '🎬 Rever Intro' : i18n.textLang === 'en-US' ? '🎬 Watch Intro' : '🎬 Ver Intro';
+  introSkipBtn.textContent = i18n.textLang === 'pt-BR' ? 'Pular intro ⏭' : i18n.textLang === 'en-US' ? 'Skip intro ⏭' : 'Omitir intro ⏭';
+  introUnmuteBtn.textContent = i18n.textLang === 'pt-BR' ? '🔊 Ativar som' : i18n.textLang === 'en-US' ? '🔊 Unmute' : '🔊 Activar sonido';
+  introHintEl.textContent = i18n.textLang === 'pt-BR' ? 'Pressione qualquer tecla ou o botão para pular' : i18n.textLang === 'en-US' ? 'Press any key or button to skip' : 'Pulsa cualquier tecla o el botón para omitir';
   $('#btn-anime-gallery').textContent = s.postcardsBtn;
   $('#btn-download-godot').textContent = s.downloadGodotBtn;
   $('#btn-controls').textContent = s.controlsBtn;
@@ -1183,7 +1276,7 @@ $('#cine-bars').addEventListener('pointerdown', () => { if (mode === 'cine') rig
 canvas.addEventListener('pointerdown', () => { if (mode === 'cine' && touchActive) rig.skipRail(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { savePosition(); audio.suspend(); if (mode === 'play') pause(); }
-  else if (mode !== 'menu') audio.resume();
+  else if (mode !== 'menu' && mode !== 'intro') audio.resume();
 });
 window.addEventListener('pagehide', savePosition);
 $('#btn-reset').onclick = () => { clearSave(); achievements.clearLocalStore(); location.reload(); };
@@ -2153,4 +2246,9 @@ window.__sv = {
 $('#loading').hidden = true;
 if (isSoftwareGl) afterDraw(tick);
 else requestAnimationFrame(tick);
-if (params.has('autostart')) startGame(true);
+if (params.has('autostart')) {
+  finishIntroVideo(true);
+  startGame(true);
+} else {
+  playIntroVideo(false);
+}

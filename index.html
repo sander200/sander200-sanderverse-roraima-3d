@@ -41,7 +41,16 @@
 <body class="allow-portrait">
   <canvas id="game"></canvas>
 
-  <div id="menu" class="screen">
+  <div id="intro-screen" class="screen">
+    <video id="intro-video" playsinline webkit-playsinline preload="auto" src="./assets/intro/sanderverse_intro.mp4"></video>
+    <button type="button" id="intro-unmute" hidden>🔊 Activar sonido</button>
+    <div class="intro-bottom-bar">
+      <span id="intro-hint">Pulsa cualquier tecla o el botón para omitir</span>
+      <button type="button" id="intro-skip">Omitir intro ⏭</button>
+    </div>
+  </div>
+
+  <div id="menu" class="screen" hidden>
     <img class="menu-bg-art" src="/src/assets/images/salto_angel_anime_1795920461389.jpg" alt="Salto Ángel estilo anime" referrerpolicy="no-referrer" />
     <div class="menu-inner">
       <img src="./logo.svg" alt="Sanderverse: Aventuras Monte Roraima" class="logo" referrerpolicy="no-referrer" />
@@ -49,6 +58,7 @@
       <div class="menu-buttons">
         <button id="btn-start" class="primary">Comenzar travesía</button>
         <button id="btn-continue" hidden>Continuar</button>
+        <button id="btn-replay-intro">🎬 Ver Intro</button>
         <button id="btn-travel-diary">Diario de Viaje</button>
         <button id="btn-anime-gallery">Postales Anime</button>
         <button id="btn-install-app" data-install-app hidden>📲 Instalar App</button>

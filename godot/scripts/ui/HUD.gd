@@ -492,7 +492,7 @@ func show_title() -> void:
 		GameState.lang = "pt" if GameState.lang == "es" else "es"
 		GameState.save_settings(); show_title())
 	_btn(vb, Content.t("settings"), func(): show_settings())
-	if ResourceLoader.exists("res://assets/intro/sanderverse_intro.ogv"):
+	if ResourceLoader.exists("res://assets/intro/sanderverse_intro.ogv") or FileAccess.file_exists("res://assets/intro/sanderverse_intro.ogv"):
 		var intro_lbl := "🎬 Rever Intro" if GameState.lang == "pt" else "🎬 Ver Intro"
 		_btn(vb, intro_lbl, func(): _close_title(); replay_intro.emit())
 	var hint := Label.new(); hint.text = Content.t("controls"); hint.add_theme_font_size_override("font_size", 17)

@@ -19,6 +19,16 @@ button.primary { background: linear-gradient(180deg, #b5462e, #7a3324); border-c
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; font-size: 14px; }
 #loading { background: #0d0806; z-index: 50; }
 .loading-text { font-family: Cinzel, serif; color: var(--gold); letter-spacing: 3px; }
+#intro-screen { background: #000; z-index: 40; opacity: 1; transition: opacity 0.42s ease; }
+#intro-screen.fading { opacity: 0; pointer-events: none; }
+#intro-video { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
+#intro-unmute { position: absolute; top: calc(18px + env(safe-area-inset-top)); right: calc(18px + env(safe-area-inset-right)); z-index: 4; padding: 9px 16px; border-radius: 999px; background: rgba(18, 12, 8, 0.82); border: 1px solid rgba(243, 215, 154, 0.65); color: var(--gold); font-size: 13px; font-weight: 600; backdrop-filter: blur(6px); }
+#intro-unmute:hover { background: rgba(122, 51, 36, 0.92); color: #fff; }
+.intro-bottom-bar { position: absolute; left: calc(18px + env(safe-area-inset-left)); right: calc(18px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 12px; pointer-events: none; }
+#intro-hint { font-size: 13px; color: rgba(246, 230, 196, 0.82); text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9); animation: introPulse 2.4s ease-in-out infinite; }
+#intro-skip { pointer-events: auto; padding: 9px 18px; border-radius: 10px; background: rgba(18, 12, 8, 0.82); border: 1px solid rgba(243, 215, 154, 0.6); color: var(--gold); font-size: 13.5px; font-weight: 700; backdrop-filter: blur(6px); }
+#intro-skip:hover { background: rgba(181, 70, 46, 0.92); color: #fff; border-color: #fff; }
+@keyframes introPulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 0.95; } }
 
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
 #objectives { position: absolute; top: calc(14px + env(safe-area-inset-top)); left: calc(14px + env(safe-area-inset-left)); max-width: 380px; background: linear-gradient(90deg, var(--ink), transparent); padding: 12px 18px; border-left: 3px solid var(--gold); border-radius: 4px; }

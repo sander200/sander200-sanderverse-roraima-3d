@@ -113,16 +113,23 @@ func _ready() -> void:
 	else:
 		_play_intro()
 
+func _load_intro_stream() -> VideoStream:
+	if ResourceLoader.exists(INTRO_VIDEO_PATH):
+		var res := load(INTRO_VIDEO_PATH)
+		if res is VideoStream:
+			return res
+	if FileAccess.file_exists(INTRO_VIDEO_PATH):
+		var theora := VideoStreamTheora.new()
+		theora.file = INTRO_VIDEO_PATH
+		return theora
+	return null
+
 func _play_intro() -> void:
 	if intro_playing:
 		return
-	if not ResourceLoader.exists(INTRO_VIDEO_PATH):
-		push_warning("Intro video not found at %s — skipping to menu" % INTRO_VIDEO_PATH)
-		_to_menu(false)
-		return
-	var stream := load(INTRO_VIDEO_PATH) as VideoStream
+	var stream := _load_intro_stream()
 	if stream == null:
-		push_warning("Intro video failed to load at %s — skipping to menu" % INTRO_VIDEO_PATH)
+		push_warning("Intro video not found or failed to load at %s — skipping to menu" % INTRO_VIDEO_PATH)
 		_to_menu(false)
 		return
 
@@ -137,34 +144,41 @@ func _play_intro() -> void:
 	if spatial_audio:
 		spatial_audio.set_muted(true)
 
-	# CanvasLayer dedicada acima do HUD (layer 20) com fundo preto sólido
+	# CanvasLayer dedicada acima do HUD (layer 20) com container raiz ajustado ao viewport
 	intro_layer = CanvasLayer.new()
 	intro_layer.name = "IntroLayer"
 	intro_layer.layer = 20
 	intro_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(intro_layer)
 
+	var intro_root := Control.new()
+	intro_root.name = "IntroRoot"
+	intro_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	intro_root.size = get_viewport().get_visible_rect().size
+	intro_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	intro_layer.add_child(intro_root)
+
 	var bg := ColorRect.new()
 	bg.name = "IntroBackdrop"
 	bg.color = Color(0.0, 0.0, 0.0, 1.0)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	bg.gui_input.connect(func(e: InputEvent):
 		if intro_playing and not intro_finishing and intro_elapsed >= INTRO_SKIP_GRACE_SEC:
 			if (e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed):
 				_on_intro_finished(true)
 				get_viewport().set_input_as_handled())
-	intro_layer.add_child(bg)
+	intro_root.add_child(bg)
 
 	intro_video = VideoStreamPlayer.new()
 	intro_video.name = "IntroVideo"
 	intro_video.autoplay = false
 	intro_video.loop = false
 	intro_video.expand = true
-	intro_video.set_anchors_preset(Control.PRESET_FULL_RECT)
+	intro_video.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	intro_video.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	intro_video.stream = stream
-	intro_layer.add_child(intro_video)
+	intro_root.add_child(intro_video)
 	intro_video.finished.connect(func(): _on_intro_finished(false))
 
 	intro_skip_label = Label.new()
@@ -172,7 +186,7 @@ func _play_intro() -> void:
 	intro_skip_label.text = "Pressione qualquer tecla, botão ou toque para pular" if GameState.lang == "pt" else "Pulsa cualquier tecla, botón o toca para omitir"
 	intro_skip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	intro_skip_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	intro_skip_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	intro_skip_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	intro_skip_label.offset_bottom = -42
 	intro_skip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	intro_skip_label.modulate = Color(1.0, 0.96, 0.88, 0.0)
@@ -180,20 +194,31 @@ func _play_intro() -> void:
 	intro_skip_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
 	intro_skip_label.add_theme_constant_override("shadow_offset_x", 1)
 	intro_skip_label.add_theme_constant_override("shadow_offset_y", 2)
-	intro_layer.add_child(intro_skip_label)
+	intro_root.add_child(intro_skip_label)
 
 	intro_fade = ColorRect.new()
 	intro_fade.name = "IntroFade"
 	intro_fade.color = Color(0.0, 0.0, 0.0, 1.0)
-	intro_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	intro_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	intro_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	intro_layer.add_child(intro_fade)
+	intro_root.add_child(intro_fade)
 
 	# Aguarda 1 frame para o mundo 3D/minimapa terminarem o boot antes do 1º frame do vídeo
 	await get_tree().process_frame
 	if not intro_playing or intro_video == null or not is_instance_valid(intro_video):
 		return
+	intro_root.size = get_viewport().get_visible_rect().size
 	intro_video.play()
+	await get_tree().process_frame
+	if not intro_playing or intro_video == null or not is_instance_valid(intro_video):
+		return
+	if not intro_video.is_playing():
+		intro_video.play()
+	if not intro_video.is_playing():
+		push_warning("Intro video stream did not start playback — falling back to menu")
+		_cleanup_intro()
+		_to_menu(false)
+		return
 	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.tween_property(intro_fade, "color:a", 0.0, 0.35)
 
