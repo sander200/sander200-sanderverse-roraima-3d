@@ -48,6 +48,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_ensure_actions()
 	var q: String = GameState.settings["quality"]
+	# Força alta no mobile
+	if OS.has_feature("mobile") or OS.has_feature("android"):
+		q = "alto"
 	_apply_quality(q)
 	world = WorldScript.new(); world.name = "World"; add_child(world)
 	world.build(q)
@@ -224,10 +227,14 @@ func _cleanup_intro() -> void:
 func _apply_quality(q: String) -> void:
 	var vp := get_viewport()
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	# Força qualidade alta no mobile para visual mais agradável
+	var is_mobile := OS.has_feature("mobile") or OS.has_feature("android")
+	if is_mobile:
+		q = "alto"  # força alta no celular
 	vp.scaling_3d_scale = {"baixo": 0.67, "medio": 0.85, "alto": 1.0}.get(q, 0.85)
 	vp.msaa_3d = Viewport.MSAA_DISABLED if q == "baixo" else Viewport.MSAA_2X
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q != "baixo" else Viewport.SCREEN_SPACE_AA_DISABLED
-	if not OS.has_feature("mobile"):
+	if not is_mobile:
 		vp.scaling_3d_scale = 1.0 if q != "baixo" else 0.75
 
 func _ensure_actions() -> void:
