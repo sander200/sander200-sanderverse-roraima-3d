@@ -240,7 +240,7 @@ func _build_forensic_clues() -> void:
 		add_child(root)
 
 		var marker := MeshInstance3D.new()
-		var mm := OctahedronMesh.new()
+		var mm := SphereMesh.new()
 		mm.radius = 0.26
 		mm.height = 0.52
 		marker.mesh = mm

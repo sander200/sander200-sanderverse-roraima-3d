@@ -466,7 +466,7 @@ func _update_amazon_birds(delta: float, habitat_richness: float) -> void:
 		for _i in frames:
 			var sample := 0.0
 			if st["active"] > 0.0:
-				var progress := 1.0 - (st["active"] / maxf(st["dur"], 0.01))
+				var progress: float = 1.0 - (st["active"] / maxf(st["dur"], 0.01))
 				var env := sin(clampf(progress, 0.0, 1.0) * PI)
 				var sp: int = st["species"]
 				var freq: float = st["base_freq"]
@@ -485,7 +485,7 @@ func _update_amazon_birds(delta: float, habitat_richness: float) -> void:
 						freq *= 1.04
 						env = sin(((progress - 0.24) / 0.20) * PI) * 0.85
 					elif progress > 0.52:
-						var tail := (progress - 0.52) / 0.48
+						var tail: float = (progress - 0.52) / 0.48
 						freq *= 1.24 - 0.16 * tail
 						env = sin(clampf(tail, 0.0, 1.0) * PI)
 					else:

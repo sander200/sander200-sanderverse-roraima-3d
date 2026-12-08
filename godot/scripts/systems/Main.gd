@@ -411,7 +411,7 @@ func end_cinematic() -> void:
 # ------------------------------------------------------------------ entrada
 func _unhandled_input(e: InputEvent) -> void:
 	if intro_playing:
-		var is_skip_input := (
+		var is_skip_input: bool = (
 			(e is InputEventKey and e.pressed and not e.echo)
 			or (e is InputEventMouseButton and e.pressed)
 			or (e is InputEventScreenTouch and e.pressed)
@@ -479,7 +479,7 @@ func _process(delta: float) -> void:
 		_update_discovery_pois(delta)
 	# Áudio 3D posicional dinâmico responsivo à altitude do Monte Roraima e cânions
 	if player:
-		var ppos := player.global_position
+		var ppos: Vector3 = player.global_position
 		var dist_river := Terrain.dist_to_river(ppos.x, ppos.z)
 		var canyon := clampf(1.0 - dist_river / 38.0, 0.0, 1.0) if ppos.z < 10.0 and ppos.z > -110.0 else 0.0
 		if ppos.y > 22.0 and ppos.y < 64.0:
