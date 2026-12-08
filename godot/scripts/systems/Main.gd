@@ -112,7 +112,7 @@ func _play_intro() -> void:
 	intro_video.offset_right = 0
 	intro_video.offset_bottom = 0
 	
-	var path := "res://assets/intro/sanderverse_intro.mp4"
+	var path := "res://assets/intro/sanderverse_intro.ogv"
 	if ResourceLoader.exists(path):
 		intro_video.stream = load(path)
 	else:
