@@ -158,7 +158,18 @@ func _make_terrain_mat() -> ShaderMaterial:
 	return mat
 
 func _build_terrain() -> void:
-	var mat := _make_terrain_mat()
+	var mat: Material
+	var is_mobile := OS.has_feature("mobile") or OS.has_feature("android")
+	if is_mobile:
+		# Fallback simples e colorido para mobile (shader complexo pode falhar)
+		var sm := StandardMaterial3D.new()
+		sm.albedo_texture = load("res://assets/textures/savanna_albedo.jpg")
+		sm.albedo_color = Color(0.85, 0.72, 0.42)  # sabana dourada
+		sm.roughness = 0.85
+		sm.vertex_color_use_as_albedo = true
+		mat = sm
+	else:
+		mat = _make_terrain_mat()
 	terrain_mat = mat
 	var chunk := 32
 	var cz := 0
