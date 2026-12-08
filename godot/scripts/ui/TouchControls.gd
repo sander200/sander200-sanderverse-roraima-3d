@@ -124,15 +124,15 @@ func _draw() -> void:
 		draw_circle(stick_origin + off, 38.0, Color(1, 1, 1, 0.55))
 	else:
 		var hint := Vector2(size.x * 0.13, size.y * 0.74)
-		draw_arc(hint, STICK_R * 0.8, 0, TAU, 48, Color(1, 1, 1, 0.22), 2.0)
-		draw_circle(hint, 30.0, Color(1, 1, 1, 0.15))
+		draw_arc(hint, STICK_R * 0.8, 0, TAU, 48, Color(1, 1, 1, 0.45), 2.0)
+		draw_circle(hint, 30.0, Color(1, 1, 1, 0.35))
 	for k in buttons:
 		var b: Dictionary = buttons[k]
 		if k == "action" and not action_visible:
 			continue
 		var c: Vector2 = b["c"]; var r: float = b["r"]
 		var on: bool = (k == "run" and run_on) or pressed_btn.values().has(k)
-		var bg := Color(0.98, 0.78, 0.28, 0.85) if k == "action" else Color(0.08, 0.12, 0.16, 0.5)
+		var bg := Color(0.98, 0.78, 0.28, 0.85) if k == "action" else Color(0.08, 0.12, 0.16, 0.75)
 		if on: bg = Color(0.98, 0.6, 0.2, 0.9)
 		draw_circle(c, r, bg)
 		draw_arc(c, r, 0, TAU, 40, Color(1, 1, 1, 0.7), 2.5)

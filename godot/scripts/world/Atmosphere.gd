@@ -55,7 +55,7 @@ const PRESETS := {
 		"sun": 0.72, "sun_col": Color(0.76, 0.82, 0.90),
 		"turbidity": 38.0, "mie": 0.022, "sky_energy": 0.62,
 		"rain": 0.60, "wind": 0.90,
-		"fogc": Color(0.62, 0.68, 0.74), "amb": 0.68,
+		"fogc": Color(0.72, 0.76, 0.80), "amb": 0.68,
 	},
 }
 
@@ -95,8 +95,8 @@ func build(q: String) -> void:
 	env.tonemap_white = 6.5
 	env.adjustment_enabled = true
 	env.adjustment_brightness = 1.02
-	env.adjustment_contrast = 1.06
-	env.adjustment_saturation = 1.08
+	env.adjustment_contrast = 1.14
+	env.adjustment_saturation = 1.22
 
 	# SDFGI (Signed Distance Field Global Illumination - Forward+)
 	env.sdfgi_enabled = q != "baixo"
@@ -143,7 +143,7 @@ func build(q: String) -> void:
 	env.fog_light_color = Color(0.95, 0.86, 0.74, 1.0)
 	env.fog_light_energy = 1.05
 	env.fog_sun_scatter = 0.46
-	env.fog_density = 0.0036
+	env.fog_density = 0.0018
 	env.fog_sky_affect = 0.14
 	env.fog_aerial_perspective = 0.50
 	env.fog_height = 6.5
@@ -151,7 +151,7 @@ func build(q: String) -> void:
 
 	# VolumetricFog global Forward+ (haces dorados y bruma tropical)
 	env.volumetric_fog_enabled = q != "baixo"
-	env.volumetric_fog_density = 0.0044 if q == "alto" else 0.0030
+	env.volumetric_fog_density = 0.0022 if q == "alto" else 0.0015
 	env.volumetric_fog_albedo = Color(0.96, 0.90, 0.82)
 	env.volumetric_fog_emission = Color(0.08, 0.06, 0.04)
 	env.volumetric_fog_emission_energy = 0.65
