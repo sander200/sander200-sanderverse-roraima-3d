@@ -16,6 +16,12 @@ static func key_for(name: String) -> String:
 	if "ramón" in n or "ramon" in n: return "ramon"
 	if "ernesto" in n: return "ernesto"
 	if "sander" in n: return "sander"
+	if "krim" in n: return "krim"
+	if "lucha" in n: return "lucha"
+	if "luna" in n: return "luna"
+	if "kai" in n or n == "kai": return "kai"
+	if "caim" in n: return "caiman"
+	if "montiel" in n: return "montiel"
 	return "unknown"
 
 func set_who(name: String) -> void:
@@ -25,6 +31,15 @@ func set_who(name: String) -> void:
 	col = COLORS.get(k, Color(0.3, 0.3, 0.35))
 	var p := "res://assets/ui/portrait_%s.png" % k
 	tex = load(p) if ResourceLoader.exists(p) else null
+	if tex == null:
+		var sheet := "res://assets/sprites/%s-sheet.png" % k
+		if ResourceLoader.exists(sheet):
+			var atlas := AtlasTexture.new()
+			var full: Texture2D = load(sheet)
+			atlas.atlas = full
+			var cell := Vector2(full.get_width() / 4.0, full.get_height() / 3.0)
+			atlas.region = Rect2(Vector2.ZERO, cell)
+			tex = atlas
 	queue_redraw()
 
 func _draw() -> void:

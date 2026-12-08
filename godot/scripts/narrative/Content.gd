@@ -204,9 +204,84 @@ const UI := {
 	"chapter_complete": {"es": "Capítulo III completado", "pt": "Capítulo III concluído"},
 }
 
+const EN := {
+	"new": "New game",
+	"continue": "Continue",
+	"lang": "Language",
+	"tbc": "Continued in the next chapter…",
+	"your_choices": "Your choices (they change Chapter IV):",
+	"keep": "Keep exploring",
+	"decision_toast": "Your choice changes what comes next…",
+	"talk": "Talk to",
+	"photo": "Photograph",
+	"board": "Board the curiara",
+	"leave": "Land at Isla Ratón",
+	"rotate": "Turn the Mawari stone",
+	"crystal": "Take or leave the light crystal",
+	"altar": "Wake the Wazacá altar",
+	"found": "Photo taken:",
+	"objective": "Objective",
+	"jump": "Jump",
+	"action": "Action",
+	"run": "Run",
+	"stamina": "Stamina",
+	"pause": "Pause",
+	"resume": "Back to the game",
+	"menu": "Main menu",
+	"controls": "WASD/arrows: move · Mouse: camera · Shift: run · Space: jump · E: action · G: attack · M: map · Esc: pause",
+	"weather_sol": "Hard sun.",
+	"weather_nublado": "Clouds move in.",
+	"weather_niebla": "Fog drops. Follow the beam of light.",
+	"weather_lluvia": "A shower arrives.",
+	"storm": "Storm. The crystal draws the lightning.",
+	"no_stamina": "No strength left. You slip. Rest and try again.",
+	"respawn": "Careful: you return to the last safe place.",
+	"tool": "Flashlight",
+	"map": "Map",
+	"settings": "Settings",
+	"sensitivity": "Camera sensitivity",
+	"invert": "Invert vertical axis",
+	"deadzone": "Joystick dead zone",
+	"textsize": "Text size",
+	"vibration": "Vibration",
+	"reduce_motion": "Reduce camera motion",
+	"quality": "Graphics quality",
+	"gallery": "Gallery",
+	"decisions": "Choices",
+	"inventory": "Pack",
+	"loading": "Loading the Gran Sabana…",
+	"skip": "Tap to skip",
+	"chapter_complete": "Chapter III complete",
+}
+
+const OBJ_EN := {
+	"hablar_nayara": "Talk to Nayara on the beach of Laguna de Canaima",
+	"subir_curiara": "Board the curiara at the lagoon dock",
+	"navegar": "Paddle the Carrao and the Churún up to Isla Ratón",
+	"mirador": "Walk the forest to Mirador Laime",
+	"abuelo": "Talk to grandfather Ramón at the viewpoint",
+	"enigma": "Puzzle: turn the Mawari stones so the light reaches the altar",
+	"fin": "Look at Kerepakupai Vená",
+	"rampa": "Climb La Rampa (the steps spend stamina)",
+	"cima": "Cross the summit following the beam of light",
+	"cristales": "Crystal valley: decide what to do with the light crystal",
+	"wazaca": "Reach the ruins of the Wazacá tree, where the beam begins",
+	"despertar": "Wake the altar",
+}
+
 func t(key: String) -> String:
+	if GameState.lang == "en" and EN.has(key):
+		return str(EN[key])
 	var e: Dictionary = UI.get(key, {})
-	return str(e.get(GameState.lang, e.get("es", key)))
+	return str(e.get(GameState.lang, e.get("pt", e.get("es", key))))
 
 func tr_dict(d: Dictionary) -> String:
-	return str(d.get(GameState.lang, d.get("es", "")))
+	if GameState.lang == "en":
+		return str(d.get("en", d.get("pt", d.get("es", ""))))
+	return str(d.get(GameState.lang, d.get("pt", d.get("es", ""))))
+
+func objective_text(index: int) -> String:
+	var o: Dictionary = OBJECTIVES[index]
+	if GameState.lang == "en":
+		return str(OBJ_EN.get(str(o["id"]), o.get("pt", "")))
+	return tr_dict(o)

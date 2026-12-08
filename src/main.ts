@@ -48,6 +48,8 @@ import { ContextualHintSystem } from './game/hints';
 import { WeatherParticleManager } from './world/weatherParticles';
 import { i18n, type LangCode } from './game/i18n';
 import { ActionMobaDirector, BARBARA_POS } from './game/actionMoba';
+import { FieldKit } from './game/fieldkit';
+import { PLACES } from './world/layout';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/examples/jsm/postprocessing/SSAOPass.js';
@@ -232,20 +234,25 @@ const actionMoba = new ActionMobaDirector({
     canoeState.speed = 0;
     touch.setCanoe(false);
     rig.mode = 'hombro';
-    if (safePos.lengthSq() > 1) player.pos.copy(safePos);
+    if (fieldKit) fieldKit.respawnAt(player);
+    else if (safePos.lengthSq() > 1) player.pos.copy(safePos);
     else player.pos.set(POI.start.x, heightAt(POI.start.x, POI.start.z), POI.start.z);
     player.vel.set(0, 0, 0);
-    hud.toast('🩹 Sander retrocede a cubierto y recupera el aliento. Usa la maleza (<b>C</b>) y esquiva (<b>X</b>).', 4800);
+    actionMoba.hp = actionMoba.maxHp;
   },
   onHitAudio: (heavy) => audio.chime(heavy),
   onThunderAudio: () => audio.thunder(false),
 });
 scene.add(actionMoba.group);
+let fieldKit: FieldKit | null = null;
+fieldKit = new FieldKit(scene, actionMoba, html => hud.toast(html, 2800), params.get('shot') || '');
 actionMoba.syncState(save.mysteryClues, save.ambushesCleared, save.flags.barbara === 'aliada');
 
 hud.onCastSkill = (skill) => {
   if (mode !== 'play') return;
-  if (skill === 'strike') actionMoba.castStrike(player, canoeState.inside);
+  if (skill === 'strike') {
+    if (!fieldKit?.usePrimary(player, input)) actionMoba.castStrike(player, canoeState.inside);
+  }
   else if (skill === 'terrain') actionMoba.castTerrainSkill(player, canoeState.inside);
   else if (skill === 'dash') actionMoba.castDash(player, canoeState.inside);
   else if (skill === 'kai') actionMoba.castKai(player, canoeState.inside);
@@ -431,7 +438,7 @@ let caimanInteractTimer = 0;
 const CAIMAN_INTERACT_DUR = 2.4;
 const triggerCaimanPickup = (dur = CAIMAN_INTERACT_DUR) => { caimanInteractTimer = dur; };
 const outfit = () => OUTFITS.find(o => o.id === save.outfit) ?? OUTFITS[0];
-const persist = () => writeSave(save);
+const persist = () => { fieldKit?.saveInto(save); writeSave(save); };
 
 function updateDiaryButtons() {
   const count = (save.journal ?? []).length;
@@ -926,6 +933,7 @@ function exitCanoe() {
 // ---------- Menús ----------
 const showScreen = (id: string, v: boolean) => { $(id).hidden = !v; };
 function startGame(fresh: boolean) {
+  fieldKit?.load(save);
   if (fresh) {
     clearSave(); save = newSave(); achievements.syncFromLocalStorage(save); updateDiaryButtons(); collectibles.forEach(c => (c.grp.visible = true)); canteen.visible = true;
     expedition.cancelTrial(); expedition.syncFound(save.relics, save.trials);
@@ -1225,6 +1233,19 @@ window.addEventListener('resize', () => {
 
 // ---------- Bucle ----------
 const clock = new THREE.Clock();
+function objectiveTarget(): { x: number; z: number; name: string } | null {
+  const i = save.objective ?? 0;
+  const steps: { x: number; z: number; name: string }[] = [
+    { x: POI.nayara.x, z: POI.nayara.z, name: 'Nayara' },
+    { x: POI.canoeStart.x, z: POI.canoeStart.z, name: 'Curiara' },
+    { x: POI.isla.x, z: POI.isla.z, name: 'Isla Ratón' },
+    { x: POI.abuelo.x, z: POI.abuelo.z, name: 'Ramón' },
+    { x: PLACES.kavak.x, z: PLACES.kavak.z, name: 'Kavak' },
+    { x: PLACES.roraima.x, z: PLACES.roraima.z, name: 'Roraima' },
+  ];
+  return steps[Math.min(i, steps.length - 1)] ?? null;
+}
+
 function zoneName(x: number, z: number) {
   if (rampInfo(x, z).d < 7) return 'La Rampa';
   if (Math.hypot(x - SUMMIT.wazaca.x, z - SUMMIT.wazaca.z) < 35) return 'Ruinas del Wazacá';
@@ -1259,7 +1280,7 @@ function tick() {
   }
   if (mode === 'play' && input.hit('KeyQ')) triggerExplorerPulse();
   if (mode === 'play' && input.hit('KeyV')) setScenicDrawerOpen(Boolean(scenicDrawerEl.hidden));
-  if (mode === 'play' && input.hit('KeyM')) hud.showMap = !hud.showMap;
+  if (mode === 'play' && input.hit('KeyM')) fieldKit?.toggleMap();
   if (mode === 'play' && input.hit('KeyT')) {
     const next = weather.advancePhase();
     syncTimeBtn();
@@ -1863,6 +1884,22 @@ function tick() {
 
     krimSprite.update(dt, t, camera, krimSpeed);
     krimSprite.updateHeadMarker(dt, player.pos, camera, isDialogueOpen, 3.5);
+  }
+  if (fieldKit) {
+    const goal = objectiveTarget();
+    if (goal) fieldKit.setObjective(goal.x, goal.z, goal.name);
+    if (fieldKit.update(dt, player, input, mode === 'play')) {
+      input.pressed.delete('KeyF');
+      input.pressed.delete('KeyG');
+    }
+    if (fieldKit.pendingDeath) {
+      fieldKit.pendingDeath = false;
+      actionMoba.hp = 0;
+      fieldKit.respawnAt(player);
+      actionMoba.hp = actionMoba.maxHp;
+    }
+    const bar = document.getElementById('kit-bar');
+    if (bar) bar.hidden = mode !== 'play';
   }
   const tacState = actionMoba.update(dt, t, player, input, canoeState.inside, mode === 'play');
   if (mode === 'play') {

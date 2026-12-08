@@ -210,6 +210,14 @@ func _update_frame(delta: float) -> void:
 				y = -0.06
 			else:
 				col = 0
+		"strike":
+			if has_act:
+				target_tex = _tex_actions
+				row = 1
+				col = 0
+			else:
+				col = 2
+			y = 0.02
 		"swim":
 			if sprite_id in ["sander", "ramon", "luna", "montiel", "ernesto", "caiman"] and _tex_swim != null:
 				target_tex = _tex_swim

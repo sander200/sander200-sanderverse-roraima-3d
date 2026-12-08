@@ -70,6 +70,7 @@ func _ready() -> void:
 	touch = TouchScript.new(); touch.name = "Touch"; root.add_child(touch)
 	# Força controles de toque em mobile (Android/iOS) e web mobile
 	touch.visible = true  # força controles sempre visíveis
+	var is_mobile := OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("web_android") or OS.has_feature("web_ios")
 	if is_mobile:
 		touch.mouse_filter = Control.MOUSE_FILTER_STOP
 	fade = ColorRect.new(); fade.color = Color(0, 0, 0, 0); fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -376,15 +377,34 @@ func _next_line() -> void:
 		dialogue_finished.emit()
 		if cb.is_valid(): cb.call()
 		return
-	var line: Array = queue.pop_front()
-	var who: String = line[0]
-	var txt: String = line[2] if GameState.lang == "pt" and line.size() > 2 else line[1]
+	var line = queue.pop_front()
+	var who := ""
+	var txt := ""
+	var voice := ""
+	if typeof(line) == TYPE_DICTIONARY:
+		who = str(line.get("who", ""))
+		txt = str(line.get("text", ""))
+		voice = str(line.get("voice", ""))
+		if str(line.get("portrait", "")) != "":
+			dlg_portrait.set_who(str(line["portrait"]))
+		else:
+			dlg_portrait.set_who(who)
+	else:
+		var arr: Array = line
+		who = str(arr[0])
+		txt = str(arr[2]) if GameState.lang == "pt" and arr.size() > 2 else str(arr[1])
+		if GameState.lang == "en" and arr.size() > 3:
+			txt = str(arr[3])
+		dlg_portrait.set_who(who)
 	dlg_name.text = who
 	dlg_text.text = txt
 	dlg_text.visible_characters = 0
 	typing = 0.0
 	dlg_hint.visible = false
-	dlg_portrait.set_who(who)
+	var scale := float(GameState.settings.get("subtitle_scale", 1.0))
+	dlg_text.add_theme_font_size_override("normal_font_size", int(26 * scale))
+	if voice != "":
+		AudioManager.play_voice(voice)
 	AudioManager.play_sfx("static" if who.begins_with("Radio") else "ui", -14.0 if not who.begins_with("Radio") else -10.0)
 
 func advance_dialogue() -> void:
@@ -438,6 +458,34 @@ func choose(dec: Dictionary, cb: Callable) -> void:
 	choice_panel.position = (root.size - choice_panel.size) * 0.5
 	(choice_box.get_child(0) as Button).grab_focus()
 
+func choose_raw(title: String, options: Array, cb: Callable) -> void:
+	choice_active = true
+	set_hud_visible(false)
+	for c in choice_box.get_children():
+		c.queue_free()
+	choice_title.text = title
+	for i in options.size():
+		var opt: Dictionary = options[i]
+		var b := Button.new()
+		b.text = str(opt.get("label", ""))
+		b.custom_minimum_size = Vector2(760, 76)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var idx := i
+		b.pressed.connect(func():
+			choice_panel.visible = false
+			choice_active = false
+			set_hud_visible(true)
+			AudioManager.play_sfx("decision", -4.0)
+			choice_made.emit(idx)
+			cb.call(idx))
+		choice_box.add_child(b)
+	choice_panel.visible = true
+	await get_tree().process_frame
+	choice_panel.reset_size()
+	choice_panel.position = (root.size - choice_panel.size) * 0.5
+	if choice_box.get_child_count() > 0:
+		(choice_box.get_child(0) as Button).grab_focus()
+
 # ------------------------------------------------------------------ menus
 func _menu_panel(title: String) -> Array:
 	var bg := ColorRect.new(); bg.color = Color(0.02, 0.04, 0.06, 0.55); bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -488,9 +536,8 @@ func show_title() -> void:
 		first = _btn(vb, Content.t("continue"), func(): _close_title(); continue_game.emit())
 	var nb := _btn(vb, Content.t("new"), func(): _close_title(); new_game.emit())
 	if first == null: first = nb
-	_btn(vb, Content.t("lang"), func():
-		GameState.lang = "pt" if GameState.lang == "es" else "es"
-		GameState.save_settings(); show_title())
+	_btn(vb, _lang_label(), func():
+		GameState.cycle_lang(); show_title())
 	_btn(vb, Content.t("settings"), func(): show_settings())
 	if ResourceLoader.exists("res://assets/intro/sanderverse_intro.ogv"):
 		var intro_lbl := "🎬 Rever Intro" if GameState.lang == "pt" else "🎬 Ver Intro"
@@ -516,9 +563,8 @@ func toggle_pause(open: bool) -> void:
 	var b := _btn(vb, Content.t("resume"), func(): resume.emit())
 	_btn(vb, Content.t("gallery") + " · " + Content.t("decisions"), func(): show_journal())
 	_btn(vb, Content.t("settings"), func(): show_settings())
-	_btn(vb, Content.t("lang"), func():
-		GameState.lang = "pt" if GameState.lang == "es" else "es"
-		GameState.save_settings(); settings_changed.emit(); toggle_pause(true))
+	_btn(vb, _lang_label(), func():
+		GameState.cycle_lang(); settings_changed.emit(); toggle_pause(true))
 	_btn(vb, Content.t("menu"), func(): to_menu.emit())
 	b.grab_focus()
 
@@ -554,8 +600,106 @@ func show_settings() -> void:
 	q.item_selected.connect(func(i): GameState.set_setting("quality", ["baixo", "medio", "alto"][i]); toast("↻ " + Content.t("quality")))
 	var hq := HBoxContainer.new(); var lq := Label.new(); lq.text = Content.t("quality"); lq.custom_minimum_size = Vector2(330, 0)
 	hq.add_child(lq); hq.add_child(q); vb.add_child(hq)
-	var back := _btn(vb, "OK", func(): settings_panel.queue_free(); settings_panel = null; settings_changed.emit())
+	var lang_btn := OptionButton.new()
+	for pair in [["pt", "Português"], ["es", "Español"], ["en", "English"]]:
+		lang_btn.add_item(pair[1])
+	lang_btn.selected = ["pt", "es", "en"].find(GameState.lang)
+	lang_btn.item_selected.connect(func(i):
+		GameState.lang = ["pt", "es", "en"][i]
+		GameState.save_settings())
+	var hl := HBoxContainer.new()
+	var ll := Label.new()
+	ll.text = I18n.tx("ui.lang", "Idioma")
+	ll.custom_minimum_size = Vector2(330, 0)
+	hl.add_child(ll)
+	hl.add_child(lang_btn)
+	vb.add_child(hl)
+	var ctrl := OptionButton.new()
+	for pair2 in [["auto", "auto"], ["touch", "touch"], ["keys", "keys"]]:
+		ctrl.add_item(pair2[0])
+	var modes := ["auto", "touch", "keys"]
+	ctrl.selected = maxi(0, modes.find(str(GameState.settings.get("controls", "auto"))))
+	ctrl.item_selected.connect(func(i):
+		GameState.set_setting("controls", modes[i])
+		touch.visible = _touch_enabled())
+	var hc := HBoxContainer.new()
+	var lc := Label.new()
+	lc.text = I18n.tx("ui.ctrl", "Controles")
+	lc.custom_minimum_size = Vector2(330, 0)
+	hc.add_child(lc)
+	hc.add_child(ctrl)
+	vb.add_child(hc)
+	_btn(vb, I18n.tx("ui.replay", "Rever introdução"), func():
+		settings_panel.queue_free(); settings_panel = null
+		replay_intro.emit())
+	_btn(vb, I18n.tx("ui.rights", "Direitos"), func(): show_rights())
+	var danger := Label.new()
+	danger.text = I18n.tx("ui.danger", "Zona de perigo")
+	danger.add_theme_color_override("font_color", Color(0.95, 0.45, 0.35))
+	vb.add_child(danger)
+	var help := Label.new()
+	help.text = I18n.plain(I18n.tx("ui.deleteHelp", "")) + "\n" + I18n.plain(I18n.tx("ui.localOnly", ""))
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	help.custom_minimum_size = Vector2(760, 0)
+	vb.add_child(help)
+	var wipe_box := VBoxContainer.new()
+	wipe_box.visible = false
+	var hint := Label.new()
+	hint.text = I18n.tx("ui.deleteType", "")
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.custom_minimum_size = Vector2(760, 0)
+	wipe_box.add_child(hint)
+	var word := LineEdit.new()
+	word.placeholder_text = I18n.tx("ui.deleteWord", "APAGAR")
+	word.custom_minimum_size = Vector2(420, 56)
+	wipe_box.add_child(word)
+	var go := Button.new()
+	go.text = I18n.tx("ui.delete", "Apagar")
+	go.pressed.connect(func():
+		if word.text.strip_edges() != I18n.tx("ui.deleteWord", "APAGAR"):
+			toast(I18n.tx("ui.deleteType", ""), 2.4)
+			return
+		GameState.wipe_all_local()
+		settings_panel.queue_free()
+		settings_panel = null
+		get_tree().reload_current_scene())
+	wipe_box.add_child(go)
+	vb.add_child(wipe_box)
+	_btn(vb, I18n.tx("ui.delete", "Apagar dados locais"), func(): wipe_box.visible = true)
+	var scroll_parent := vb.get_parent()
+	if scroll_parent is PanelContainer:
+		var scroll := ScrollContainer.new()
+		scroll.custom_minimum_size = Vector2(860, mini(760.0, root.size.y * 0.82))
+		vb.reparent(scroll)
+		scroll_parent.add_child(scroll)
+	var back := _btn(vb, I18n.tx("ui.close", "OK"), func(): settings_panel.queue_free(); settings_panel = null; settings_changed.emit())
 	back.grab_focus()
+
+func _lang_label() -> String:
+	var names := {"pt": "Português", "es": "Español", "en": "English"}
+	return I18n.tx("ui.lang", "Idioma") + ": " + str(names.get(GameState.lang, GameState.lang))
+
+func _touch_enabled() -> bool:
+	var mode := str(GameState.settings.get("controls", "auto"))
+	if mode == "keys":
+		return false
+	return true
+
+func show_rights() -> void:
+	if settings_panel:
+		settings_panel.queue_free()
+		settings_panel = null
+	var r := _menu_panel(I18n.tx("ui.rightsTitle", "Direitos"))
+	settings_panel = r[0]
+	var vb: VBoxContainer = r[1]
+	var body := Label.new()
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.custom_minimum_size = Vector2(780, 0)
+	body.text = "© 2026 Beisander Lameda (Sander) — Sanderverse. Todos os direitos reservados.\n© 2026 Beisander Lameda (Sander) — Sanderverse. All rights reserved.\n\nO jogo, a história, os personagens, o logo, a arte e a música “Sanderverse remast3r (Remix)” são de Beisander Lameda (Sander).\n\n" + I18n.tx("ui.tribute", "") + "\n\n" + I18n.tx("ui.tech", "Tecnologia") + "\nGodot Engine — MIT\nThree.js, Vite, Capacitor, TypeScript, Fontsource — ver LICENSES.md\n\n" + I18n.tx("ui.localOnly", "")
+	vb.add_child(body)
+	_btn(vb, I18n.tx("ui.close", "Fechar"), func():
+		settings_panel.queue_free()
+		settings_panel = null)
 
 func show_journal() -> void:
 	if journal_panel: journal_panel.queue_free()

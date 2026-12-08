@@ -90,18 +90,33 @@ func _ready() -> void:
 	player.stamina_changed.connect(hud.set_stamina)
 	hud.touch.player = player
 	hud.touch.action_pressed.connect(_on_action)
+	hud.touch.attack_pressed.connect(_on_attack)
 	hud.touch.run_toggled.connect(func(on): player.running = on)
 	hud.touch.tool_pressed.connect(player.toggle_flashlight)
-	hud.touch.map_pressed.connect(func(): hud.big_map.visible = not hud.big_map.visible)
+	hud.touch.map_pressed.connect(func():
+		var kit := get_node_or_null("FieldKit")
+		if kit and kit.has_method("toggle_map"):
+			kit.toggle_map()
+		else:
+			hud.big_map.visible = not hud.big_map.visible)
 	hud.touch.pause_pressed.connect(func(): _pause(true))
 	hud.new_game.connect(_on_new_game)
 	hud.continue_game.connect(_on_continue)
 	hud.resume.connect(func(): _pause(false))
 	hud.to_menu.connect(func(): _to_menu(true))
 	hud.replay_intro.connect(_play_intro)
-	hud.settings_changed.connect(func(): story.refresh_objective())
 	story = StoryScript.new(); story.name = "Story"; add_child(story)
 	story.setup(self)
+	hud.settings_changed.connect(func(): story.refresh_objective())
+	var encounters := preload("res://scripts/narrative/Encounters.gd").new()
+	encounters.name = "Encounters"
+	add_child(encounters)
+	encounters.setup(self)
+	var field_kit := preload("res://scripts/systems/FieldKit.gd").new()
+	field_kit.name = "FieldKit"
+	add_child(field_kit)
+	field_kit.setup(self)
+	hud.touch.weapon_pressed.connect(field_kit.set_weapon)
 	cine_cam = Camera3D.new(); cine_cam.fov = 55.0; cine_cam.far = 2500.0; add_child(cine_cam)
 	for n in [world, atmo, player, story, spatial_audio, daynight]:
 		n.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -116,16 +131,6 @@ func _ready() -> void:
 func _play_intro() -> void:
 	if intro_playing:
 		return
-	if not ResourceLoader.exists(INTRO_VIDEO_PATH):
-		push_warning("Intro video not found at %s — skipping to menu" % INTRO_VIDEO_PATH)
-		_to_menu(false)
-		return
-	var stream := load(INTRO_VIDEO_PATH) as VideoStream
-	if stream == null:
-		push_warning("Intro video failed to load at %s — skipping to menu" % INTRO_VIDEO_PATH)
-		_to_menu(false)
-		return
-
 	state = "intro"
 	intro_playing = true
 	intro_finishing = false
@@ -134,10 +139,10 @@ func _play_intro() -> void:
 	hud.set_hud_visible(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	AudioManager.stop_ambience()
+	AudioManager.play_theme("intro")
 	if spatial_audio:
 		spatial_audio.set_muted(true)
 
-	# CanvasLayer dedicada acima do HUD (layer 20) com fundo preto sólido
 	intro_layer = CanvasLayer.new()
 	intro_layer.name = "IntroLayer"
 	intro_layer.layer = 20
@@ -145,8 +150,7 @@ func _play_intro() -> void:
 	add_child(intro_layer)
 
 	var bg := ColorRect.new()
-	bg.name = "IntroBackdrop"
-	bg.color = Color(0.0, 0.0, 0.0, 1.0)
+	bg.color = Color(0.02, 0.03, 0.05, 1.0)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	bg.gui_input.connect(func(e: InputEvent):
@@ -156,64 +160,81 @@ func _play_intro() -> void:
 				get_viewport().set_input_as_handled())
 	intro_layer.add_child(bg)
 
-	intro_video = VideoStreamPlayer.new()
-	intro_video.name = "IntroVideo"
-	intro_video.autoplay = false
-	intro_video.loop = false
-	intro_video.expand = true
-	intro_video.set_anchors_preset(Control.PRESET_FULL_RECT)
-	intro_video.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	intro_video.stream = stream
-	intro_layer.add_child(intro_video)
-	intro_video.finished.connect(func(): _on_intro_finished(false))
+	var logo := TextureRect.new()
+	logo.name = "IntroLogo"
+	logo.set_anchors_preset(Control.PRESET_CENTER)
+	logo.offset_left = -280
+	logo.offset_right = 280
+	logo.offset_top = -220
+	logo.offset_bottom = 40
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var logo_path := "res://assets/brand/logo-sanderverse.jpg"
+	if ResourceLoader.exists(logo_path) or FileAccess.file_exists(logo_path):
+		logo.texture = load(logo_path)
+	logo.modulate.a = 0.0
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	intro_layer.add_child(logo)
 
 	intro_skip_label = Label.new()
-	intro_skip_label.name = "IntroSkipLabel"
-	intro_skip_label.text = "Pressione qualquer tecla, botão ou toque para pular" if GameState.lang == "pt" else "Pulsa cualquier tecla, botón o toca para omitir"
+	intro_skip_label.name = "IntroLine"
+	intro_skip_label.text = ""
 	intro_skip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	intro_skip_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	intro_skip_label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	intro_skip_label.offset_bottom = -42
+	intro_skip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	intro_skip_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	intro_skip_label.offset_left = -520
+	intro_skip_label.offset_right = 520
+	intro_skip_label.offset_top = -220
+	intro_skip_label.offset_bottom = -70
 	intro_skip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	intro_skip_label.modulate = Color(1.0, 0.96, 0.88, 0.0)
-	intro_skip_label.add_theme_font_size_override("font_size", 22)
-	intro_skip_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
-	intro_skip_label.add_theme_constant_override("shadow_offset_x", 1)
-	intro_skip_label.add_theme_constant_override("shadow_offset_y", 2)
+	intro_skip_label.add_theme_font_size_override("font_size", 28)
+	intro_skip_label.add_theme_color_override("font_color", Color(0.96, 0.93, 0.84))
 	intro_layer.add_child(intro_skip_label)
 
+	var skip := Label.new()
+	skip.text = I18n.tx("ui.skip", "Toque para pular")
+	skip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	skip.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	skip.offset_bottom = -28
+	skip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	skip.add_theme_font_size_override("font_size", 18)
+	intro_layer.add_child(skip)
+
 	intro_fade = ColorRect.new()
-	intro_fade.name = "IntroFade"
-	intro_fade.color = Color(0.0, 0.0, 0.0, 1.0)
+	intro_fade.color = Color(0, 0, 0, 1)
 	intro_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	intro_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	intro_layer.add_child(intro_fade)
-
-	# Aguarda 1 frame para o mundo 3D/minimapa terminarem o boot antes do 1º frame do vídeo
-	await get_tree().process_frame
-	if not intro_playing or intro_video == null or not is_instance_valid(intro_video):
-		return
-	intro_video.play()
 	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.tween_property(intro_fade, "color:a", 0.0, 0.35)
+	tw.tween_property(intro_fade, "color:a", 0.0, 0.8)
+	tw.parallel().tween_property(logo, "modulate:a", 1.0, 1.2)
+
+const INTRO_TOTAL := 40.0
+
+func _intro_line_for(elapsed: float) -> String:
+	var lines := I18n.intro_lines()
+	if lines.is_empty():
+		return ""
+	if elapsed < 6.0:
+		return ""
+	var idx := int((elapsed - 6.0) / 6.4)
+	idx = clampi(idx, 0, lines.size() - 1)
+	return lines[idx]
 
 func _on_intro_finished(from_skip := false) -> void:
 	if not intro_playing or intro_finishing:
 		return
 	intro_finishing = true
-	var fade_secs := 0.28 if from_skip else 0.45
+	var fade_secs := 0.28 if from_skip else 0.6
 	if intro_fade and is_instance_valid(intro_fade):
-		var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		tw.tween_property(intro_fade, "color:a", 1.0, fade_secs)
-		if intro_video and is_instance_valid(intro_video):
-			tw.tween_property(intro_video, "volume_db", -36.0, fade_secs)
 		await tw.finished
+	AudioManager.stop_theme()
 	_cleanup_intro()
 	_to_menu(true)
 
 func _cleanup_intro() -> void:
-	if intro_video and is_instance_valid(intro_video):
-		intro_video.stop()
 	if intro_layer and is_instance_valid(intro_layer):
 		intro_layer.queue_free()
 	intro_layer = null
@@ -241,7 +262,7 @@ func _ensure_actions() -> void:
 	var keys := {
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN], "move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"jump": [KEY_SPACE], "run": [KEY_SHIFT], "interact": [KEY_E, KEY_ENTER], "pause": [KEY_ESCAPE, KEY_P],
-		"map": [KEY_M], "tool": [KEY_F], "journal": [KEY_TAB, KEY_I],
+		"map": [KEY_M], "tool": [KEY_F], "journal": [KEY_TAB, KEY_I], "attack": [KEY_G],
 		"look_left": [], "look_right": [], "look_up": [], "look_down": [],
 	}
 	var pads := {"jump": JOY_BUTTON_A, "interact": JOY_BUTTON_X, "run": JOY_BUTTON_LEFT_STICK, "pause": JOY_BUTTON_START, "map": JOY_BUTTON_BACK, "tool": JOY_BUTTON_Y, "journal": JOY_BUTTON_RIGHT_SHOULDER}
@@ -365,7 +386,27 @@ func say(key: String, cb := Callable()) -> void:
 	if lines.is_empty():
 		if cb.is_valid(): cb.call()
 		return
-	GameState.mark_seen(key)
+	var spoken: Array = []
+	for i in lines.size():
+		var row: Array = lines[i]
+		var i18n_key := "dlg.%s.%d" % [key, i]
+		var text := I18n.tx(i18n_key, "")
+		if text == "" or text == i18n_key:
+			if GameState.lang == "en" and row.size() > 3:
+				text = str(row[3])
+			elif GameState.lang == "pt" and row.size() > 2:
+				text = str(row[2])
+			else:
+				text = str(row[1])
+		spoken.append({"who": str(row[0]), "text": text, "voice": i18n_key, "portrait": str(row[0])})
+	say_lines(spoken, cb, key)
+
+func say_lines(lines: Array, cb := Callable(), seen_key := "") -> void:
+	if lines.is_empty():
+		if cb.is_valid(): cb.call()
+		return
+	if seen_key != "":
+		GameState.mark_seen(seen_key)
 	var prev := state
 	state = "talk"
 	if player.state != player.S.CANOE:
@@ -375,7 +416,8 @@ func say(key: String, cb := Callable()) -> void:
 		state = "play" if prev != "cine" else "cine"
 		if player.state == player.S.LOCKED and state == "play":
 			player.set_state(player.S.GROUND)
-		if state == "play" and not hud.touch.visible: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if state == "play" and not hud.touch.visible:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		if cb.is_valid(): cb.call())
 
 func decide(id: String, cb: Callable) -> void:
@@ -439,10 +481,16 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if state != "play":
 		return
-	if e.is_action_pressed("interact"):
+	if e.is_action_pressed("attack"):
+		_on_attack()
+	elif e.is_action_pressed("interact"):
 		_on_action()
 	elif e.is_action_pressed("map"):
-		hud.big_map.visible = not hud.big_map.visible
+		var kit_map := get_node_or_null("FieldKit")
+		if kit_map and kit_map.has_method("toggle_map"):
+			kit_map.toggle_map()
+		else:
+			hud.big_map.visible = not hud.big_map.visible
 	elif e.is_action_pressed("tool"):
 		player.toggle_flashlight()
 	elif e.is_action_pressed("journal"):
@@ -455,6 +503,17 @@ func _on_action() -> void:
 		hud.advance_dialogue(); return
 	if state == "play":
 		story.interact()
+
+func _on_attack() -> void:
+	if state != "play":
+		return
+	var kit := get_node_or_null("FieldKit")
+	if kit and kit.has_method("use_primary"):
+		kit.use_primary()
+		AudioManager.play_sfx("ui", -10.0)
+		return
+	if not player.try_attack():
+		return
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
@@ -470,9 +529,9 @@ func _process(delta: float) -> void:
 	if state == "intro":
 		intro_elapsed += delta
 		if intro_skip_label and is_instance_valid(intro_skip_label) and not intro_finishing:
-			var reveal := clampf((intro_elapsed - 0.6) / 0.6, 0.0, 1.0)
-			var pulse := 0.55 + 0.30 * (0.5 + 0.5 * sin(intro_elapsed * 2.4))
-			intro_skip_label.modulate.a = reveal * pulse
+			intro_skip_label.text = _intro_line_for(intro_elapsed)
+		if intro_elapsed >= INTRO_TOTAL and not intro_finishing:
+			_on_intro_finished(false)
 		return
 	if state == "menu":
 		menu_orbit += delta * 0.04
@@ -492,6 +551,9 @@ func _process(delta: float) -> void:
 		if ppos.y > 22.0 and ppos.y < 64.0:
 			canyon = maxf(canyon, 0.55)
 		AudioManager.update_altitude_ambience(ppos.y, canyon, atmo.get_wind_strength())
+	var enc := get_node_or_null("Encounters")
+	if enc and state == "play" and enc.has_method("tick"):
+		enc.tick(delta)
 	story.tick(delta)
 	var reduce: bool = GameState.settings["reduce_motion"]
 	player.camera.fov = lerpf(player.camera.fov, 62.0 + (0.0 if reduce else clampf(Vector2(player.velocity.x, player.velocity.z).length() - 4.0, 0.0, 3.0) * 2.0), 0.1)

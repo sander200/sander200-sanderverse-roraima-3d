@@ -37,6 +37,7 @@ var last_safe := Vector3.ZERO
 var canoe: Node3D
 var current_warned := false
 var exhausted_t := 0.0
+var attack_cd := 0.0
 
 @onready var yaw_node: Node3D = $CamYaw
 @onready var pitch_node: Node3D = $CamYaw/CamPitch
@@ -66,6 +67,14 @@ func set_state(s: int) -> void:
 		return
 	state = s
 	state_changed.emit(S.keys()[s])
+
+func try_attack() -> bool:
+	if state == S.LOCKED or state == S.CLIMB or attack_cd > 0.0:
+		return false
+	attack_cd = 1.1
+	if visual:
+		visual.force("strike")
+	return true
 
 func toggle_flashlight() -> void:
 	flashlight.visible = not flashlight.visible
@@ -108,6 +117,10 @@ func _process(delta: float) -> void:
 
 # ---------------- física ----------------
 func _physics_process(delta: float) -> void:
+	if attack_cd > 0.0:
+		attack_cd = maxf(0.0, attack_cd - delta)
+		if attack_cd <= 0.82 and visual and visual.current == "strike":
+			visual.play("locomotion")
 	match state:
 		S.LOCKED:
 			velocity = velocity.move_toward(Vector3.ZERO, 30.0 * delta)

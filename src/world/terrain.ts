@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { fbm, noise2, smoothstep, lerp, mulberry32 } from './noise';
-import { MESAS, RIVER, LAGUNA, POZA, MIRADOR, POI, WORLD_SIZE, TRAILS } from './layout';
+import { MESAS, RIVER, LAGUNA, POZA, MIRADOR, POI, WORLD_SIZE, TRAILS, TEK } from './layout';
 import { createInstancedLOD, type LODController } from './lod';
 
 function distToSegment(px: number, pz: number, ax: number, az: number, bx: number, bz: number) {
@@ -160,6 +160,13 @@ export function heightAt(x: number, z: number): number {
     const k = 1 - smoothstep(4, 8.5, ri.d);
     h = lerp(h, rh, k);
   }
+
+  // Rio Tek / Kukenán, entre o Kukenán-tepui e o Roraima
+  let dtek = Infinity;
+  for (let i = 0; i < TEK.length - 1; i++) {
+    dtek = Math.min(dtek, distToSegment(x, z, TEK[i][0], TEK[i][1], TEK[i + 1][0], TEK[i + 1][1]));
+  }
+  if (dtek < 22) h = Math.min(h, lerp(-1.4, h, smoothstep(3.2, 22, dtek)));
 
   // río (cauce de aguas negras)
   const dr = distToRiver(x, z);
