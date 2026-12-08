@@ -69,8 +69,7 @@ func _ready() -> void:
 	_build_choices()
 	touch = TouchScript.new(); touch.name = "Touch"; root.add_child(touch)
 	# Força controles de toque em mobile (Android/iOS) e web mobile
-	var is_mobile := OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios") or DisplayServer.is_touchscreen_available() or OS.has_feature("web_android") or OS.has_feature("web_ios")
-	touch.visible = is_mobile
+	touch.visible = true  # força controles sempre visíveis
 	if is_mobile:
 		touch.mouse_filter = Control.MOUSE_FILTER_STOP
 	fade = ColorRect.new(); fade.color = Color(0, 0, 0, 0); fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -180,8 +179,7 @@ func set_objective(text: String) -> void:
 func set_hud_visible(v: bool) -> void:
 	for n in [obj_panel, compass, minimap, stamina_bar, prompt_label]:
 		n.visible = v
-	var is_mobile := OS.has_feature("mobile") or OS.has_feature("android") or DisplayServer.is_touchscreen_available()
-	touch.visible = v and is_mobile
+	touch.visible = v  # força controles visíveis quando HUD está visível
 
 func show_prompt(text: String) -> void:
 	var key := "E" if not touch.visible else "✋"
