@@ -18,10 +18,13 @@ var story
 var spatial_audio
 var daynight
 var cine_cam: Camera3D
-var state := "menu"        # menu | play | talk | choice | cine | pause | end
+var state := "intro"        # intro | menu | play | talk | choice | cine | pause | end
 var t := 0.0
 var menu_orbit := 0.0
 var poi_pulses: Dictionary = {}
+var intro_video: VideoStreamPlayer
+var intro_playing := false
+var intro_skip_label: Label
 
 const DISCOVERY_POIS := [
 	{"id": "flora_playa", "name": "Bosque de Dormideras", "kind": "flora", "pos": Vector2(-24, 165), "r": 18.0, "color": Color(0.36, 0.95, 0.48)},
@@ -88,10 +91,63 @@ func _ready() -> void:
 	for n in [world, atmo, player, story, spatial_audio, daynight]:
 		n.process_mode = Node.PROCESS_MODE_PAUSABLE
 	AudioManager.start_ambience()
-	_to_menu()
+	_play_intro()
 	if OS.get_cmdline_user_args().size() > 0:
 		var sd: Node = load("res://scripts/tools/ShotDirector.gd").new()
 		add_child(sd)
+
+func _play_intro() -> void:
+	state = "intro"
+	intro_playing = true
+	hud.set_hud_visible(false)
+	
+	intro_video = VideoStreamPlayer.new()
+	intro_video.name = "IntroVideo"
+	intro_video.autoplay = true
+	intro_video.loop = false
+	intro_video.expand = true
+	intro_video.anchors_preset = Control.PRESET_FULL_RECT
+	intro_video.anchor_right = 1.0
+	intro_video.anchor_bottom = 1.0
+	intro_video.offset_right = 0
+	intro_video.offset_bottom = 0
+	
+	var path := "res://assets/intro/sanderverse_intro.mp4"
+	if ResourceLoader.exists(path):
+		intro_video.stream = load(path)
+	else:
+		push_warning("Intro video not found at " + path + " — skipping to menu")
+		_on_intro_finished()
+		return
+	
+	add_child(intro_video)
+	intro_video.finished.connect(_on_intro_finished)
+	intro_video.play()
+	
+	intro_skip_label = Label.new()
+	intro_skip_label.text = "Pressione qualquer tecla ou toque para pular"
+	intro_skip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	intro_skip_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	intro_skip_label.anchors_preset = Control.PRESET_FULL_RECT
+	intro_skip_label.anchor_right = 1.0
+	intro_skip_label.anchor_bottom = 1.0
+	intro_skip_label.offset_bottom = -40
+	intro_skip_label.modulate.a = 0.75
+	intro_skip_label.add_theme_font_size_override("font_size", 22)
+	add_child(intro_skip_label)
+
+func _on_intro_finished() -> void:
+	_cleanup_intro()
+	_to_menu()
+
+func _cleanup_intro() -> void:
+	if intro_video and is_instance_valid(intro_video):
+		intro_video.queue_free()
+		intro_video = null
+	if intro_skip_label and is_instance_valid(intro_skip_label):
+		intro_skip_label.queue_free()
+		intro_skip_label = null
+	intro_playing = false
 
 func _apply_quality(q: String) -> void:
 	var vp := get_viewport()
@@ -187,7 +243,7 @@ func _start_play() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _pause(open: bool) -> void:
-	if state == "menu" or state == "end":
+	if state == "menu" or state == "end" or state == "intro":
 		return
 	if open:
 		state = "pause"
@@ -261,6 +317,11 @@ func end_cinematic() -> void:
 
 # ------------------------------------------------------------------ entrada
 func _unhandled_input(e: InputEvent) -> void:
+	if intro_playing:
+		if (e is InputEventKey and e.pressed) or (e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed):
+			_on_intro_finished()
+			get_viewport().set_input_as_handled()
+			return
 	if e.is_action_pressed("pause"):
 		if state == "pause": _pause(false)
 		else: _pause(true)
@@ -291,7 +352,7 @@ func _on_action() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		if story and state != "menu":
+		if story and state != "menu" and state != "intro":
 			story.save_position()
 		if what == NOTIFICATION_APPLICATION_FOCUS_OUT and state == "play" and OS.has_feature("mobile"):
 			_pause(true)
@@ -300,6 +361,8 @@ func _process(delta: float) -> void:
 	if get_tree().paused:
 		return
 	t += delta
+	if state == "intro":
+		return
 	if state == "menu":
 		menu_orbit += delta * 0.04
 		var c := Vector3(-5, 0, 120)
