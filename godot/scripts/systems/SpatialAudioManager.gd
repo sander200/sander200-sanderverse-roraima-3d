@@ -81,6 +81,8 @@ var _cricket_states: Array[Dictionary] = []
 var _cicada_states: Array[Dictionary] = []
 var _river_insect_states: Array[Dictionary] = []
 
+var _muted := false
+
 func _ready() -> void:
 	_rng.seed = 4042026
 	_setup_players()
@@ -88,10 +90,27 @@ func _ready() -> void:
 func set_night_factor(nf: float) -> void:
 	_night_factor = clampf(nf, 0.0, 1.0)
 
+func set_muted(muted: bool) -> void:
+	_muted = muted
+	set_process(not muted)
+	var all_players: Array[AudioStreamPlayer3D] = []
+	if waterfall_player: all_players.append(waterfall_player)
+	if splash_player: all_players.append(splash_player)
+	if sabana_wind_player: all_players.append(sabana_wind_player)
+	all_players.append_array(bird_players)
+	all_players.append_array(cricket_players)
+	all_players.append_array(cicada_players)
+	all_players.append_array(river_insect_players)
+	for p in all_players:
+		if p and is_instance_valid(p):
+			p.stream_paused = muted
+
 func _make_player_3d(node_name: String, pos: Vector3, unit_sz: float, max_dist: float, vol_db: float, custom_stream: AudioStream) -> AudioStreamPlayer3D:
 	var p := AudioStreamPlayer3D.new()
 	p.name = node_name
 	p.position = pos
+	if AudioServer.get_bus_index("Ambience") >= 0:
+		p.bus = "Ambience"
 	p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 	p.unit_size = unit_sz
 	p.max_distance = max_dist
@@ -109,6 +128,8 @@ func _make_player_3d(node_name: String, pos: Vector3, unit_sz: float, max_dist: 
 
 	add_child(p)
 	p.play()
+	if _muted:
+		p.stream_paused = true
 	return p
 
 func _setup_players() -> void:

@@ -10,6 +10,7 @@ signal continue_game
 signal resume
 signal to_menu
 signal settings_changed
+signal replay_intro
 
 const PortraitScript := preload("res://scripts/ui/Portrait.gd")
 const TouchScript := preload("res://scripts/ui/TouchControls.gd")
@@ -38,6 +39,7 @@ var settings_panel: Control
 var journal_panel: Control
 var end_card: Control
 var fade: ColorRect
+var _fade_tw: Tween
 var touch: Control
 var big_map: Control
 var prompt_label: Label
@@ -487,6 +489,9 @@ func show_title() -> void:
 		GameState.lang = "pt" if GameState.lang == "es" else "es"
 		GameState.save_settings(); show_title())
 	_btn(vb, Content.t("settings"), func(): show_settings())
+	if ResourceLoader.exists("res://assets/intro/sanderverse_intro.ogv"):
+		var intro_lbl := "🎬 Rever Intro" if GameState.lang == "pt" else "🎬 Ver Intro"
+		_btn(vb, intro_lbl, func(): _close_title(); replay_intro.emit())
 	var hint := Label.new(); hint.text = Content.t("controls"); hint.add_theme_font_size_override("font_size", 17)
 	hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); hint.position.y = -34; hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.visible = not touch.visible
@@ -589,8 +594,14 @@ func show_end(ending_text: String, extra: String) -> void:
 	b.grab_focus()
 
 func fade_to(a: float, t := 0.6) -> void:
-	var tw := create_tween(); tw.tween_property(fade, "color:a", a, t)
-	await tw.finished
+	if _fade_tw and _fade_tw.is_running():
+		_fade_tw.kill()
+	if t <= 0.0:
+		fade.color.a = a
+		return
+	_fade_tw = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_fade_tw.tween_property(fade, "color:a", a, t)
+	await _fade_tw.finished
 
 func any_menu_open() -> bool:
 	return title_screen != null or pause_menu != null or settings_panel != null or journal_panel != null or end_card != null

@@ -44,11 +44,21 @@ func _set_bus(n: String, v: float) -> void:
 		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(v, 0.0001)))
 
 func start_ambience() -> void:
-	if not music.playing:
-		music.play()
+	if music:
+		music.stream_paused = false
+		if not music.playing:
+			music.play()
 	for p in amb_players.values():
+		p.stream_paused = false
 		if not p.playing:
 			p.play()
+
+func stop_ambience() -> void:
+	if music and music.playing:
+		music.stream_paused = true
+	for p in amb_players.values():
+		if p.playing:
+			p.stream_paused = true
 
 ## níveis 0..1 de cada camada ambiente (o mundo chama a cada frame com suavização)
 func set_layer(n: String, level: float) -> void:

@@ -10,6 +10,9 @@ const StoryScript := preload("res://scripts/narrative/Story.gd")
 const SpatialAudioScript := preload("res://scripts/systems/SpatialAudioManager.gd")
 const DayNightScript := preload("res://scripts/systems/DayNightCycle24h.gd")
 
+const INTRO_VIDEO_PATH := "res://assets/intro/sanderverse_intro.ogv"
+const INTRO_SKIP_GRACE_SEC := 0.45
+
 var world
 var atmo
 var hud
@@ -22,9 +25,15 @@ var state := "intro"        # intro | menu | play | talk | choice | cine | pause
 var t := 0.0
 var menu_orbit := 0.0
 var poi_pulses: Dictionary = {}
+
+var intro_layer: CanvasLayer
 var intro_video: VideoStreamPlayer
-var intro_playing := false
 var intro_skip_label: Label
+var intro_fade: ColorRect
+var intro_playing := false
+var intro_finishing := false
+var intro_elapsed := 0.0
+var _starting_game := false
 
 const DISCOVERY_POIS := [
 	{"id": "flora_playa", "name": "Bosque de Dormideras", "kind": "flora", "pos": Vector2(-24, 165), "r": 18.0, "color": Color(0.36, 0.95, 0.48)},
@@ -53,16 +62,18 @@ func _ready() -> void:
 		}
 		if msgs.has(w): hud.toast(msgs[w], 3.4))
 
-	# Áudio espacial 3D + ciclo dia/noite
+	# Áudio espacial 3D + ciclo dia/noite (silenciado durante o intro para não sobrepor o vídeo)
 	spatial_audio = SpatialAudioScript.new()
 	spatial_audio.name = "SpatialAudio"
 	add_child(spatial_audio)
+	spatial_audio.set_muted(true)
 
 	daynight = DayNightScript.new()
 	daynight.name = "DayNightCycle"
 	add_child(daynight)
 	daynight.hour_changed.connect(func(_h, _label, nf):
-		spatial_audio.set_night_factor(nf)
+		if spatial_audio:
+			spatial_audio.set_night_factor(nf)
 	)
 
 	player = PlayerScene.instantiate()
@@ -83,71 +94,132 @@ func _ready() -> void:
 	hud.new_game.connect(_on_new_game)
 	hud.continue_game.connect(_on_continue)
 	hud.resume.connect(func(): _pause(false))
-	hud.to_menu.connect(_to_menu)
+	hud.to_menu.connect(func(): _to_menu(true))
+	hud.replay_intro.connect(_play_intro)
 	hud.settings_changed.connect(func(): story.refresh_objective())
 	story = StoryScript.new(); story.name = "Story"; add_child(story)
 	story.setup(self)
 	cine_cam = Camera3D.new(); cine_cam.fov = 55.0; cine_cam.far = 2500.0; add_child(cine_cam)
 	for n in [world, atmo, player, story, spatial_audio, daynight]:
 		n.process_mode = Node.PROCESS_MODE_PAUSABLE
-	AudioManager.start_ambience()
-	_play_intro()
+
 	if OS.get_cmdline_user_args().size() > 0:
+		_to_menu(false)
 		var sd: Node = load("res://scripts/tools/ShotDirector.gd").new()
 		add_child(sd)
+	else:
+		_play_intro()
 
 func _play_intro() -> void:
+	if intro_playing:
+		return
+	if not ResourceLoader.exists(INTRO_VIDEO_PATH):
+		push_warning("Intro video not found at %s — skipping to menu" % INTRO_VIDEO_PATH)
+		_to_menu(false)
+		return
+	var stream := load(INTRO_VIDEO_PATH) as VideoStream
+	if stream == null:
+		push_warning("Intro video failed to load at %s — skipping to menu" % INTRO_VIDEO_PATH)
+		_to_menu(false)
+		return
+
 	state = "intro"
 	intro_playing = true
+	intro_finishing = false
+	intro_elapsed = 0.0
+	get_tree().paused = false
 	hud.set_hud_visible(false)
-	
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	AudioManager.stop_ambience()
+	if spatial_audio:
+		spatial_audio.set_muted(true)
+
+	# CanvasLayer dedicada acima do HUD (layer 20) com fundo preto sólido
+	intro_layer = CanvasLayer.new()
+	intro_layer.name = "IntroLayer"
+	intro_layer.layer = 20
+	intro_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(intro_layer)
+
+	var bg := ColorRect.new()
+	bg.name = "IntroBackdrop"
+	bg.color = Color(0.0, 0.0, 0.0, 1.0)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	bg.gui_input.connect(func(e: InputEvent):
+		if intro_playing and not intro_finishing and intro_elapsed >= INTRO_SKIP_GRACE_SEC:
+			if (e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed):
+				_on_intro_finished(true)
+				get_viewport().set_input_as_handled())
+	intro_layer.add_child(bg)
+
 	intro_video = VideoStreamPlayer.new()
 	intro_video.name = "IntroVideo"
-	intro_video.autoplay = true
+	intro_video.autoplay = false
 	intro_video.loop = false
 	intro_video.expand = true
-	intro_video.anchors_preset = Control.PRESET_FULL_RECT
-	intro_video.anchor_right = 1.0
-	intro_video.anchor_bottom = 1.0
-	intro_video.offset_right = 0
-	intro_video.offset_bottom = 0
-	
-	var path := "res://assets/intro/sanderverse_intro.ogv"
-	if ResourceLoader.exists(path):
-		intro_video.stream = load(path)
-	else:
-		push_warning("Intro video not found at " + path + " — skipping to menu")
-		_on_intro_finished()
-		return
-	
-	add_child(intro_video)
-	intro_video.finished.connect(_on_intro_finished)
-	intro_video.play()
-	
+	intro_video.set_anchors_preset(Control.PRESET_FULL_RECT)
+	intro_video.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	intro_video.stream = stream
+	intro_layer.add_child(intro_video)
+	intro_video.finished.connect(func(): _on_intro_finished(false))
+
 	intro_skip_label = Label.new()
-	intro_skip_label.text = "Pressione qualquer tecla ou toque para pular"
+	intro_skip_label.name = "IntroSkipLabel"
+	intro_skip_label.text = "Pressione qualquer tecla, botão ou toque para pular" if GameState.lang == "pt" else "Pulsa cualquier tecla, botón o toca para omitir"
 	intro_skip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	intro_skip_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	intro_skip_label.anchors_preset = Control.PRESET_FULL_RECT
-	intro_skip_label.anchor_right = 1.0
-	intro_skip_label.anchor_bottom = 1.0
-	intro_skip_label.offset_bottom = -40
-	intro_skip_label.modulate.a = 0.75
+	intro_skip_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	intro_skip_label.offset_bottom = -42
+	intro_skip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	intro_skip_label.modulate = Color(1.0, 0.96, 0.88, 0.0)
 	intro_skip_label.add_theme_font_size_override("font_size", 22)
-	add_child(intro_skip_label)
+	intro_skip_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
+	intro_skip_label.add_theme_constant_override("shadow_offset_x", 1)
+	intro_skip_label.add_theme_constant_override("shadow_offset_y", 2)
+	intro_layer.add_child(intro_skip_label)
 
-func _on_intro_finished() -> void:
+	intro_fade = ColorRect.new()
+	intro_fade.name = "IntroFade"
+	intro_fade.color = Color(0.0, 0.0, 0.0, 1.0)
+	intro_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	intro_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	intro_layer.add_child(intro_fade)
+
+	# Aguarda 1 frame para o mundo 3D/minimapa terminarem o boot antes do 1º frame do vídeo
+	await get_tree().process_frame
+	if not intro_playing or intro_video == null or not is_instance_valid(intro_video):
+		return
+	intro_video.play()
+	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(intro_fade, "color:a", 0.0, 0.35)
+
+func _on_intro_finished(from_skip := false) -> void:
+	if not intro_playing or intro_finishing:
+		return
+	intro_finishing = true
+	var fade_secs := 0.28 if from_skip else 0.45
+	if intro_fade and is_instance_valid(intro_fade):
+		var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(intro_fade, "color:a", 1.0, fade_secs)
+		if intro_video and is_instance_valid(intro_video):
+			tw.tween_property(intro_video, "volume_db", -36.0, fade_secs)
+		await tw.finished
 	_cleanup_intro()
-	_to_menu()
+	_to_menu(true)
 
 func _cleanup_intro() -> void:
 	if intro_video and is_instance_valid(intro_video):
-		intro_video.queue_free()
-		intro_video = null
-	if intro_skip_label and is_instance_valid(intro_skip_label):
-		intro_skip_label.queue_free()
-		intro_skip_label = null
+		intro_video.stop()
+	if intro_layer and is_instance_valid(intro_layer):
+		intro_layer.queue_free()
+	intro_layer = null
+	intro_video = null
+	intro_skip_label = null
+	intro_fade = null
 	intro_playing = false
+	intro_finishing = false
+	intro_elapsed = 0.0
 
 func _apply_quality(q: String) -> void:
 	var vp := get_viewport()
@@ -210,7 +282,8 @@ func _make_map_image() -> Image:
 	return img
 
 # ------------------------------------------------------------------ estados
-func _to_menu() -> void:
+func _to_menu(fade_in := false) -> void:
+	_starting_game = false
 	get_tree().paused = false
 	hud.toggle_pause(false)
 	if hud.end_card: hud.end_card.queue_free(); hud.end_card = null
@@ -219,19 +292,39 @@ func _to_menu() -> void:
 	cine_cam.make_current()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.show_title()
+	AudioManager.start_ambience()
 	AudioManager.set_layer("music", 1.0)
+	if spatial_audio:
+		spatial_audio.set_muted(false)
+	if fade_in:
+		hud.fade.color.a = 1.0
+		hud.fade_to(0.0, 0.65)
+	else:
+		hud.fade.color.a = 0.0
 
 func _on_new_game() -> void:
+	if _starting_game:
+		return
+	_starting_game = true
+	await hud.fade_to(1.0, 0.35)
 	GameState.clear_save()
 	GameState.save_game()
 	_start_play()
 	story.begin(true)
+	_starting_game = false
+	hud.fade_to(0.0, 0.55)
 
 func _on_continue() -> void:
+	if _starting_game:
+		return
 	if not GameState.load_game():
 		_on_new_game(); return
+	_starting_game = true
+	await hud.fade_to(1.0, 0.35)
 	_start_play()
 	story.begin(false)
+	_starting_game = false
+	hud.fade_to(0.0, 0.55)
 
 func _start_play() -> void:
 	state = "play"
@@ -318,10 +411,16 @@ func end_cinematic() -> void:
 # ------------------------------------------------------------------ entrada
 func _unhandled_input(e: InputEvent) -> void:
 	if intro_playing:
-		if (e is InputEventKey and e.pressed) or (e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed):
-			_on_intro_finished()
+		var is_skip_input := (
+			(e is InputEventKey and e.pressed and not e.echo)
+			or (e is InputEventMouseButton and e.pressed)
+			or (e is InputEventScreenTouch and e.pressed)
+			or (e is InputEventJoypadButton and e.pressed)
+		)
+		if is_skip_input and intro_elapsed >= INTRO_SKIP_GRACE_SEC and not intro_finishing:
+			_on_intro_finished(true)
 			get_viewport().set_input_as_handled()
-			return
+		return
 	if e.is_action_pressed("pause"):
 		if state == "pause": _pause(false)
 		else: _pause(true)
@@ -362,6 +461,11 @@ func _process(delta: float) -> void:
 		return
 	t += delta
 	if state == "intro":
+		intro_elapsed += delta
+		if intro_skip_label and is_instance_valid(intro_skip_label) and not intro_finishing:
+			var reveal := clampf((intro_elapsed - 0.6) / 0.6, 0.0, 1.0)
+			var pulse := 0.55 + 0.30 * (0.5 + 0.5 * sin(intro_elapsed * 2.4))
+			intro_skip_label.modulate.a = reveal * pulse
 		return
 	if state == "menu":
 		menu_orbit += delta * 0.04
