@@ -123,14 +123,14 @@ Fontes e manifests: `art/sprites/` (raiz do repo).
 - **Luz:** tonemap ACES, sol alinhado ao HDRI, névoa de altura leve e perspectiva aérea.
 - Créditos e licenças: `assets/textures/CREDITS.md`.
 
-## 6. Próximo arco (só design)
-A proposta do arco «Os Meninos Desaparecidos» está em `docs/ARCO_MENINOS_DESAPARECIDOS.md` (raiz do repo). Ainda não está no código.
+## 6. Arco dos meninos e encontros
+O arco jogável «Os meninos» (quatro finais: com guia, rádio, tarde, sozinho) está em `scripts/narrative/ArcStory.gd`, com os textos de `src/i18n` e as vozes em `public/audio/voices`. Os encontros (turistas, garimpo, grupo armado, conversa do dia) ficam em `scripts/narrative/Encounters.gd`. O desenho longo do sequestro continua em `docs/ARCO_MENINOS_DESAPARECIDOS.md`.
 
 ## 7. Limitações conhecidas (honestas)
 - O Sander é procedural: bem melhor que o modelo segmentado anterior, mas **não** é nível Pixar; o ideal é
   substituir por um modelo esculpido/rigado (Meshy/Tripo + Mixamo) mantendo os nomes de ossos e clipes.
 - Nayara e o avô Ramón são bonecos estilizados provisórios. Elementos culturais Pemón devem ser revisados com consultoria.
-- Sons e música são sintetizados (placeholders); não há dublagem.
+- A música da intro e dos momentos épicos é `public/audio/musica-epica.mp3` (55% na intro, 25% nos momentos épicos). As falas usam os MP3 de `public/audio/voices/{pt,es,en}`. O ambiente do mundo continua com camadas sintetizadas.
 - Não implementado (fora do escopo deste capítulo): cavernas de Chimantá, tirolesa, gancho, escalada livre,
   emboscada/perseguição e finais completos (o capítulo termina em gancho para o IV).
 - Não houve teste em celular físico nem build de APK ainda.

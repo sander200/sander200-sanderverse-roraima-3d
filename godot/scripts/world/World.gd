@@ -53,6 +53,11 @@ func build(q: String) -> void:
 	add_child(night_fireflies)
 	night_fireflies.setup(null, Callable(self, "h_at"))
 
+	var sabana := preload("res://scripts/world/GranSabana.gd").new()
+	sabana.name = "GranSabana"
+	add_child(sabana)
+	sabana.build(self)
+
 func h_at(x: float, z: float) -> float:
 	var fx := (x + Terrain.HALF) / Terrain.RES
 	var fz := (z + Terrain.HALF) / Terrain.RES
@@ -161,13 +166,10 @@ func _build_terrain() -> void:
 	var mat: Material
 	var is_mobile := OS.has_feature("mobile") or OS.has_feature("android")
 	if is_mobile:
-		# Fallback simples e colorido para mobile (shader complexo pode falhar)
-		var sm := StandardMaterial3D.new()
-		sm.albedo_texture = load("res://assets/textures/savanna_albedo.jpg")
-		sm.albedo_color = Color(0.85, 0.72, 0.42)  # sabana dourada
-		sm.roughness = 0.85
-		sm.vertex_color_use_as_albedo = true
-		mat = sm
+		# Shader curto, sem texturas: no APK o shader PBR completo já caiu no branco.
+		var mobile := ShaderMaterial.new()
+		mobile.shader = load("res://shaders/terrain_mobile.gdshader")
+		mat = mobile
 	else:
 		mat = _make_terrain_mat()
 	terrain_mat = mat

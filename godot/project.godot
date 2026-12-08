@@ -5,7 +5,7 @@ config_version=5
 
 config/name="Sanderverse: Aventuras Monte Roraima"
 config/description="Capítulo III — Kerepakupai Vená. Aventura 3D na Gran Sabana (Canaima, Venezuela)."
-config/version="3.0.0"
+config/version="3.1.0"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.5", "Forward Plus")
 boot_splash/bg_color=Color(0.05, 0.09, 0.12, 1)
@@ -14,6 +14,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 GameState="*res://scripts/systems/GameState.gd"
+I18n="*res://scripts/systems/I18n.gd"
 Content="*res://scripts/narrative/Content.gd"
 AudioManager="*res://scripts/systems/AudioManager.gd"
 

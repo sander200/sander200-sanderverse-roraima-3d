@@ -7,8 +7,13 @@ extends Node
 const RATE := 22050
 var streams: Dictionary = {}
 var music: AudioStreamPlayer
+var theme: AudioStreamPlayer
+var voice: AudioStreamPlayer
 var amb_players: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
+var theme_mode := ""
+var theme_left := 0.0
+var voice_cache := {}
 
 func _ready() -> void:
 	_rng.seed = 1234
@@ -24,6 +29,15 @@ func _ready() -> void:
 	_build_streams()
 	music = AudioStreamPlayer.new(); music.bus = "Music"; music.stream = get_stream("music"); music.volume_db = -14
 	add_child(music)
+	theme = AudioStreamPlayer.new()
+	theme.bus = "Music"
+	theme.stream = _load_mp3("res://assets/audio/musica-epica.mp3")
+	if theme.stream is AudioStreamMP3:
+		(theme.stream as AudioStreamMP3).loop = true
+	add_child(theme)
+	voice = AudioStreamPlayer.new()
+	voice.bus = "Voice"
+	add_child(voice)
 	for n in ["jungle", "wind", "wind_summit", "rain"]:
 		var p := AudioStreamPlayer.new(); p.bus = "Ambience"; p.stream = get_stream(n); p.volume_db = -80
 		add_child(p); amb_players[n] = p
@@ -222,3 +236,67 @@ func _music() -> PackedFloat32Array:
 			var t := float(i) / RATE
 			out[s1 + i] += sin(TAU * f * t) * exp(-2.5 * t) * 0.05
 	return out
+
+func _process(delta: float) -> void:
+	if theme_left > 0.0:
+		theme_left = maxf(0.0, theme_left - delta)
+		if theme_left <= 0.0 and theme_mode == "epic":
+			stop_theme()
+
+## intro = 55% da faixa; epic = 25%. O slider de música do jogador ainda multiplica no bus.
+func play_theme(mode: String, seconds := 0.0) -> void:
+	if theme == null or theme.stream == null:
+		return
+	var lin := 0.55 if mode == "intro" else 0.25
+	theme.volume_db = linear_to_db(lin)
+	theme_mode = mode
+	theme_left = seconds
+	if music:
+		music.stream_paused = true
+	if not theme.playing:
+		theme.play()
+
+func stop_theme() -> void:
+	theme_mode = ""
+	theme_left = 0.0
+	if theme and theme.playing:
+		theme.stop()
+	if music:
+		music.stream_paused = false
+
+func play_voice(id: String) -> void:
+	if id == "" or str(GameState.settings.get("voice_mode", "recorded")) == "off":
+		return
+	if voice and voice.playing:
+		voice.stop()
+	var stream := _voice_stream(id)
+	if stream == null:
+		return
+	voice.stream = stream
+	voice.play()
+
+func _voice_stream(id: String) -> AudioStream:
+	var lang := GameState.lang if GameState.lang in ["pt", "es", "en"] else "pt"
+	for candidate in [lang, "pt"]:
+		var path := "res://assets/audio/voices/%s/%s.mp3" % [candidate, id]
+		if voice_cache.has(path):
+			return voice_cache[path]
+		var stream := _load_mp3(path)
+		if stream:
+			voice_cache[path] = stream
+			return stream
+	return null
+
+func _load_mp3(path: String) -> AudioStream:
+	if ResourceLoader.exists(path):
+		var res = load(path)
+		if res is AudioStream:
+			return res
+	if not FileAccess.file_exists(path):
+		return null
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return null
+	var stream := AudioStreamMP3.new()
+	stream.data = f.get_buffer(f.get_length())
+	return stream

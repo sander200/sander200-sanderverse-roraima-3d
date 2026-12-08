@@ -39,10 +39,16 @@ var creature_on := false
 var altar_wait := -1.0
 var summit_was := false
 var extras: Array[Node3D] = []
+var cast := {}
+var arc
 
 func setup(m) -> void:
 	main = m; world = m.world; player = m.player; hud = m.hud; atmo = m.atmo
 	_spawn()
+	arc = preload("res://scripts/narrative/ArcStory.gd").new()
+	arc.name = "Arc"
+	add_child(arc)
+	arc.bind(self)
 
 func P(k: String) -> Vector2:
 	return Terrain.POI[k]
@@ -132,114 +138,14 @@ func _spawn() -> void:
 		gallery_nodes[g["id"]] = sp
 
 func _npc(kind: String, pos: Vector3) -> Node3D:
-	## Personagens e fauna 100% em 3D com shader cel-shaded (sem sprites 2D pintados). O -Z do nó é a frente.
-	var root := Node3D.new(); root.name = kind.capitalize()
-	root.position = pos
-	var body := Node3D.new(); body.name = "Body"; root.add_child(body)
-
-	# Cachorro Kai em 3D cel-shaded
-	if kind == "kai":
-		var fur := Color(0.76, 0.56, 0.34)
-		var belly := Color(0.92, 0.86, 0.76)
-		var nose := Color(0.14, 0.10, 0.08)
-		var torso := CapsuleMesh.new(); torso.radius = 0.14; torso.height = 0.52
-		var tm := Props.mesh_node(torso, Props.toon(fur), Vector3(0, 0.34, 0)); tm.rotation.x = PI * 0.5; body.add_child(tm)
-		var head := SphereMesh.new(); head.radius = 0.13; head.height = 0.24
-		body.add_child(Props.mesh_node(head, Props.toon(fur), Vector3(0, 0.46, -0.26)))
-		var snout := BoxMesh.new(); snout.size = Vector3(0.11, 0.09, 0.14)
-		body.add_child(Props.mesh_node(snout, Props.toon(belly), Vector3(0, 0.43, -0.37)))
-		var tip := SphereMesh.new(); tip.radius = 0.03; tip.height = 0.05
-		body.add_child(Props.mesh_node(tip, Props.toon(nose, false), Vector3(0, 0.45, -0.44)))
-		var ear := BoxMesh.new(); ear.size = Vector3(0.05, 0.12, 0.08)
-		for sx in [-0.11, 0.11]:
-			var em := Props.mesh_node(ear, Props.toon(Color(0.45, 0.28, 0.16)), Vector3(sx, 0.48, -0.23))
-			em.rotation.z = signf(sx) * 0.25; body.add_child(em)
-		var leg := CylinderMesh.new(); leg.top_radius = 0.038; leg.bottom_radius = 0.032; leg.height = 0.28
-		for lp in [Vector3(-0.08, 0.14, -0.15), Vector3(0.08, 0.14, -0.15), Vector3(-0.08, 0.14, 0.16), Vector3(0.08, 0.14, 0.16)]:
-			body.add_child(Props.mesh_node(leg, Props.toon(fur), lp))
-		var tail := CapsuleMesh.new(); tail.radius = 0.03; tail.height = 0.24
-		var tlm := Props.mesh_node(tail, Props.toon(belly), Vector3(0, 0.44, 0.28)); tlm.name = "Tail"; tlm.rotation.x = 0.65; body.add_child(tlm)
-		var eye := SphereMesh.new(); eye.radius = 0.022; eye.height = 0.044
-		for sx in [-0.05, 0.05]:
-			body.add_child(Props.mesh_node(eye, Props.toon(nose, false), Vector3(sx, 0.50, -0.36)))
-		return root
-
-	# Aves vigias (calopsitas e pomba) em 3D cel-shaded
-	if kind in ["calopsita", "calopsita_cinza", "paloma"]:
-		var feather := Color(0.95, 0.88, 0.48) if kind == "calopsita" else (Color(0.58, 0.60, 0.64) if kind == "calopsita_cinza" else Color(0.84, 0.85, 0.88))
-		var wing_c := Color(0.74, 0.72, 0.62) if kind == "calopsita" else (Color(0.40, 0.42, 0.46) if kind == "calopsita_cinza" else Color(0.55, 0.58, 0.64))
-		var torso_b := CapsuleMesh.new(); torso_b.radius = 0.075; torso_b.height = 0.22
-		var bm := Props.mesh_node(torso_b, Props.toon(feather), Vector3(0, 0.18, 0)); bm.rotation.x = 0.35; body.add_child(bm)
-		var hd_b := SphereMesh.new(); hd_b.radius = 0.06; hd_b.height = 0.12
-		body.add_child(Props.mesh_node(hd_b, Props.toon(Color(0.98, 0.90, 0.32) if kind != "paloma" else feather), Vector3(0, 0.31, -0.05)))
-		var beak := ConeMesh.new(); beak.bottom_radius = 0.022; beak.height = 0.055
-		var bkm := Props.mesh_node(beak, Props.toon(Color(0.88, 0.55, 0.18), false), Vector3(0, 0.30, -0.12)); bkm.rotation.x = -PI * 0.5; body.add_child(bkm)
-		if kind != "paloma":
-			var crest := ConeMesh.new(); crest.bottom_radius = 0.018; crest.height = 0.09
-			var cr := Props.mesh_node(crest, Props.toon(Color(0.98, 0.86, 0.22), false), Vector3(0, 0.39, -0.03)); cr.rotation.x = -0.3; body.add_child(cr)
-			var cheek := SphereMesh.new(); cheek.radius = 0.018; cheek.height = 0.032
-			for sx in [-0.048, 0.048]:
-				body.add_child(Props.mesh_node(cheek, Props.toon(Color(0.95, 0.35, 0.18), false), Vector3(sx, 0.30, -0.07)))
-		var wing := BoxMesh.new(); wing.size = Vector3(0.03, 0.14, 0.18)
-		for sx in [-0.075, 0.075]:
-			var wm := Props.mesh_node(wing, Props.toon(wing_c), Vector3(sx, 0.19, 0.02)); wm.rotation.x = 0.35; body.add_child(wm)
-		var tail_b := BoxMesh.new(); tail_b.size = Vector3(0.05, 0.02, 0.22)
-		var tb := Props.mesh_node(tail_b, Props.toon(wing_c), Vector3(0, 0.10, 0.14)); tb.rotation.x = -0.55; body.add_child(tb)
-		root.set_meta("is_bird", true)
-		return root
-
-	# Humanos 3D cel-shaded (Nayara, Abuelo Ramón, Krim, Lucha)
-	var is_child := kind in ["krim", "lucha"]
-	var skin := Color(0.62, 0.40, 0.27) if kind in ["nayara", "krim", "lucha"] else Color(0.52, 0.35, 0.24)
-	var top := Color(0.85, 0.30, 0.18) if kind == "nayara" else (Color(0.82, 0.44, 0.18) if kind == "krim" else (Color(0.24, 0.56, 0.48) if kind == "lucha" else Color(0.88, 0.86, 0.80)))
-	var bottom := Color(0.15, 0.25, 0.45) if kind == "nayara" else (Color(0.32, 0.24, 0.18) if is_child else Color(0.38, 0.30, 0.22))
-	var hair := Color(0.9, 0.9, 0.88) if kind == "ramon" else Color(0.05, 0.04, 0.04)
-	var hgt := 0.72 if is_child else (1.0 if kind == "nayara" else 0.95)
-	if is_child:
-		body.scale = Vector3.ONE * 0.76
-		hgt = 1.0
-	var cap := CapsuleMesh.new(); cap.radius = 0.22; cap.height = 0.75
-	body.add_child(Props.mesh_node(cap, Props.toon(top), Vector3(0, 1.12 * hgt, 0)))
-	var leg := CapsuleMesh.new(); leg.radius = 0.09; leg.height = 0.82
-	for x in [-0.1, 0.1]:
-		body.add_child(Props.mesh_node(leg, Props.toon(bottom), Vector3(x, 0.42, 0)))
-	var skirt := CylinderMesh.new(); skirt.top_radius = 0.2; skirt.bottom_radius = 0.3 if kind in ["nayara", "lucha"] else 0.2; skirt.height = 0.45
-	body.add_child(Props.mesh_node(skirt, Props.toon(bottom), Vector3(0, 0.75, 0)))
-	var arm := CapsuleMesh.new(); arm.radius = 0.065; arm.height = 0.66
-	for x in [-0.29, 0.29]:
-		var a := Props.mesh_node(arm, Props.toon(skin), Vector3(x, 1.1 * hgt, 0)); a.rotation.z = signf(x) * 0.12
-		body.add_child(a)
-	var head := SphereMesh.new(); head.radius = 0.17; head.height = 0.36
-	var hd := Props.mesh_node(head, Props.toon(skin), Vector3(0, 1.66 * hgt, 0)); body.add_child(hd)
-	var hair_m := SphereMesh.new(); hair_m.radius = 0.185; hair_m.height = 0.3
-	body.add_child(Props.mesh_node(hair_m, Props.toon(hair), Vector3(0, 1.72 * hgt, 0.03)))
-	if kind == "nayara":
-		var tail := CapsuleMesh.new(); tail.radius = 0.07; tail.height = 0.6
-		var tl := Props.mesh_node(tail, Props.toon(hair), Vector3(0, 1.45, 0.16)); tl.rotation.x = 0.25; body.add_child(tl)
-	elif kind == "krim":
-		var band := CylinderMesh.new(); band.top_radius = 0.18; band.bottom_radius = 0.18; band.height = 0.05
-		body.add_child(Props.mesh_node(band, Props.toon(Color(0.86, 0.18, 0.14)), Vector3(0, 1.76, 0)))
-		var feather_k := ConeMesh.new(); feather_k.bottom_radius = 0.03; feather_k.height = 0.24
-		var fk := Props.mesh_node(feather_k, Props.toon(Color(0.95, 0.78, 0.18)), Vector3(0.14, 1.88, 0.06)); fk.rotation.z = -0.35; body.add_child(fk)
-	elif kind == "lucha":
-		for sx in [-0.14, 0.14]:
-			var braid := CapsuleMesh.new(); braid.radius = 0.05; braid.height = 0.42
-			body.add_child(Props.mesh_node(braid, Props.toon(hair), Vector3(sx, 1.46, 0.06)))
-	else:
-		var hat := CylinderMesh.new(); hat.top_radius = 0.16; hat.bottom_radius = 0.34; hat.height = 0.1
-		body.add_child(Props.mesh_node(hat, Props.toon(Color(0.85, 0.72, 0.42)), Vector3(0, 1.82 * hgt, 0)))
-		var cane := CylinderMesh.new(); cane.top_radius = 0.02; cane.bottom_radius = 0.025; cane.height = 1.3
-		body.add_child(Props.mesh_node(cane, Props.toon(Color(0.4, 0.26, 0.14)), Vector3(0.38, 0.65, -0.1)))
-	var eye := SphereMesh.new(); eye.radius = 0.03; eye.height = 0.06
-	for x in [-0.06, 0.06]:
-		body.add_child(Props.mesh_node(eye, Props.toon(Color(0.08, 0.05, 0.04), false), Vector3(x, 1.68 * hgt, -0.155)))
-	var col := StaticBody3D.new(); var cs := CollisionShape3D.new(); var sh := CapsuleShape3D.new(); sh.radius = 0.26 if is_child else 0.3; sh.height = 1.3 if is_child else 1.7
-	cs.shape = sh; cs.position.y = sh.height * 0.5; col.add_child(cs); root.add_child(col)
+	## Sprite oficial 2.5D (folha 4×3). O -Z do nó continua sendo a frente.
+	var root := BillboardCast.make(kind, pos)
+	cast[kind] = root
 	return root
 
 func _spawn_extras(root: Node3D) -> void:
-	## Elenco em 3D cel-shaded que prepara arcos futuros: Krim e Lucha brincando na praia
-	## com o Kai (arco «Os Meninos Desaparecidos») e as calopsitas vigias no mirante.
+	## Krim, Lucha e Kai em sprite oficial na praia; Luna, Montiel e Caimán no caminho;
+	## calopsitas vigias no mirante.
 	var start := P("start")
 	var spots := [["krim", 0.0], ["lucha", 0.9], ["kai", -0.8]]
 	for s in spots:
@@ -249,6 +155,16 @@ func _spawn_extras(root: Node3D) -> void:
 		n.look_at(Vector3(start.x, n.position.y, start.y), Vector3.UP)
 		n.set_meta("home", n.position)
 		extras.append(n)
+	var more := [
+		["luna", Vector2(12, 48), 0.4],
+		["montiel", Vector2(74, -58), 1.2],
+		["caiman", Vector2(-8, 156), 2.2],
+	]
+	for extra in more:
+		var spot := _dry_spot(extra[1], float(extra[2]))
+		var actor := _npc(extra[0], at(spot))
+		root.add_child(actor)
+		actor.look_at(Vector3(spot.x + 2.0, actor.position.y, spot.y), Vector3.UP)
 	var mir := P("abuelo")
 	var birds := [["calopsita", Vector2(-2.5, 1.5), 0.0], ["calopsita_cinza", Vector2(-3.1, 1.2), 0.0], ["paloma", Vector2(2.6, -1.8), 0.0]]
 	for b in birds:
@@ -300,6 +216,11 @@ func _ladder() -> Node3D:
 
 # ------------------------------------------------------------------ início
 func begin(fresh: bool) -> void:
+	if arc:
+		if fresh:
+			arc.reset()
+		else:
+			arc.ensure()
 	_restore_world_state()
 	var oid := GameState.objective_id()
 	if fresh:
@@ -340,11 +261,20 @@ func _restore_world_state() -> void:
 		canoe.global_position = Vector3(d.x, -0.05, d.y)
 
 func refresh_objective() -> void:
+	var arc_line := ""
+	if arc:
+		arc_line = str(arc.focus_line())
 	if GameState.chapter_done():
-		hud.set_objective(Content.t("tbc"))
+		var base := Content.t("tbc")
+		if arc_line != "":
+			base += "\n" + arc_line
+		hud.set_objective(base)
 		hud.target_pos = null
 		return
-	hud.set_objective(Content.tr_dict(Content.OBJECTIVES[GameState.objective_index()]))
+	var base := Content.objective_text(GameState.objective_index())
+	if arc_line != "":
+		base += "\n" + arc_line
+	hud.set_objective(base)
 	hud.target_pos = _objective_target()
 
 func _objective_target() -> Variant:
@@ -387,6 +317,8 @@ func _candidates() -> Array:
 		var top: Vector3 = (ladder.get_child(0) as Node3D).global_position + Vector3(0, 35, 0)
 		c.append({"pos": top, "r": 3.0, "label": "⇩", "act": func(): main._place_player(at(P("ramp_base")))})
 		c.append({"pos": at(Vector2(top.x, top.z + 2.0)), "r": 3.0, "label": "⇧", "act": func(): main._place_player(at(P("summit_arrive"), 0.5))})
+	if arc:
+		c.append_array(arc.candidates())
 	for g in Content.GALLERY:
 		var n: Node3D = gallery_nodes[g["id"]]
 		if n.visible:
@@ -430,6 +362,9 @@ func _face(npc: Node3D) -> void:
 
 func _talk_nayara() -> void:
 	_face(nayara)
+	if not GameState.is_objective("hablar_nayara") and arc and arc.wants("nayara"):
+		arc.present("nayara")
+		return
 	if GameState.is_objective("hablar_nayara"):
 		main.say("nayara_intro", func():
 			main.decide("nayara", func(i):
@@ -442,6 +377,9 @@ func _talk_nayara() -> void:
 
 func _talk_ramon() -> void:
 	_face(ramon)
+	if not GameState.is_objective("abuelo") and arc and arc.wants("ramon"):
+		arc.present("ramon")
+		return
 	if GameState.is_objective("abuelo") or GameState.is_objective("mirador"):
 		if GameState.is_objective("mirador"): _advance("mirador")
 		main.say("abuelo", func():
@@ -574,6 +512,7 @@ func _altar() -> void:
 		main.decide("altar_sol", func(i): _awaken("sol" if i == 0 else "tocar"))
 
 func _awaken(kind: String) -> void:
+	AudioManager.play_theme("epic", 28.0)
 	GameState.set_flag("altar", kind)
 	if kind == "colocar":
 		GameState.data["inventory"]["cristal"] = 0
@@ -636,6 +575,8 @@ func _near(v: Vector2, r: float) -> bool:
 	return Vector2(player.global_position.x - v.x, player.global_position.z - v.y).length() < r
 
 func tick(delta: float) -> void:
+	if arc and main.state == "play":
+		arc.tick(delta)
 	_canoe_tick(delta)
 	if main.state == "menu":
 		return
@@ -746,7 +687,8 @@ func _animate(delta: float) -> void:
 			n.get_node("Mote").position.y = 1.4 + sin(t * 2.0 + n.position.x) * 0.15
 	for npc: Node3D in [nayara, ramon]:
 		var b: Node3D = npc.get_node_or_null("Body")
-		if b: b.position.y = sin(t * 1.6 + npc.position.x) * 0.012
+		if b and not (b is SpriteCharacter):
+			b.position.y = sin(t * 1.6 + npc.position.x) * 0.012
 		var hm: Node3D = npc.get_node_or_null("HeadMarker")
 		if hm:
 			hm.set("is_dialogue_open", main.state != "play")

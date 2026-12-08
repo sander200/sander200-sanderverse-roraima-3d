@@ -11,12 +11,13 @@ const SAVE_PATH := "user://sanderverse_progress.save"
 const CHAPTER4_PATH := "user://sanderverse_capitulo4.save"
 const SETTINGS_PATH := "user://sanderverse_settings.cfg"
 
-var lang := "es"
+var lang := "pt"
 var data: Dictionary = {}
 var settings := {
 	"sensitivity": 1.0, "invert_y": false, "deadzone": 0.15, "text_scale": 1.0,
 	"vibration": true, "reduce_motion": false, "quality": "medio", "subtitles": true,
 	"volume_master": 0.9, "volume_music": 0.7, "volume_ambience": 0.9, "volume_sfx": 0.9, "volume_voice": 1.0,
+	"controls": "auto", "voice_mode": "recorded", "subtitle_scale": 1.0,
 }
 
 func _ready() -> void:
@@ -126,6 +127,32 @@ func clear_save() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
 	new_game_data()
 
+func wipe_all_local() -> void:
+	var dir := DirAccess.open("user://")
+	if dir:
+		dir.list_dir_begin()
+		var name := dir.get_next()
+		while name != "":
+			if name.begins_with("sanderverse"):
+				dir.remove(name)
+			name = dir.get_next()
+		dir.list_dir_end()
+	new_game_data()
+	lang = "pt"
+	settings = {
+		"sensitivity": 1.0, "invert_y": false, "deadzone": 0.15, "text_scale": 1.0,
+		"vibration": true, "reduce_motion": false, "quality": "medio", "subtitles": true,
+		"volume_master": 0.9, "volume_music": 0.7, "volume_ambience": 0.9, "volume_sfx": 0.9, "volume_voice": 1.0,
+		"controls": "auto", "voice_mode": "recorded", "subtitle_scale": 1.0,
+	}
+	save_settings()
+
+func cycle_lang() -> void:
+	var order := ["pt", "es", "en"]
+	var i := order.find(lang)
+	lang = order[(i + 1) % order.size()] if i >= 0 else "pt"
+	save_settings()
+
 ## Converte saves antigos (v1 = formato do protótipo Three.js/localStorage).
 func _migrate(d: Dictionary) -> Dictionary:
 	var v: int = int(d.get("version", 1))
@@ -168,7 +195,15 @@ func load_settings() -> void:
 		lang = str(cfg.get_value("general", "lang", lang))
 		for k in settings.keys():
 			settings[k] = cfg.get_value("settings", k, settings[k])
-	elif OS.get_locale_language() == "pt":
+	else:
+		var loc := OS.get_locale_language()
+		if loc == "es":
+			lang = "es"
+		elif loc == "en":
+			lang = "en"
+		else:
+			lang = "pt"
+	if lang not in ["pt", "es", "en"]:
 		lang = "pt"
 
 func save_settings() -> void:
