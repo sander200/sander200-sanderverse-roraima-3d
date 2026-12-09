@@ -6,6 +6,7 @@ import { PlayerController } from '../player/controller';
 import { Input } from './input';
 import { spriteEngine, type SpriteActor } from '../player/billboard';
 import { toon } from '../player/toon';
+import { i18n } from './i18n';
 
 export type TerrainElement = 'selva' | 'agua' | 'roca';
 
@@ -46,6 +47,9 @@ export interface ActionCallbacks {
   onPlayerDefeated: () => void;
   onHitAudio: (heavy: boolean) => void;
   onThunderAudio: () => void;
+  onGunshotAudio: (dist: number) => void;
+  onBlowgunAudio: () => void;
+  onSmokeAudio: () => void;
 }
 
 interface StealthBush {
@@ -72,6 +76,7 @@ interface HostileUnit {
   state: 'patrol' | 'alert' | 'chase' | 'windup' | 'stun' | 'root';
   stateTimer: number;
   attackCd: number;
+  gunshotCd?: number;
   speed: number;
   detectRange: number;
   visionRing: THREE.Mesh;
@@ -102,168 +107,38 @@ export const CAIMAN_ISLA_POS = { x: 76, z: -128 };
 
 const _v1 = new THREE.Vector3();
 
-function makePlaidShirtTexture(): THREE.CanvasTexture {
-  const cv = document.createElement('canvas');
-  cv.width = 256;
-  cv.height = 256;
-  const ctx = cv.getContext('2d')!;
-  // Fondo blanco crema de camisa llanera a cuadros rojo, azul marino y blanco
-  ctx.fillStyle = '#f2ede4';
-  ctx.fillRect(0, 0, 256, 256);
-  const step = 32;
-  for (let i = 0; i < 256; i += step) {
-    // Franjas azul marino verticales y horizontales
-    ctx.fillStyle = 'rgba(38, 69, 118, 0.72)';
-    ctx.fillRect(i, 0, 12, 256);
-    ctx.fillRect(0, i, 256, 12);
-    // Franjas rojo carmesí cruzadas
-    ctx.fillStyle = 'rgba(186, 40, 52, 0.76)';
-    ctx.fillRect(i + 14, 0, 10, 256);
-    ctx.fillRect(0, i + 14, 256, 10);
-  }
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(2.2, 2.2);
-  return tex;
-}
-
-function buildDonaBarbaraMesh(): THREE.Group {
+function buildBarbaraAuraRing(): THREE.Group {
   const g = new THREE.Group();
-  g.name = 'dona-barbara';
-
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe3a87c, roughness: 0.56 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: 0x452b1d, roughness: 0.78 });
-  const pantsMat = new THREE.MeshStandardMaterial({ color: 0x222025, roughness: 0.62, metalness: 0.08 });
-  const bootMat = new THREE.MeshStandardMaterial({ color: 0x3b2316, roughness: 0.72 });
-  const plaidMat = new THREE.MeshStandardMaterial({ map: makePlaidShirtTexture(), roughness: 0.68 });
-  const hatMat = new THREE.MeshStandardMaterial({ color: 0xd8b48c, roughness: 0.74 });
-  const bandMat = new THREE.MeshStandardMaterial({ color: 0x9b643b, roughness: 0.65 });
-  const buckleMat = new THREE.MeshStandardMaterial({ color: 0xc9a052, roughness: 0.32, metalness: 0.78 });
-
-  // Piernas con pantalón oscuro ajustado y botas llaneras
-  for (const side of [-1, 1]) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.095, 0.74, 10), pantsMat);
-    leg.position.set(side * 0.12, 0.44, 0);
-    leg.castShadow = true;
-    const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.105, 0.18, 10), bootMat);
-    boot.position.set(side * 0.12, 0.09, 0.02);
-    g.add(leg, boot);
-  }
-
-  // Cadera y cinturón de cuero café con hebilla dorada
-  const hips = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.23, 0.22, 12), pantsMat);
-  hips.position.y = 0.85;
-  hips.castShadow = true;
-  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.218, 0.218, 0.065, 14), bootMat);
-  belt.position.y = 0.94;
-  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.072, 0.03), buckleMat);
-  buckle.position.set(0, 0.94, 0.215);
-  g.add(hips, belt, buckle);
-
-  // Torso y brazos con camisa a cuadros roja, blanca y azul marino
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.195, 0.42, 12), plaidMat);
-  torso.position.y = 1.17;
-  torso.castShadow = true;
-  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 0.07, 10), plaidMat);
-  collar.position.y = 1.38;
-  g.add(torso, collar);
-
-  for (const side of [-1, 1]) {
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.052, 0.40, 10), plaidMat);
-    arm.position.set(side * 0.245, 1.14, 0.02);
-    arm.rotation.z = side * 0.16;
-    arm.castShadow = true;
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.056, 10, 8), skinMat);
-    hand.position.set(side * 0.28, 0.92, 0.04);
-    g.add(arm, hand);
-  }
-
-  // Cabeza estilizada y expresiva (piel cálida, ojos oscuros, mejillas y sonrisa)
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.235, 16, 14), skinMat);
-  head.scale.set(1.04, 0.96, 0.98);
-  head.position.y = 1.60;
-  head.castShadow = true;
-  g.add(head);
-
-  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x161214, roughness: 0.2 });
-  const cheekMat = new THREE.MeshStandardMaterial({ color: 0xd97d6b, roughness: 0.7 });
-  for (const side of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 8), eyeMat);
-    eye.position.set(side * 0.088, 1.60, 0.215);
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.014, 0.015), hairMat);
-    brow.position.set(side * 0.088, 1.665, 0.216);
-    brow.rotation.z = -side * 0.08;
-    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), cheekMat);
-    cheek.scale.set(1.2, 0.7, 0.4);
-    cheek.position.set(side * 0.125, 1.545, 0.195);
-    g.add(eye, brow, cheek);
-  }
-  const smile = new THREE.Mesh(
-    new THREE.TorusGeometry(0.042, 0.008, 6, 12, Math.PI),
-    new THREE.MeshStandardMaterial({ color: 0xb63a3a, roughness: 0.45 }),
+  g.name = 'barbara-mystic-aura';
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.95, 1.32, 32),
+    new THREE.MeshBasicMaterial({
+      color: 0xe69448,
+      transparent: true,
+      opacity: 0.32,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }),
   );
-  smile.position.set(0, 1.535, 0.222);
-  smile.rotation.z = Math.PI;
-  g.add(smile);
-
-  // Cabello castaño oscuro largo, rizado y voluminoso cayendo sobre ambos hombros y la espalda
-  const hairCols: [number, number, number, number][] = [
-    [-0.22, 1.56, -0.02, 0.085],
-    [-0.25, 1.42, -0.01, 0.090],
-    [-0.26, 1.28, 0.00, 0.088],
-    [-0.25, 1.14, 0.01, 0.082],
-    [0.22, 1.56, -0.02, 0.085],
-    [0.25, 1.42, -0.01, 0.090],
-    [0.26, 1.28, 0.00, 0.088],
-    [0.25, 1.14, 0.01, 0.082],
-    [-0.14, 1.50, -0.18, 0.105],
-    [0.00, 1.48, -0.21, 0.115],
-    [0.14, 1.50, -0.18, 0.105],
-    [-0.14, 1.32, -0.19, 0.110],
-    [0.00, 1.30, -0.22, 0.120],
-    [0.14, 1.32, -0.19, 0.110],
-    [-0.12, 1.15, -0.17, 0.095],
-    [0.00, 1.14, -0.20, 0.105],
-    [0.12, 1.15, -0.17, 0.095],
-  ];
-  for (const [hx, hy, hz, hr] of hairCols) {
-    const curl = new THREE.Mesh(new THREE.SphereGeometry(hr, 10, 8), hairMat);
-    curl.position.set(hx, hy, hz);
-    curl.castShadow = true;
-    g.add(curl);
-  }
-
-  // Sombrero vaquero / llanero beige-arena con cinta trenzada café y medallón circular frontal
-  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.47, 0.042, 20), hatMat);
-  brim.scale.set(1.06, 1.0, 0.94);
-  brim.position.set(0, 1.78, -0.01);
-  brim.castShadow = true;
-  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.245, 0.22, 16), hatMat);
-  crown.position.set(0, 1.90, -0.01);
-  crown.castShadow = true;
-  const band = new THREE.Mesh(new THREE.TorusGeometry(0.242, 0.024, 8, 20), bandMat);
-  band.rotation.x = Math.PI / 2;
-  band.position.set(0, 1.815, -0.01);
-  const medallion = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.022, 14), bandMat);
-  medallion.rotation.x = Math.PI / 2;
-  medallion.position.set(0, 1.92, 0.21);
-  g.add(brim, crown, band, medallion);
-
-  // Bastón con incensario de cobre de los pantanales junto a su mano derecha
-  const staff = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.02, 0.026, 1.52, 6),
-    new THREE.MeshStandardMaterial({ color: 0x4b2e1b, roughness: 0.85 }),
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.05;
+  ring.name = 'auraRing';
+  const inner = new THREE.Mesh(
+    new THREE.RingGeometry(0.55, 0.72, 24),
+    new THREE.MeshBasicMaterial({
+      color: 0xc83e54,
+      transparent: true,
+      opacity: 0.28,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }),
   );
-  staff.position.set(0.38, 0.80, 0.14);
-  const censer = new THREE.Mesh(
-    new THREE.SphereGeometry(0.09, 10, 8),
-    new THREE.MeshStandardMaterial({ color: 0xb87638, roughness: 0.35, metalness: 0.7, emissive: 0x6b2208, emissiveIntensity: 0.65 }),
-  );
-  censer.position.set(0.38, 1.52, 0.14);
-  g.add(staff, censer);
-
+  inner.rotation.x = -Math.PI / 2;
+  inner.position.y = 0.06;
+  inner.name = 'auraInner';
+  g.add(ring, inner);
   return g;
 }
 
@@ -536,8 +411,12 @@ function buildClueMesh(clue: MysteryClueDef): THREE.Group {
 export class ActionMobaDirector {
   readonly group = new THREE.Group();
   readonly barbaraGroup: THREE.Group;
+  readonly barbaraSprite: SpriteActor;
   readonly barbaraAltar: THREE.Group;
   readonly clueNodes: { def: MysteryClueDef; mesh: THREE.Group }[] = [];
+  private barbaraAura: THREE.Group;
+  private barbaraPose: 'idle' | 'arms_crossed' | 'pointing' | 'talking' = 'arms_crossed';
+  private barbaraPoseTimer = 0;
 
   private bushes: StealthBush[] = [];
   private enemies: HostileUnit[] = [];
@@ -604,10 +483,15 @@ export class ActionMobaDirector {
   constructor(private cb: ActionCallbacks) {
     this.group.name = 'action-moba-system';
 
-    // 1. Santuario del Pantanal y Doña Bárbara
-    this.barbaraGroup = buildDonaBarbaraMesh();
+    // 1. Santuario del Pantanal y Doña Bárbara (con sus sprites oficiales animados)
+    this.barbaraSprite = spriteEngine().spawn('dona_barbara');
+    this.barbaraSprite.attachHeadMarker();
+    this.barbaraGroup = this.barbaraSprite.root;
+    this.barbaraGroup.name = 'dona-barbara';
     this.barbaraGroup.position.set(BARBARA_POS.x, heightAt(BARBARA_POS.x, BARBARA_POS.z), BARBARA_POS.z);
-    this.barbaraGroup.rotation.y = 0.65;
+    this.barbaraSprite.facing = 0.65;
+    this.barbaraAura = buildBarbaraAuraRing();
+    this.barbaraGroup.add(this.barbaraAura);
     this.group.add(this.barbaraGroup);
 
     this.barbaraAltar = buildMarshAltar();
@@ -639,8 +523,9 @@ export class ActionMobaDirector {
       this.bushes.push({ x: bx, z: bz, r: br, mesh: built.mesh, ring: built.ring });
     }
 
-    // 3. Evidencias Forenses 3D del Misterio de las Muertes
+    // 3. Evidencias Forenses 3D del Misterio de las Muertes (la visión de Doña Bárbara se desbloquea consultando su caldero)
     for (const def of MYSTERY_CLUES) {
+      if (def.id === 'clue_vision_barbara') continue;
       const mesh = buildClueMesh(def);
       mesh.position.set(def.x, Math.max(WATER_Y + 0.15, heightAt(def.x, def.z)), def.z);
       this.group.add(mesh);
@@ -798,8 +683,14 @@ export class ActionMobaDirector {
     }
   }
 
+  setBarbaraPose(pose: 'idle' | 'arms_crossed' | 'pointing' | 'talking', duration = 4.5) {
+    this.barbaraPose = pose;
+    this.barbaraPoseTimer = duration;
+  }
+
   startBarbaraRitual() {
     if (this.clearedSet.has('barbara_ritual')) return;
+    this.setBarbaraPose('pointing', 8.0);
     for (const e of this.enemies) {
       if (e.encounter === 'barbara_ritual') {
         e.alive = true;
@@ -827,6 +718,160 @@ export class ActionMobaDirector {
 
   heal(amount: number) {
     this.hp = Math.min(this.maxHp, this.hp + amount);
+  }
+
+  /** Alterna ocultamento tático no mato (tecla C ou botão HUD). */
+  manualHide = false;
+  private cdBlowgun = 0;
+  private cdSmoke = 0;
+
+  toggleHide(): boolean {
+    this.manualHide = !this.manualHide;
+    return this.manualHide;
+  }
+
+  /** Alerta inimigos em um raio acústico (usado quando uma minitarefa Pemón falha ou ocorre disparo). */
+  alertFromNoise(pos: THREE.Vector3, radius: number): number {
+    let alerted = 0;
+    for (const e of this.enemies) {
+      if (!e.alive || e.kind === 'totem') continue;
+      const d = Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z);
+      if (d <= radius) {
+        e.active = true;
+        e.mesh.visible = true;
+        e.state = 'chase';
+        e.stateTimer = 4.5;
+        alerted++;
+      }
+    }
+    this.spawnFx(pos, 0xf87171, Math.min(14, radius * 0.45), 0.7);
+    return alerted;
+  }
+
+  /** Disparo silencioso de zarabatana Pemón com dardo de curare (G) — não quebra sigilo! */
+  castBlowgun(player: PlayerController, inCanoe: boolean, ammo: number): { fired: boolean; hitPos: THREE.Vector3 } {
+    const aimDirX = Math.sin(player.yaw);
+    const aimDirZ = Math.cos(player.yaw);
+    const defaultHit = new THREE.Vector3(player.pos.x + aimDirX * 14, player.pos.y + 1.0, player.pos.z + aimDirZ * 14);
+    if (inCanoe || this.cdBlowgun > 0) return { fired: false, hitPos: defaultHit };
+    if (ammo <= 0) {
+      this.cb.toast(
+        i18n.pick({
+          'es-VE': '🎯 Sin dardos de curare — completa una minitarea Pemón para fabricarlos.',
+          'pt-BR': '🎯 Sem dardos de curare — complete uma minitarefa Pemón para fabricá-los.',
+          'en-US': '🎯 Out of curare darts — complete a Pemón mini-task to craft more.',
+        }),
+        2400,
+      );
+      return { fired: false, hitPos: defaultHit };
+    }
+    this.cdBlowgun = 1.6;
+    this.cb.onBlowgunAudio();
+
+    let best: HostileUnit | null = null;
+    let bestScore = 999;
+    for (const e of this.enemies) {
+      if (!e.alive || !e.active) continue;
+      const dx = e.pos.x - player.pos.x;
+      const dz = e.pos.z - player.pos.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 25 || dist < 1.2) continue;
+      const dot = (dx * aimDirX + dz * aimDirZ) / dist;
+      if (dot > 0.55 && dist < bestScore) {
+        bestScore = dist;
+        best = e;
+      }
+    }
+
+    if (best) {
+      this.damageEnemy(best, this.inStealth ? 52 : 34, 3.0, player.pos);
+      this.spawnFx(best.pos, 0x34d399, 3.6, 0.4);
+      this.cb.toast(
+        i18n.pick({
+          'es-VE': `🎯 <b>Dardo de Curare</b> impactó en ${best.name} (aturdido y envenenado).`,
+          'pt-BR': `🎯 <b>Dardo de Curare</b> atingiu ${best.name} (atordoado e envenenado).`,
+          'en-US': `🎯 <b>Curare Dart</b> hit ${best.name} (stunned & poisoned).`,
+        }),
+        2400,
+      );
+      return { fired: true, hitPos: best.pos.clone() };
+    }
+    this.spawnFx(defaultHit, 0x34d399, 2.2, 0.3);
+    this.cb.toast(
+      i18n.pick({
+        'es-VE': '🎯 Dardo de curare lanzado en silencio.',
+        'pt-BR': '🎯 Dardo de curare disparado em silêncio.',
+        'en-US': '🎯 Curare dart fired silently.',
+      }),
+      1600,
+    );
+    return { fired: true, hitPos: defaultHit };
+  }
+
+  /** Bomba de fumaça / resina de proteção (H) — oculta Sander e corta perseguição armada. */
+  castSmoke(player: PlayerController, inCanoe: boolean, ammo: number): boolean {
+    if (inCanoe || this.cdSmoke > 0) return false;
+    if (ammo <= 0) {
+      this.cb.toast(
+        i18n.pick({
+          'es-VE': '💨 Sin bombas de humo — escóndete en la maleza (C) o completa tareas Pemón.',
+          'pt-BR': '💨 Sem bombas de fumaça — oculte-se no mato (C) ou faça tarefas Pemón.',
+          'en-US': '💨 No smoke bombs left — hide in brush (C) or complete Pemón tasks.',
+        }),
+        2400,
+      );
+      return false;
+    }
+    this.cdSmoke = 5.0;
+    this.stealthCloakTimer = Math.max(this.stealthCloakTimer, 5.2);
+    this.cb.onSmokeAudio();
+    this.spawnFx(player.pos, 0xcbd5e1, 8.8, 0.78);
+    for (const e of this.enemies) {
+      if (e.alive && e.active && Math.hypot(e.pos.x - player.pos.x, e.pos.z - player.pos.z) < 18) {
+        e.state = 'alert';
+        e.stateTimer = 3.2;
+      }
+    }
+    this.cb.toast(
+      i18n.pick({
+        'es-VE': '💨 <b>Humo de Resina:</b> ¡oculto por 5s! Escapa entre la maleza.',
+        'pt-BR': '💨 <b>Fumaça de Resina:</b> oculto por 5s! Fuja pelo mato.',
+        'en-US': '💨 <b>Resin Smoke:</b> Cloaked for 5s! Slip into the brush.',
+      }),
+      2600,
+    );
+    return true;
+  }
+
+  /** Aplica dano externo vindo de cobras, fome ou conjuros de Doña Bárbara. */
+  applyExternalDamage(player: PlayerController, rawDmg: number, reason: string, bypassIFrame = false) {
+    if (!bypassIFrame && player.iFrame > 0) return;
+    const dmg = Math.max(1, Math.round(rawDmg * (this.barbaraBlessing ? 0.78 : 1.0)));
+    this.hp = Math.max(0, this.hp - dmg);
+    this.hurtFlashTimer = 0.42;
+    this.outOfCombat = 0;
+    if (!bypassIFrame) player.iFrame = 0.55;
+    this.cb.onHitAudio(dmg >= 12);
+    if (reason) this.cb.toast(`💥 ${reason} (-${dmg})`, 2200);
+    if (this.hp <= 0) {
+      this.hp = this.maxHp;
+      this.cb.onPlayerDefeated();
+    }
+  }
+
+  private spawnGunshotTracer(from: THREE.Vector3, to: THREE.Vector3) {
+    const mid = new THREE.Vector3().addVectors(from, to).multiplyScalar(0.5);
+    mid.y += 1.1;
+    const len = Math.max(0.5, from.distanceTo(to));
+    const mesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.035, 0.035, len, 6),
+      new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.92 }),
+    );
+    mesh.position.copy(mid);
+    const dir = new THREE.Vector3().subVectors(to, from).normalize();
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    this.group.add(mesh);
+    this.fxList.push({ mesh, age: 0, dur: 0.16, maxScale: 0.12 });
   }
 
   detectTerrain(pos: THREE.Vector3): TerrainElement {
@@ -1033,13 +1078,70 @@ export class ActionMobaDirector {
     this.cdTerrain = Math.max(0, this.cdTerrain - dt);
     this.cdDash = Math.max(0, this.cdDash - dt);
     this.cdKai = Math.max(0, this.cdKai - dt);
+    this.cdBlowgun = Math.max(0, this.cdBlowgun - dt);
+    this.cdSmoke = Math.max(0, this.cdSmoke - dt);
     this.stealthCloakTimer = Math.max(0, this.stealthCloakTimer - dt);
     this.terrainSpeedBoost = Math.max(0, this.terrainSpeedBoost - dt);
     this.hurtFlashTimer = Math.max(0, this.hurtFlashTimer - dt);
     this.recentTerrainCast = Math.max(0, this.recentTerrainCast - dt);
 
-    // Animar velas de Doña Bárbara y evidencias forenses 3D
-    this.barbaraGroup.rotation.y = Math.atan2(player.pos.x - this.barbaraGroup.position.x, player.pos.z - this.barbaraGroup.position.z);
+    // Animar Doña Bárbara (sprites oficiais: brazos cruzados, señalando pistas, explicando, ronda suave) y su altar
+    const bPos = this.barbaraGroup.position;
+    const dxB = player.pos.x - bPos.x;
+    const dzB = player.pos.z - bPos.z;
+    const distB = Math.hypot(dxB, dzB);
+    let bSpeed = 0;
+    if (this.barbaraPoseTimer > 0) {
+      this.barbaraPoseTimer = Math.max(0, this.barbaraPoseTimer - dt);
+      if (this.barbaraPoseTimer === 0) this.barbaraPose = this.barbaraBlessing ? 'idle' : 'arms_crossed';
+    }
+    if (!isPlaying && distB < 6.5) {
+      this.barbaraSprite.facing = Math.atan2(dxB, dzB);
+    } else if (distB < 11.5) {
+      this.barbaraSprite.facing = Math.atan2(dxB, dzB);
+    } else {
+      // Ronda tranquila junto a su caldero místico en el pantanal
+      const cyc = (t + 2.5) % 14.0;
+      if (cyc < 6.0) {
+        const ang = (cyc / 6.0) * Math.PI * 2.0;
+        const tx = BARBARA_POS.x + Math.cos(ang) * 1.4;
+        const tz = BARBARA_POS.z + Math.sin(ang) * 1.2;
+        const vx = tx - bPos.x;
+        const vz = tz - bPos.z;
+        const step = Math.hypot(vx, vz);
+        if (step > 0.03) {
+          this.barbaraSprite.facing = Math.atan2(vx, vz);
+          const mv = Math.min(step, dt * 1.15);
+          bPos.x += (vx / step) * mv;
+          bPos.z += (vz / step) * mv;
+          bPos.y = heightAt(bPos.x, bPos.z);
+          bSpeed = 1.15;
+        }
+      }
+    }
+    const camNow = spriteEngine().camera.current;
+    if (camNow) {
+      const talkingNow = (!isPlaying && distB < 6.5) || (this.barbaraPose === 'talking' && this.barbaraPoseTimer > 0);
+      const pointingNow = !talkingNow && this.barbaraPose === 'pointing' && this.barbaraPoseTimer > 0;
+      const crossedNow = !talkingNow && !pointingNow && bSpeed < 0.1 && (this.barbaraPose === 'arms_crossed' || (!this.barbaraBlessing && distB < 14));
+      this.barbaraSprite.update(dt, t, camNow, bSpeed, {
+        talking: talkingNow,
+        explaining: talkingNow,
+        pointing: pointingNow,
+        armsCrossed: crossedNow,
+      });
+      this.barbaraSprite.updateHeadMarker(dt, player.pos, camNow, !isPlaying, 5.2);
+    }
+    const auraR = this.barbaraAura.getObjectByName('auraRing');
+    const auraI = this.barbaraAura.getObjectByName('auraInner');
+    if (auraR) {
+      auraR.rotation.z = t * 0.45;
+      auraR.scale.setScalar(1 + Math.sin(t * 2.4) * 0.06);
+    }
+    if (auraI) {
+      auraI.rotation.z = -t * 0.7;
+      auraI.scale.setScalar(1 + Math.cos(t * 2.4) * 0.08);
+    }
     this.barbaraAltar.traverse(o => {
       if (o.name === 'flame') {
         o.scale.y = 0.85 + Math.sin(t * 11 + o.position.x * 7) * 0.25;
@@ -1081,8 +1183,12 @@ export class ActionMobaDirector {
       const ringMat = b.ring.material as THREE.MeshBasicMaterial;
       ringMat.opacity = here ? 0.62 + Math.sin(t * 5) * 0.14 : 0.16;
     }
-    const crouching = !inCanoe && input.down('KeyC');
-    this.inStealth = !inCanoe && (this.stealthCloakTimer > 0 || (insideBush && (crouching || player.speedNow < 4.4)));
+    if (isPlaying && input.hit('KeyC') && !inCanoe) {
+      this.manualHide = !this.manualHide;
+    }
+    if (inCanoe || player.speedNow > 5.8) this.manualHide = false;
+    const crouching = !inCanoe && (input.down('KeyC') || this.manualHide);
+    this.inStealth = !inCanoe && (this.stealthCloakTimer > 0 || (insideBush && (crouching || player.speedNow < 4.4)) || (crouching && player.speedNow < 2.2));
 
     if (this.terrainSpeedBoost > 0 && !inCanoe && player.speedNow > 0.3) {
       player.push.x += Math.sin(player.yaw) * 2.4;
@@ -1240,16 +1346,50 @@ export class ActionMobaDirector {
           e.pos.x += Math.sin(e.yaw) * e.speed * dt;
           e.pos.z += Math.cos(e.yaw) * e.speed * dt;
         }
+        e.gunshotCd = Math.max(0, (e.gunshotCd ?? 1.8) - dt);
         if (distP < 2.5 && e.attackCd <= 0) {
           e.attackCd = e.kind === 'caiman_boss' ? 1.55 : 1.95;
-          this.hurtPlayer(player, e.kind === 'caiman_boss' ? 18 : 12, `${e.name} te atacó`);
+          this.hurtPlayer(player, e.kind === 'caiman_boss' ? 18 : 12, `${e.name}`);
+        } else if (e.kind === 'sicario' && distP >= 6.2 && distP <= 22 && e.gunshotCd <= 0) {
+          // Garimpeiros disparam com som de tiro e traçante; ocultar-se no mato (C) ou esquivar (X) evita o tiro!
+          e.gunshotCd = 3.2 + Math.random() * 1.4;
+          this.cb.onGunshotAudio(distP);
+          this.spawnFx(e.pos, 0xfbbf24, 2.0, 0.18);
+          this.spawnGunshotTracer(e.pos, player.pos);
+          if (!this.inStealth && player.iFrame <= 0 && Math.random() < 0.62) {
+            this.hurtPlayer(
+              player,
+              11,
+              i18n.pick({
+                'es-VE': '🔫 ¡Disparo de garimpeiro! Ocúltate en el mato (C) o esquiva (X)',
+                'pt-BR': '🔫 Disparo garimpeiro! Oculte-se no mato (C) ou esquive (X)',
+                'en-US': '🔫 Garimpeiro gunshot! Hide in brush (C) or dodge (X)',
+              }),
+            );
+          } else {
+            this.cb.toast(
+              i18n.pick({
+                'es-VE': '🔫 ¡Disparos de garimpeiros cerca! Agáchate en la maleza (C) o usa Humo (H).',
+                'pt-BR': '🔫 Disparos de garimpeiros por perto! Esconda-se no mato (C) ou use Fumaça (H).',
+                'en-US': '🔫 Garimpeiro gunfire nearby! Hide in brush (C) or drop Smoke (H).',
+              }),
+              2000,
+            );
+          }
         } else if (e.kind === 'caiman_boss' && distP > 4.5 && distP < 18 && e.attackCd <= 0 && e.aoeRing && e.aoePos) {
           e.attackCd = 3.8;
           e.aoePos.set(player.pos.x, heightAt(player.pos.x, player.pos.z) + 0.1, player.pos.z);
           e.aoeRing.position.copy(e.aoePos);
           e.aoeRing.visible = true;
           e.aoeTimer = 1.15;
-          this.cb.toast('💣 ¡Caimán lanzó una bomba de bengala! Esquiva (<b>X</b>)', 1600);
+          this.cb.toast(
+            i18n.pick({
+              'es-VE': '💣 ¡Caimán lanzó una bomba de bengala! Esquiva (<b>X</b>)',
+              'pt-BR': '💣 Caimán lançou um explosivo! Esquive (<b>X</b>)',
+              'en-US': '💣 Caimán threw a flare bomb! Dodge (<b>X</b>)',
+            }),
+            1600,
+          );
         }
       } else if (e.state === 'alert') {
         anyAlert = true;

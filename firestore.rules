@@ -1,0 +1,163 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'beisander2@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isBoundedStringList(data, key, maxLen) {
+      return !(key in data) || (
+        data[key] is list &&
+        data[key].size() <= maxLen &&
+        (data[key].size() == 0 || data[key][0] is string)
+      );
+    }
+
+    function isValidPlayerSave(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'platform', 'version', 'objective', 'level', 'lives',
+          'rpgXp', 'rpgSkillLevel', 'hunger', 'seed', 'outfit', 'puzzleSolved',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'displayName', 'platform', 'version', 'objective', 'level', 'lives',
+          'rpgXp', 'rpgSkillLevel', 'hunger', 'seed', 'outfit', 'puzzleSolved',
+          'inventory', 'gallery', 'injuries', 'clearedCurses', 'usedTasks', 'usedRiddles',
+          'collectedFruits', 'relics', 'trials', 'discoveredPois', 'mysteryClues',
+          'ambushesCleared', 'seen', 'flags', 'pos', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId) &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 80)) &&
+        data.platform is string && data.platform.size() <= 20 && data.platform in ['web', 'godot', 'android_apk'] &&
+        data.version is string && data.version.size() >= 1 && data.version.size() <= 24 &&
+        data.objective is number && data.objective >= 0 && data.objective <= 100 &&
+        data.level is number && data.level >= 1 && data.level <= 20 &&
+        data.lives is number && data.lives >= 0 && data.lives <= 10 &&
+        data.rpgXp is number && data.rpgXp >= 0 && data.rpgXp <= 1000000 &&
+        data.rpgSkillLevel is number && data.rpgSkillLevel >= 1 && data.rpgSkillLevel <= 100 &&
+        data.hunger is number && data.hunger >= 0 && data.hunger <= 100 &&
+        data.seed is number &&
+        data.outfit is string && data.outfit.size() >= 1 && data.outfit.size() <= 40 &&
+        data.puzzleSolved is bool &&
+        (!('inventory' in data) || (data.inventory is map && data.inventory.keys().size() <= 32)) &&
+        (!('flags' in data) || (data.flags is map && data.flags.keys().size() <= 64)) &&
+        (!('pos' in data) || (data.pos is map && data.pos.keys().size() <= 10)) &&
+        isBoundedStringList(data, 'gallery', 64) &&
+        isBoundedStringList(data, 'injuries', 3) &&
+        isBoundedStringList(data, 'clearedCurses', 24) &&
+        isBoundedStringList(data, 'usedTasks', 24) &&
+        isBoundedStringList(data, 'usedRiddles', 24) &&
+        isBoundedStringList(data, 'collectedFruits', 40) &&
+        isBoundedStringList(data, 'relics', 32) &&
+        isBoundedStringList(data, 'trials', 24) &&
+        isBoundedStringList(data, 'discoveredPois', 64) &&
+        isBoundedStringList(data, 'mysteryClues', 24) &&
+        isBoundedStringList(data, 'ambushesCleared', 24) &&
+        isBoundedStringList(data, 'seen', 150) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAppRelease(data) {
+      return data.keys().hasAll([
+          'latestVersion', 'minSupportedVersion',
+          'changelogEs', 'changelogPt', 'changelogEn', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'latestVersion', 'minSupportedVersion',
+          'changelogEs', 'changelogPt', 'changelogEn',
+          'webUrl', 'godotZipUrl', 'apkUrl',
+          'hotfixMessageEs', 'hotfixMessagePt', 'hotfixMessageEn', 'updatedAt'
+        ]) &&
+        data.latestVersion is string && data.latestVersion.size() >= 1 && data.latestVersion.size() <= 24 &&
+        data.minSupportedVersion is string && data.minSupportedVersion.size() >= 1 && data.minSupportedVersion.size() <= 24 &&
+        data.changelogEs is string && data.changelogEs.size() <= 500 &&
+        data.changelogPt is string && data.changelogPt.size() <= 500 &&
+        data.changelogEn is string && data.changelogEn.size() <= 500 &&
+        (!('webUrl' in data) || (data.webUrl is string && data.webUrl.size() <= 240)) &&
+        (!('godotZipUrl' in data) || (data.godotZipUrl is string && data.godotZipUrl.size() <= 240)) &&
+        (!('apkUrl' in data) || (data.apkUrl is string && data.apkUrl.size() <= 240)) &&
+        (!('hotfixMessageEs' in data) || (data.hotfixMessageEs is string && data.hotfixMessageEs.size() <= 240)) &&
+        (!('hotfixMessagePt' in data) || (data.hotfixMessagePt is string && data.hotfixMessagePt.size() <= 240)) &&
+        (!('hotfixMessageEn' in data) || (data.hotfixMessageEn is string && data.hotfixMessageEn.size() <= 240)) &&
+        data.updatedAt is timestamp;
+    }
+
+    // Private owner-only cloud save synchronized across Web, Godot 4.5, and Android APK
+    match /playerSaves/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        isValidPlayerSave(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidPlayerSave(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'platform', 'version', 'objective', 'level', 'lives',
+          'rpgXp', 'rpgSkillLevel', 'hunger', 'seed', 'outfit', 'puzzleSolved',
+          'inventory', 'gallery', 'injuries', 'clearedCurses', 'usedTasks', 'usedRiddles',
+          'collectedFruits', 'relics', 'trials', 'discoveredPois', 'mysteryClues',
+          'ambushesCleared', 'seen', 'flags', 'pos', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // Live online release manifest (read-only for game clients, writable only by verified admin)
+    match /appReleases/{releaseId} {
+      allow get: if isValidId(releaseId);
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(releaseId) &&
+        isValidAppRelease(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(releaseId) &&
+        isValidAppRelease(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'latestVersion', 'minSupportedVersion',
+          'changelogEs', 'changelogPt', 'changelogEn',
+          'webUrl', 'godotZipUrl', 'apkUrl',
+          'hotfixMessageEs', 'hotfixMessagePt', 'hotfixMessageEn', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(releaseId);
+    }
+
+    // Admin registry (read-only by own UID for role checks; managed via Firebase console)
+    match /admins/{adminId} {
+      allow get: if isOwner(adminId) && isValidId(adminId);
+      allow list, create, update, delete: if false;
+    }
+  }
+}

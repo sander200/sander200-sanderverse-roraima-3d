@@ -9,6 +9,7 @@ const HUDScript := preload("res://scripts/ui/HUD.gd")
 const StoryScript := preload("res://scripts/narrative/Story.gd")
 const SpatialAudioScript := preload("res://scripts/systems/SpatialAudioManager.gd")
 const DayNightScript := preload("res://scripts/systems/DayNightCycle24h.gd")
+const FirebaseCloudScript := preload("res://scripts/systems/FirebaseCloudSync.gd")
 
 const INTRO_VIDEO_PATH := "res://assets/intro/sanderverse_intro.ogv"
 const INTRO_SKIP_GRACE_SEC := 0.45
@@ -20,6 +21,7 @@ var player
 var story
 var spatial_audio
 var daynight
+var firebase_cloud
 var cine_cam: Camera3D
 var state := "intro"        # intro | menu | play | talk | choice | cine | pause | end
 var t := 0.0
@@ -102,6 +104,10 @@ func _ready() -> void:
 	hud.settings_changed.connect(func(): story.refresh_objective())
 	story = StoryScript.new(); story.name = "Story"; add_child(story)
 	story.setup(self)
+	firebase_cloud = FirebaseCloudScript.new(); firebase_cloud.name = "FirebaseCloudSync"; add_child(firebase_cloud)
+	GameState.objective_changed.connect(func(_i): firebase_cloud.sync_current_progress())
+	GameState.flags_changed.connect(func(): firebase_cloud.sync_current_progress())
+	firebase_cloud.cloud_save_loaded.connect(func(_d): story.refresh_objective())
 	cine_cam = Camera3D.new(); cine_cam.fov = 55.0; cine_cam.far = 2500.0; add_child(cine_cam)
 	for n in [world, atmo, player, story, spatial_audio, daynight]:
 		n.process_mode = Node.PROCESS_MODE_PAUSABLE

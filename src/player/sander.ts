@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { toon, addOutlines } from './toon';
+import { toon } from './toon';
 import { spriteEngine, type SpriteActor } from './billboard';
 
 /** Estado del jugador que mueve la animación del sprite oficial. */
@@ -102,22 +102,32 @@ export function animateNPC(o: THREE.Object3D, dt: number, t: number) {
   if (sp && cam) sp.update(dt, t, cam, 0);
 }
 
-/** Curiara: canoa tallada de un tronco, con motor fuera de borda. */
+/** Curiara: canoa tallada de un tronco, con motor fuera de borda y acabado PBR en madera húmeda. */
 export function buildCuriara() {
   const g = new THREE.Group();
-  const wood = toon(0x8a4a26);
-  const hullGeo = new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
-  const hull = new THREE.Mesh(hullGeo, toon(0x9a5a30, { side: THREE.DoubleSide }));
+  const wood = toon(0x844724, { kind: 'wood', roughness: 0.58, clearcoat: 0.18, clearcoatRoughness: 0.42 });
+  const hullGeo = new THREE.SphereGeometry(1, 22, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
+  const hull = new THREE.Mesh(
+    hullGeo,
+    toon(0x94532b, { kind: 'wood', roughness: 0.52, clearcoat: 0.24, clearcoatRoughness: 0.36, side: THREE.DoubleSide }),
+  );
   hull.scale.set(0.75, 0.55, 3.8);
   hull.position.y = 0.45;
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 6, 28), wood);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 8, 32), wood);
   rim.rotation.x = Math.PI / 2; rim.scale.set(0.75, 3.8, 1); rim.position.y = 0.45;
   const seat = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 0.3), wood); seat.position.set(0, 0.35, 1.2);
   const seat2 = seat.clone(); seat2.position.z = -1.5;
-  const motor = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.5, 0.35), new THREE.MeshStandardMaterial({ color: 0x222222 }));
+  const motor = new THREE.Mesh(
+    new THREE.BoxGeometry(0.35, 0.5, 0.35),
+    new THREE.MeshStandardMaterial({ color: 0x262a30, metalness: 0.72, roughness: 0.32 }),
+  );
   motor.position.set(0, 0.6, -3.5);
   g.add(hull, rim, seat, seat2, motor);
-  addOutlines(g, 0.02);
-  g.traverse(o => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
+  g.traverse(o => {
+    if ((o as THREE.Mesh).isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
   return g;
 }

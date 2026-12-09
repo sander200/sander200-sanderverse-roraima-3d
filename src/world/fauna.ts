@@ -3,7 +3,7 @@ import { heightAt, slopeAt, mesaInfo } from './terrain';
 import { POI, LAGUNA } from './layout';
 import { SUMMIT } from './summit';
 import { mulberry32 } from './noise';
-import { gradientMap, addRim, addOutlines } from '../player/toon';
+import { toon } from '../player/toon';
 
 type BirdAIState = 'perched' | 'fleeing' | 'patrol' | 'returning';
 type ReptileAIState = 'basking' | 'wander' | 'fleeing';
@@ -62,12 +62,10 @@ function createBirdMesh(bodyHex: number, wingHex: number, crestHex: number): {
   rightWing: THREE.Group;
 } {
   const root = new THREE.Group();
-  const bodyMat = new THREE.MeshToonMaterial({ color: bodyHex, gradientMap: gradientMap() });
-  const wingMat = new THREE.MeshToonMaterial({ color: wingHex, gradientMap: gradientMap(), side: THREE.DoubleSide });
-  const crestMat = new THREE.MeshToonMaterial({ color: crestHex, gradientMap: gradientMap() });
-  const beakMat = new THREE.MeshToonMaterial({ color: 0xf0c24b, gradientMap: gradientMap() });
-  addRim(bodyMat, 0.25);
-  addRim(wingMat, 0.22);
+  const bodyMat = toon(bodyHex, { kind: 'feather', rim: 0.26 });
+  const wingMat = toon(wingHex, { kind: 'feather', rim: 0.24, side: THREE.DoubleSide });
+  const crestMat = toon(crestHex, { kind: 'feather', sheen: 0.65, rim: 0.3 });
+  const beakMat = toon(0xf0c24b, { kind: 'leather', roughness: 0.28, clearcoat: 0.35, rim: 0.18 });
 
   // Silueta primaria: torso aerodinámico
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.34, 4, 7), bodyMat);
@@ -132,10 +130,8 @@ function createReptileMesh(bodyHex: number, stripeHex: number): {
   legs: THREE.Object3D[];
 } {
   const root = new THREE.Group();
-  const bodyMat = new THREE.MeshToonMaterial({ color: bodyHex, gradientMap: gradientMap() });
-  const stripeMat = new THREE.MeshToonMaterial({ color: stripeHex, gradientMap: gradientMap() });
-  addRim(bodyMat, 0.28);
-  addRim(stripeMat, 0.35);
+  const bodyMat = toon(bodyHex, { kind: 'scale', rim: 0.28 });
+  const stripeMat = toon(stripeHex, { kind: 'scale', metalness: 0.22, clearcoat: 0.6, rim: 0.34 });
 
   // Cuerpo estilizado de lagartija de tepuy
   const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.36, 4, 7), bodyMat);
@@ -149,7 +145,7 @@ function createReptileMesh(bodyHex: number, stripeHex: number): {
   stripe.position.set(0, 0.15, -0.01);
   root.add(stripe);
 
-  // Cabeza articulada con hocico y ojos
+  // Cabeza articulada con hocico y ojos brillantes
   const head = new THREE.Group();
   head.position.set(0, 0.11, 0.24);
   const skull = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.22, 6), bodyMat);
@@ -157,7 +153,7 @@ function createReptileMesh(bodyHex: number, stripeHex: number): {
   skull.scale.set(1.0, 1.0, 0.72);
   skull.position.z = 0.06;
   head.add(skull);
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x161210 });
+  const eyeMat = new THREE.MeshPhysicalMaterial({ color: 0x161210, roughness: 0.06, clearcoat: 1.0, clearcoatRoughness: 0.04 });
   for (const sx of [-1, 1]) {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 5), eyeMat);
     eye.position.set(sx * 0.048, 0.028, 0.04);
@@ -364,8 +360,6 @@ export function buildTepuyFauna(quality: 'alta' | 'baja'): TepuyFaunaSystem {
     if (mesaInfo(x, z).s < 1.06) continue;
     spawnReptile(x, z);
   }
-
-  if (quality === 'alta') addOutlines(group, 0.012, 0.09);
 
   // ---------- Bucle de actualización de IA (zero-GC) ----------
   const update = (

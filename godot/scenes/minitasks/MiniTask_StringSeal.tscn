@@ -1,0 +1,62 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/minitasks/MiniTask_StringSeal.gd" id="1_seal"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_node"]
+radius = 22.0
+
+[node name="MiniTask_StringSeal" type="CanvasLayer"]
+layer = 20
+script = ExtResource("1_seal")
+
+[node name="Panel" type="PanelContainer" parent="."]
+offset_left = 1120.0
+offset_top = 520.0
+offset_right = 1560.0
+offset_bottom = 576.0
+
+[node name="TitleLabel" type="Label" parent="Panel"]
+layout_mode = 2
+text = "Sello de Hilo Espiritual · Conecta 1→5"
+
+[node name="SealCanvas" type="Node2D" parent="."]
+
+[node name="TrailLine" type="Line2D" parent="SealCanvas"]
+width = 5.0
+default_color = Color(0.4, 0.96, 0.7, 1)
+
+[node name="PatternNodes" type="Node2D" parent="SealCanvas"]
+
+[node name="Node1" type="Area2D" parent="SealCanvas/PatternNodes"]
+position = Vector2(1180, 740)
+
+[node name="Col" type="CollisionShape2D" parent="SealCanvas/PatternNodes/Node1"]
+shape = SubResource("CircleShape2D_node")
+
+[node name="Node2" type="Area2D" parent="SealCanvas/PatternNodes"]
+position = Vector2(1260, 620)
+
+[node name="Col" type="CollisionShape2D" parent="SealCanvas/PatternNodes/Node2"]
+shape = SubResource("CircleShape2D_node")
+
+[node name="Node3" type="Area2D" parent="SealCanvas/PatternNodes"]
+position = Vector2(1340, 740)
+
+[node name="Col" type="CollisionShape2D" parent="SealCanvas/PatternNodes/Node3"]
+shape = SubResource("CircleShape2D_node")
+
+[node name="Node4" type="Area2D" parent="SealCanvas/PatternNodes"]
+position = Vector2(1420, 620)
+
+[node name="Col" type="CollisionShape2D" parent="SealCanvas/PatternNodes/Node4"]
+shape = SubResource("CircleShape2D_node")
+
+[node name="Node5" type="Area2D" parent="SealCanvas/PatternNodes"]
+position = Vector2(1500, 740)
+
+[node name="Col" type="CollisionShape2D" parent="SealCanvas/PatternNodes/Node5"]
+shape = SubResource("CircleShape2D_node")
+
+[node name="TaskTimer" type="Timer" parent="."]
+wait_time = 15.0
+one_shot = true

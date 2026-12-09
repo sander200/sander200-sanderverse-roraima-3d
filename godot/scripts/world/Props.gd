@@ -3,26 +3,49 @@ extends RefCounted
 ## Objetos de cena gerados por código: curiara, cais, Pedras de Mawari,
 ## altar, toco do Wazacá com feixe de luz, cristais, helicóptero e o guardião.
 
-const ToonShader := preload("res://shaders/toon.gdshader")
-const OutlineShader := preload("res://shaders/outline.gdshader")
 const BeamShader := preload("res://shaders/beam.gdshader")
 
-static func toon(col: Color, outline := true, emission := 0.0) -> ShaderMaterial:
-	var m := ShaderMaterial.new(); m.shader = ToonShader
-	m.set_shader_parameter("use_vertex_color", 0.0)
-	m.set_shader_parameter("albedo_color", col)
-	m.set_shader_parameter("sss_strength", 0.0)
-	m.set_shader_parameter("emission_boost", emission)
-	if outline:
-		var o := ShaderMaterial.new(); o.shader = OutlineShader
-		o.set_shader_parameter("use_vertex_color", 0.0); o.set_shader_parameter("outline_width", 0.02)
-		o.set_shader_parameter("outline_color", col.darkened(0.75))
-		m.next_pass = o
+static var _prop_normal_tex: NoiseTexture2D
+
+static func _shared_prop_normal() -> NoiseTexture2D:
+	if _prop_normal_tex == null:
+		var fn := FastNoiseLite.new()
+		fn.seed = 64
+		fn.frequency = 0.08
+		fn.fractal_octaves = 4
+		_prop_normal_tex = NoiseTexture2D.new()
+		_prop_normal_tex.noise = fn
+		_prop_normal_tex.seamless = true
+		_prop_normal_tex.as_normal_map = true
+		_prop_normal_tex.bump_strength = 4.2
+		_prop_normal_tex.width = 128
+		_prop_normal_tex.height = 128
+	return _prop_normal_tex
+
+## Cria material físico semi-realista StandardMaterial3D (sem contorno 2D preto)
+static func toon(col: Color, _outline := false, emission := 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = 0.32 if emission > 0.5 else 0.72
+	m.metallic = 0.12 if emission > 0.5 else 0.04
+	m.metallic_specular = 0.48
+	m.normal_enabled = true
+	m.normal_texture = _shared_prop_normal()
+	m.normal_scale = 0.52
+	if emission > 0.01:
+		m.emission_enabled = true
+		m.emission = col
+		m.emission_energy_multiplier = emission
 	return m
 
-static func vc_toon() -> ShaderMaterial:
-	var m := ShaderMaterial.new(); m.shader = ToonShader
-	m.set_shader_parameter("use_vertex_color", 1.0); m.set_shader_parameter("sss_strength", 0.0)
+static func vc_toon() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.68
+	m.metallic = 0.02
+	m.normal_enabled = true
+	m.normal_texture = _shared_prop_normal()
+	m.normal_scale = 0.65
 	return m
 
 static func mesh_node(mesh: Mesh, mat: Material, pos := Vector3.ZERO) -> MeshInstance3D:

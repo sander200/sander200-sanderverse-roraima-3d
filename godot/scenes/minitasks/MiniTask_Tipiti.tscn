@@ -1,0 +1,40 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/minitasks/MiniTask_Tipiti.gd" id="1_tipiti"]
+
+[node name="MiniTask_Tipiti" type="CanvasLayer"]
+layer = 20
+script = ExtResource("1_tipiti")
+
+[node name="Panel" type="PanelContainer" parent="."]
+offset_left = 1140.0
+offset_top = 620.0
+offset_right = 1560.0
+offset_bottom = 800.0
+
+[node name="VBox" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+text = "Extracción Tipití · Suelta en zona dorada"
+
+[node name="TensionBar" type="ProgressBar" parent="Panel/VBox"]
+custom_minimum_size = Vector2(360, 28)
+layout_mode = 2
+max_value = 100.0
+value = 0.0
+
+[node name="SweetZone" type="ColorRect" parent="Panel/VBox/TensionBar"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.56
+anchor_top = 0.0
+anchor_right = 0.82
+anchor_bottom = 1.0
+color = Color(0.96, 0.76, 0.28, 0.45)
+
+[node name="TaskTimer" type="Timer" parent="."]
+wait_time = 13.0
+one_shot = true

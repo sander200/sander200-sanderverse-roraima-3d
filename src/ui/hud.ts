@@ -7,6 +7,11 @@ import { WORLD_SIZE } from '../world/layout';
 import { DISCOVERY_POIS, type DiscoveryCategory } from '../world/discovery';
 import { i18n } from '../game/i18n';
 import { getAchievementDesc, getAchievementTitle } from '../game/achievements';
+import { GAME_LEVELS, SNAKE_INJURY_INFO, type TimedMissionHud } from '../world/survivalWorld';
+import type { AncestralHeartHudState } from '../game/ancestralHeart';
+import type { AncestralHeartHudState } from '../game/ancestralHeart';
+
+export type HudSkillKey = 'strike' | 'terrain' | 'dash' | 'kai' | 'blowgun' | 'smoke' | 'hide' | 'fruit' | 'antivenom';
 
 export interface MinimapMarker {
   x: number;
@@ -38,8 +43,10 @@ export class HUD {
   onDeletePhoto: (id: string) => void = () => {};
   onDismissHint: () => void = () => {};
   onHintPulse: () => void = () => {};
-  onCastSkill: (skill: 'strike' | 'terrain' | 'dash' | 'kai') => void = () => {};
+  onCastSkill: (skill: HudSkillKey) => void = () => {};
   onSolveMystery: (verdict: 'caiman_traidor' | 'barbara_macumba' | 'pacto_sombra') => void = () => {};
+  onAncestralPulse: () => void = () => {};
+  onAncestralPulse: () => void = () => {};
   onDialogueClose: () => void = () => {};
 
   constructor() {
@@ -56,9 +63,16 @@ export class HUD {
     document.querySelectorAll<HTMLButtonElement>('.moba-skill[data-skill]').forEach(btn => {
       btn.addEventListener('click', ev => {
         ev.stopPropagation();
-        this.onCastSkill(btn.dataset.skill as 'strike' | 'terrain' | 'dash' | 'kai');
+        this.onCastSkill(btn.dataset.skill as HudSkillKey);
       });
     });
+    const heartBtn = document.querySelector<HTMLButtonElement>('#ancestral-heart-btn');
+    if (heartBtn) {
+      heartBtn.addEventListener('click', ev => {
+        ev.stopPropagation();
+        this.onAncestralPulse();
+      });
+    }
   }
 
   setMapImage(img: HTMLCanvasElement) { this.mapImg = img; }
@@ -157,21 +171,39 @@ export class HUD {
     }
     const hpNum = $('#moba-hp-num');
     if (hpNum) hpNum.textContent = `${st.hp}`;
+    const hpLbl = document.querySelector<HTMLElement>('#moba-hp-lbl');
+    if (hpLbl) hpLbl.textContent = i18n.pick({ 'es-VE': 'VIDA', 'pt-BR': 'VIDA', 'en-US': 'HP' });
 
     const stateEl = $('#moba-state-txt');
     if (stateEl) {
       if (st.inStealth) {
-        stateEl.textContent = '🌿 OCULTO · Golpe Crítico ×2.2';
+        stateEl.textContent = i18n.pick({
+          'es-VE': '🌿 OCULTO EN EL MATO · Crítico ×2.2',
+          'pt-BR': '🌿 OCULTO NO MATO · Crítico ×2.2',
+          'en-US': '🌿 HIDDEN IN BRUSH · Critical ×2.2',
+        });
         stateEl.className = 'moba-state-txt stealth';
       } else if (st.alertLevel === 'persecucion') {
-        stateEl.textContent = '⚔️ PERSECUCIÓN ACTIVA · Usa maleza (C)';
+        stateEl.textContent = i18n.pick({
+          'es-VE': '⚔️ PERSECUCIÓN ACTIVA · Ocúltate (C)',
+          'pt-BR': '⚔️ PERSEGUIÇÃO ATIVA · Oculte-se (C)',
+          'en-US': '⚔️ ACTIVE PURSUIT · Hide in brush (C)',
+        });
         stateEl.className = 'moba-state-txt danger';
       } else if (st.alertLevel === 'alerta') {
-        stateEl.textContent = '👁️ Enemigos buscando tu rastro';
+        stateEl.textContent = i18n.pick({
+          'es-VE': '👁️ Enemigos buscando tu rastro',
+          'pt-BR': '👁️ Inimigos procurando seu rastro',
+          'en-US': '👁️ Enemies searching your trail',
+        });
         stateEl.className = 'moba-state-txt alert';
       } else {
-        const terrLbl = st.terrain === 'selva' ? 'Selva / Pantanal' : st.terrain === 'agua' ? 'Río / Orilla' : 'Roca / Tepuy';
-        stateEl.textContent = `${terrLbl}${st.barbaraBlessing ? ' · Contra de Bárbara' : ''}`;
+        const terrLbl = st.terrain === 'selva'
+          ? i18n.pick({ 'es-VE': 'Selva / Pantanal', 'pt-BR': 'Selva / Pantanal', 'en-US': 'Jungle / Marsh' })
+          : st.terrain === 'agua'
+            ? i18n.pick({ 'es-VE': 'Río / Orilla', 'pt-BR': 'Rio / Margem', 'en-US': 'River / Shore' })
+            : i18n.pick({ 'es-VE': 'Roca / Tepuy', 'pt-BR': 'Rocha / Tepui', 'en-US': 'Rock / Tepui' });
+        stateEl.textContent = `${terrLbl}${st.barbaraBlessing ? ' · Protección' : ''}`;
         stateEl.className = 'moba-state-txt';
       }
     }
@@ -182,8 +214,24 @@ export class HUD {
       vig.classList.toggle('hurt', st.hurtFlash);
     }
 
+    const hideBtn = document.querySelector<HTMLButtonElement>('.moba-skill[data-skill="hide"]');
+    if (hideBtn) hideBtn.classList.toggle('hide-active', st.inStealth);
+    const hideLbl = document.querySelector<HTMLElement>('#sk-lbl-hide');
+    if (hideLbl) {
+      hideLbl.textContent = st.inStealth
+        ? i18n.pick({ 'es-VE': 'Oculto', 'pt-BR': 'Oculto', 'en-US': 'Hidden' })
+        : i18n.pick({ 'es-VE': 'Ocultar', 'pt-BR': 'Ocultar', 'en-US': 'Hide' });
+    }
+
     const strikeLbl = $('#sk-lbl-strike');
-    if (strikeLbl) strikeLbl.textContent = st.inStealth ? 'Emboscada ×2.2' : 'Machete';
+    if (strikeLbl) {
+      strikeLbl.textContent = st.inStealth
+        ? i18n.pick({ 'es-VE': 'Emboscada', 'pt-BR': 'Emboscada', 'en-US': 'Ambush' })
+        : 'Machete';
+    }
+    const dashLbl = document.querySelector<HTMLElement>('#sk-lbl-dash');
+    if (dashLbl) dashLbl.textContent = i18n.pick({ 'es-VE': 'Esquiva', 'pt-BR': 'Esquiva', 'en-US': 'Dodge' });
+
     const terrLbl = $('#sk-lbl-terrain');
     if (terrLbl) terrLbl.textContent = st.terrainSkillName;
     const terrIco = $('#sk-ico-terrain');
@@ -219,6 +267,112 @@ export class HUD {
         $('#boss-hp-txt').textContent = `${Math.ceil(st.boss.hp)} / ${st.boss.maxHp}`;
         $('#boss-fill').style.width = `${Math.max(0, Math.min(100, (st.boss.hp / st.boss.maxHp) * 100))}%`;
       }
+    }
+  }
+
+  /** Atualiza 3 vidas, nível atual, habilidade RPG Pemón, fome, 3 lesões de cobras, munição e cronômetro. */
+  survivalHud(save: SaveData, timed: TimedMissionHud | null) {
+    const hunger = Math.max(0, Math.min(100, Math.round(save.hunger ?? 100)));
+    const hFill = document.querySelector<HTMLElement>('#hunger-fill');
+    if (hFill) {
+      hFill.style.width = `${hunger}%`;
+      hFill.classList.toggle('low', hunger <= 25);
+    }
+    const hPct = document.querySelector<HTMLElement>('#hunger-pct');
+    if (hPct) hPct.textContent = `${hunger}%`;
+
+    const lives = Math.max(0, Math.min(3, save.lives ?? 3));
+    const livesEl = document.querySelector<HTMLElement>('#lives-badge');
+    if (livesEl) livesEl.textContent = '❤️'.repeat(lives) + '🖤'.repeat(3 - lives);
+
+    const lvlDef = GAME_LEVELS[Math.max(0, Math.min(GAME_LEVELS.length - 1, (save.level ?? 1) - 1))];
+    const lvlEl = document.querySelector<HTMLElement>('#level-badge');
+    if (lvlEl) lvlEl.textContent = i18n.pick(lvlDef.name);
+
+    const rpgEl = document.querySelector<HTMLElement>('#rpg-badge');
+    if (rpgEl) {
+      rpgEl.textContent = i18n.pick({
+        'es-VE': `Pemón Nv.${save.rpgSkillLevel ?? 1}`,
+        'pt-BR': `Pemón Nv.${save.rpgSkillLevel ?? 1}`,
+        'en-US': `Pemón Lv.${save.rpgSkillLevel ?? 1}`,
+      });
+    }
+
+    const injEl = document.querySelector<HTMLElement>('#injury-badges');
+    const injuries = save.injuries ?? [];
+    if (injEl) {
+      injEl.innerHTML = injuries
+        .map(id => {
+          const info = SNAKE_INJURY_INFO[id];
+          return `<span class="injury-tag" title="${i18n.pick(info.effect)}">${info.icon} ${i18n.pick(info.name)}</span>`;
+        })
+        .join('');
+    }
+    const vig = document.querySelector<HTMLElement>('#stealth-vignette');
+    if (vig) vig.classList.toggle('poisoned', injuries.includes('cuaima') || injuries.length >= 2);
+
+    const inv = save.inventory;
+    const totalFruits = (inv.banana ?? 0) + (inv.manga ?? 0) + (inv.abacate ?? 0);
+    const blowLbl = document.querySelector<HTMLElement>('#sk-lbl-blowgun');
+    if (blowLbl) blowLbl.textContent = `${i18n.pick({ 'es-VE': 'Dardo', 'pt-BR': 'Dardo', 'en-US': 'Dart' })} (${inv.dardos ?? 0})`;
+    const smokeLbl = document.querySelector<HTMLElement>('#sk-lbl-smoke');
+    if (smokeLbl) smokeLbl.textContent = `${i18n.pick({ 'es-VE': 'Humo', 'pt-BR': 'Fumaça', 'en-US': 'Smoke' })} (${inv.humo ?? 0})`;
+    const fruitLbl = document.querySelector<HTMLElement>('#sk-lbl-fruit');
+    if (fruitLbl) fruitLbl.textContent = `${i18n.pick({ 'es-VE': 'Fruta', 'pt-BR': 'Fruta', 'en-US': 'Fruit' })} (${totalFruits})`;
+    const antiLbl = document.querySelector<HTMLElement>('#sk-lbl-antivenom');
+    if (antiLbl) antiLbl.textContent = `${i18n.pick({ 'es-VE': 'Cura', 'pt-BR': 'Cura', 'en-US': 'Cure' })} (${inv.antiveneno ?? 0})`;
+
+    const tHud = document.querySelector<HTMLElement>('#timed-mission-hud');
+    if (tHud) {
+      if (!timed) {
+        tHud.hidden = true;
+      } else {
+        tHud.hidden = false;
+        tHud.classList.toggle('urgent', timed.urgent);
+        const mins = Math.floor(timed.remaining / 60);
+        const secs = Math.floor(timed.remaining % 60).toString().padStart(2, '0');
+        tHud.textContent = `${timed.label} · ⏱ ${mins}:${secs}`;
+      }
+    }
+  }
+
+  ancestralHeartHud(st: AncestralHeartHudState) {
+    const btn = document.querySelector<HTMLButtonElement>('#ancestral-heart-btn');
+    if (!btn) return;
+    btn.classList.toggle('on-summit', st.onSummit);
+    btn.classList.toggle('awakened', st.awakened);
+    btn.classList.toggle('cooling', st.cooldown > 0.05);
+    const fill = document.querySelector<HTMLElement>('#ah-fill');
+    if (fill) fill.style.width = `${st.resonance}%`;
+    const pct = document.querySelector<HTMLElement>('#ah-pct');
+    if (pct) pct.textContent = st.cooldown > 0.05 ? `${st.cooldown.toFixed(0)}s` : `${st.resonance}%`;
+    const lbl = document.querySelector<HTMLElement>('#ah-label');
+    if (lbl) {
+      lbl.textContent = st.awakened
+        ? i18n.pick({ 'es-VE': 'Corazón Despierto', 'pt-BR': 'Coração Desperto', 'en-US': 'Awakened Heart' })
+        : st.onSummit
+          ? i18n.pick({ 'es-VE': 'Latido · Roraima', 'pt-BR': 'Batimento · Roraima', 'en-US': 'Pulse · Roraima' })
+          : i18n.pick({ 'es-VE': 'Corazón Ancestral', 'pt-BR': 'Coração Ancestral', 'en-US': 'Ancestral Heart' });
+    }
+  }
+
+  ancestralHeartHud(st: AncestralHeartHudState) {
+    const btn = document.querySelector<HTMLButtonElement>('#ancestral-heart-btn');
+    if (!btn) return;
+    btn.classList.toggle('on-summit', st.onSummit);
+    btn.classList.toggle('awakened', st.awakened);
+    btn.classList.toggle('cooling', st.cooldown > 0.05);
+    const fill = document.querySelector<HTMLElement>('#ah-fill');
+    if (fill) fill.style.width = `${st.resonance}%`;
+    const pct = document.querySelector<HTMLElement>('#ah-pct');
+    if (pct) pct.textContent = st.cooldown > 0.05 ? `${st.cooldown.toFixed(0)}s` : `${st.resonance}%`;
+    const lbl = document.querySelector<HTMLElement>('#ah-label');
+    if (lbl) {
+      lbl.textContent = st.awakened
+        ? i18n.pick({ 'es-VE': 'Corazón Despierto', 'pt-BR': 'Coração Desperto', 'en-US': 'Awakened Heart' })
+        : st.onSummit
+          ? i18n.pick({ 'es-VE': 'Latido · Roraima', 'pt-BR': 'Batimento · Roraima', 'en-US': 'Pulse · Roraima' })
+          : i18n.pick({ 'es-VE': 'Corazón Ancestral', 'pt-BR': 'Coração Ancestral', 'en-US': 'Ancestral Heart' });
     }
   }
 
@@ -415,7 +569,7 @@ export class HUD {
     if (!img) return;
     const w = who.toLowerCase();
     let src = '';
-    if (w.includes('bárbara') || w.includes('barbara')) src = '/assets/aistudio/1000120125_7f1e1e6f.jpg';
+    if (w.includes('bárbara') || w.includes('barbara')) src = './portraits/dona_barbara.png';
     else if (w.includes('sander')) src = './portraits/sander.png';
     else if (w.includes('nayara')) src = './portraits/nayara.png';
     else if (w.includes('ramón') || w.includes('abuelo')) src = './portraits/ramon.png';
@@ -616,48 +770,51 @@ export class HUD {
     } else if (this.tab === 'misterio') {
       const found = new Set(save.mysteryClues ?? []);
       const cleared = new Set(save.ambushesCleared ?? []);
-      const barbaraState = save.flags.barbara === 'aliada'
-        ? 'Pacto sellado · Contra de raíz roja activa'
-        : save.flags.barbara === 'vencida' || save.flags.barbara === 'rival'
-          ? 'Amarre roto en combate · Testigo liberado'
-          : 'Sin confrontar aún (Pantanal Occidental)';
+      const barbaraVision = found.has('clue_vision_barbara');
+      const barbaraState = barbaraVision
+        ? 'Visión del Caldero revelada · Clave del misterio'
+        : save.flags.barbara === 'aliada'
+          ? 'Aliada en el Pantanal · Llévale 2 evidencias para su visión'
+          : save.flags.barbara === 'vencida' || save.flags.barbara === 'rival'
+            ? 'Amarre roto · Aún puede leer tus evidencias en el caldero'
+            : 'Guardiana clave en el Pantanal Occidental';
       const caimanState = cleared.has('caiman_isla')
         ? 'Derrotado en Isla Ratón · Huyó al helicóptero'
         : cleared.has('caiman_playa')
           ? 'Emboscada de playa superada · Acecha en el río e Isla Ratón'
           : 'Activo en Canaima · Prepara atentados en la ruta';
-      const canSolve = found.size >= 3 && !save.mysteryVerdict;
+      const canSolve = (found.size >= 3 || barbaraVision) && !save.mysteryVerdict;
       const verdictLabels: Record<string, string> = {
-        caiman_traidor: 'Caimán y el infiltrado del campamento (montaje con brebajes robados)',
+        caiman_traidor: 'Caimán y el infiltrado del campamento (montaje desenmascarado junto a Doña Bárbara)',
         barbara_macumba: 'Doña Bárbara y sus jugos de mando en el pantanal',
         pacto_sombra: 'Conspiración compartida entre Caimán y los secretos del pantanal',
       };
 
       c.innerHTML = `<div class="journal-header">
           <div>
-            <h3>Expediente: Las Muertes del Carrao</h3>
-            <div class="journal-sub">Reúne evidencias forenses en el Pantanal, el Campamento de Caimán e Isla Ratón para resolver los crímenes</div>
+            <h3>Expediente: Las Muertes del Carrao y el Secreto de Roraima</h3>
+            <div class="journal-sub">Reúne evidencias en el Pantanal, el Campamento de Caimán e Isla Ratón y consulta a Doña Bárbara para descifrar la verdad</div>
           </div>
           <span class="journal-count">${found.size} / ${MYSTERY_CLUES.length} evidencias</span>
         </div>
         <div class="barbara-dossier">
-          <img src="/assets/aistudio/1000120125_7f1e1e6f.jpg" alt="Doña Bárbara" />
+          <img src="./portraits/dona_barbara.png" alt="Doña Bárbara" />
           <div>
-            <h4>Doña Bárbara · La Dueña de los Pantanales</h4>
-            <p>Temida en el Carrao por su macumba, sus jugos de mando y los amarres de selva con los que retiene a quien ama. Estado actual: <b>${barbaraState}</b>.</p>
+            <h4>Doña Bárbara · Clave del Misterio y Guardiana del Pantanal</h4>
+            <p>Solo ella conoce el verdadero sello de sus brebajes y percibe la energía ancestral del Monte Roraima. Tráele al menos 2 evidencias para que lea el humo del caldero y revele la conexión oculta. Estado actual: <b>${barbaraState}</b>.</p>
           </div>
         </div>
         <div class="arcs-summary">
           <div class="arc-stat"><div class="k">Doña Bárbara</div><div class="v" style="font-size:12.5px">${barbaraState}</div></div>
           <div class="arc-stat"><div class="k">Caimán</div><div class="v" style="font-size:12.5px">${caimanState}</div></div>
           <div class="arc-stat"><div class="k">Atentados Superados</div><div class="v">${cleared.size} / 3</div></div>
-          <div class="arc-stat"><div class="k">Caso</div><div class="v" style="font-size:12.5px">${save.mysteryVerdict ? 'Resuelto' : `${found.size}/3 para dictar veredicto`}</div></div>
+          <div class="arc-stat"><div class="k">Caso</div><div class="v" style="font-size:12.5px">${save.mysteryVerdict ? 'Resuelto' : canSolve ? 'Listo para veredicto' : `${found.size}/3 evidencias`}</div></div>
         </div>
         <div class="grid">${MYSTERY_CLUES.map((cl, i) => {
           const ok = found.has(cl.id);
           return `<div class="card ${ok ? '' : 'locked'}">
             <div class="kind">Evidencia #${i + 1} · ${ok ? cl.suspect : 'Sin examinar'}</div>
-            <h4>${ok ? cl.title : '??? (Rastrea con Pulso Q)'}</h4>
+            <h4>${ok ? cl.title : '??? (Rastrea con Pulso Q o habla con Doña Bárbara)'}</h4>
             <p>${ok ? cl.summary : `Ubicación aproximada: ${cl.location}`}</p>
           </div>`;
         }).join('')}</div>
@@ -665,15 +822,15 @@ export class HUD {
           ? `<div class="mystery-verdict-box"><h4>Veredicto registrado para el Capítulo IV</h4><p>${verdictLabels[save.mysteryVerdict] ?? save.mysteryVerdict}</p></div>`
           : canSolve
             ? `<div class="mystery-verdict-box">
-                <h4>Tienes suficientes pruebas para resolver las muertes del Carrao</h4>
-                <p>Elige a quién señalas ante Inparques y la comunidad pemón. Tu deducción definirá enemigos y aliados en el Capítulo IV:</p>
+                <h4>Tienes las pruebas para resolver el misterio del Carrao</h4>
+                <p>Elige tu conclusión definitiva ante Inparques, la comunidad pemón y Doña Bárbara:</p>
                 <div class="mystery-verdict-btns">
-                  <button type="button" class="primary" data-verdict="caiman_traidor">Acusar a Caimán y su infiltrado</button>
+                  <button type="button" class="primary" data-verdict="caiman_traidor">Acusar a Caimán (verdad revelada por Doña Bárbara)</button>
                   <button type="button" data-verdict="barbara_macumba">Acusar a Doña Bárbara por macumba</button>
                   <button type="button" data-verdict="pacto_sombra">Exponer una conspiración de ambos</button>
                 </div>
               </div>`
-            : `<p class="note">Explora el Pantanal Occidental de Doña Bárbara, el Campamento de Caimán e Isla Ratón (usa <b>Q</b> para detectar las evidencias forenses).</p>`}`;
+            : `<p class="note">Explora el Pantanal Occidental de Doña Bárbara, el Campamento de Caimán e Isla Ratón (usa <b>Q</b>) y lleva 2 pistas a <b>Doña Bárbara</b> para activar su Visión del Caldero.</p>`}`;
 
       c.querySelectorAll<HTMLButtonElement>('[data-verdict]').forEach(btn => {
         btn.onclick = () => {
@@ -732,10 +889,12 @@ export class HUD {
       });
 
       const items: [string, string, string][] = [
-        ['Machete', `${inv.machete ?? 0}`, 'Abre trocha en la selva (próximo capítulo: cortar lianas).'],
-        ['Linterna frontal', `${inv.linterna ?? 0}`, 'Imprescindible en las cuevas de cuarcita del Chimantá.'],
-        ['Mapa de Ernesto', `${inv.mapa ?? 0}`, 'Activa el minimapa (tecla M) y el Pulso de Ernesto (tecla Q / 🧭).'],
-        ['Cantimplora', inv.cantimplora ? `${inv.agua ?? 0}/${maxWater}` : '0', 'Tecla 1 / 💧: recupera resistencia en la travesía.'],
+        ['Machete (F)', `${inv.machete ?? 1}`, i18n.pick({ 'es-VE': 'Combate cuerpo a cuerpo, emboscadas desde el mato y defensa contra cobras.', 'pt-BR': 'Combate corpo a corpo, emboscadas no mato e defesa contra cobras.', 'en-US': 'Melee combat, brush ambushes, and snake defense.' })],
+        ['Cerbatana / Curare (G)', `${inv.dardos ?? 0}`, i18n.pick({ 'es-VE': 'Disparo silencioso que aturde garimpeiros o elimina cobras sin romper sigilo.', 'pt-BR': 'Disparo silencioso que atordoa garimpeiros ou elimina cobras sem quebrar sigilo.', 'en-US': 'Silent curare dart that stuns garimpeiros or eliminates snakes without breaking stealth.' })],
+        ['Bomba de Humo (H)', `${inv.humo ?? 0}`, i18n.pick({ 'es-VE': 'Nube de resina Pemón que oculta a Sander 5s ante disparos y persecución.', 'pt-BR': 'Nuvem de resina Pemón que oculta Sander por 5s diante de tiros e perseguição.', 'en-US': 'Pemón resin smoke cloak hiding Sander for 5s from gunfire and pursuit.' })],
+        ['Frutas (2)', `🍌${inv.banana ?? 0} · 🥭${inv.manga ?? 0} · 🥑${inv.abacate ?? 0}`, i18n.pick({ 'es-VE': 'Bananas, mangas y aguacates reponen hambre, energía y vida.', 'pt-BR': 'Bananas, mangas e abacates repõem fome, energia e vida.', 'en-US': 'Bananas, mangoes, and avocados restore hunger, stamina, and HP.' })],
+        ['Antiveneno Pemón (3)', `${inv.antiveneno ?? 0}`, i18n.pick({ 'es-VE': 'Cura las 3 lesiones de cobras (Mapanare, Cascabel y Cuaima Piña).', 'pt-BR': 'Cura as 3 lesões de cobras (Mapanare, Cascavel e Cuaima Piña).', 'en-US': 'Cures all 3 snakebite injuries (Mapanare, Rattlesnake, Bushmaster).' })],
+        ['Cantimplora (1)', inv.cantimplora ? `${inv.agua ?? 0}/${maxWater}` : '0', i18n.pick({ 'es-VE': 'Tecla 1 / 💧: recupera resistencia y vida en la travesía.', 'pt-BR': 'Tecla 1 / 💧: recupera vigor e vida na travessia.', 'en-US': 'Key 1 / 💧: restores stamina and HP during the trek.' })],
       ];
 
       const detailHtml = selectedItem

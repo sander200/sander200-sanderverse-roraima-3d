@@ -1,0 +1,43 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/minitasks/MiniTask_Zaranda.gd" id="1_zaranda"]
+
+[node name="MiniTask_Zaranda" type="CanvasLayer"]
+layer = 20
+script = ExtResource("1_zaranda")
+
+[node name="Panel" type="PanelContainer" parent="."]
+offset_left = 1140.0
+offset_top = 600.0
+offset_right = 1560.0
+offset_bottom = 820.0
+
+[node name="VBox" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TitleLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+text = "Zaranda Pemón · Tiempo Real"
+
+[node name="SpinProgress" type="TextureProgressBar" parent="Panel/VBox"]
+custom_minimum_size = Vector2(360, 22)
+layout_mode = 2
+max_value = 100.0
+value = 25.0
+
+[node name="RitualProgress" type="TextureProgressBar" parent="Panel/VBox"]
+custom_minimum_size = Vector2(360, 22)
+layout_mode = 2
+max_value = 100.0
+value = 0.0
+
+[node name="StatusLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+text = "13.5s | RPM 25%"
+
+[node name="TaskTimer" type="Timer" parent="."]
+wait_time = 13.5
+one_shot = true
+
+[node name="HumPlayer" type="AudioStreamPlayer" parent="."]

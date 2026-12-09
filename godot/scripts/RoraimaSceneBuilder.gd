@@ -18,6 +18,8 @@ const PhotoModeScript := preload("res://scripts/systems/CinematicPhotoMode.gd")
 const NightFirefliesScript := preload("res://scripts/systems/NaturalNightFireflies.gd")
 const TepuyWeatherScript := preload("res://scripts/systems/TepuyWeatherParticles.gd")
 const ActionMobaScript := preload("res://scripts/systems/ActionMobaStealthSystem.gd")
+const SurvivalPemonScript := preload("res://scripts/systems/SurvivalAndPemonDirector.gd")
+const FirebaseCloudScript := preload("res://scripts/systems/FirebaseCloudSync.gd")
 
 var rng := RandomNumberGenerator.new()
 var terrain_noise: FastNoiseLite
@@ -60,6 +62,7 @@ func _ready() -> void:
 	_build_waterfall()
 	_build_canaima_iconic_landmarks()
 	_build_pemon_culture_props()
+	_build_semi_realistic_characters()
 	_build_vegetation_multimesh()
 	_setup_audio_daynight_and_photomode()
 
@@ -99,6 +102,14 @@ func _setup_audio_daynight_and_photomode() -> void:
 	action_moba.name = "ActionMobaStealthSystem"
 	add_child(action_moba)
 	action_moba.setup(cam, Callable(self, "_height_at"))
+
+	var survival_director := SurvivalPemonScript.new()
+	survival_director.name = "SurvivalAndPemonDirector"
+	add_child(survival_director)
+
+	var firebase_cloud := FirebaseCloudScript.new()
+	firebase_cloud.name = "FirebaseCloudSync"
+	add_child(firebase_cloud)
 
 # ==============================================================================
 # UTILITÁRIOS DE ÁRVORE E TERRENO
@@ -146,17 +157,17 @@ func _normal_at(x: float, z: float) -> Vector3:
 # 1. AMBIENTE, ILUMINAÇÃO GLOBAL (SDFGI/SSR/GLOW) E HORA DORADA
 # ==============================================================================
 func _setup_environment_and_sun() -> void:
-	# Céu procedural PhysicalSkyMaterial (dispersão Rayleigh/Mie de fim de tarde)
+	# Céu procedural PhysicalSkyMaterial — azul-cerúleo luminoso + sol dourado (estilo Anime Semi-Realista Roraima)
 	var sky_mat := PhysicalSkyMaterial.new()
-	sky_mat.rayleigh_coefficient = 2.35
-	sky_mat.rayleigh_color = Color(0.24, 0.45, 0.84)
-	sky_mat.mie_coefficient = 0.0088
-	sky_mat.mie_eccentricity = 0.84
-	sky_mat.mie_color = Color(1.0, 0.78, 0.50)
-	sky_mat.turbidity = 12.0
-	sky_mat.sun_disk_scale = 1.75
-	sky_mat.ground_color = Color(0.20, 0.16, 0.11)
-	sky_mat.energy_multiplier = 1.22
+	sky_mat.rayleigh_coefficient = 2.65
+	sky_mat.rayleigh_color = Color(0.14, 0.46, 0.88)
+	sky_mat.mie_coefficient = 0.0082
+	sky_mat.mie_eccentricity = 0.85
+	sky_mat.mie_color = Color(1.0, 0.82, 0.54)
+	sky_mat.turbidity = 10.5
+	sky_mat.sun_disk_scale = 1.85
+	sky_mat.ground_color = Color(0.24, 0.21, 0.14)
+	sky_mat.energy_multiplier = 1.28
 	sky_mat.use_debanding = true
 
 	var sky := Sky.new()
@@ -377,22 +388,24 @@ func _make_procedural_orm_material(
 	return mat
 
 func _build_procedural_orm_materials() -> void:
-	# Arenito antigo negro + avermelhado/rosado + líquen verde-sálvia nas fendas (Roraima & Auyán-tepui)
+	# Paredões do Monte Roraima (Ref. Fotos 1, 2 e 4): grafite-carvão + arenito ocre-damasco iluminado + musgo dourado
 	mat_roraima_cliff = _make_procedural_orm_material(
-		101, Color(0.11, 0.10, 0.12), Color(0.62, 0.31, 0.22), Color(0.46, 0.52, 0.35),
-		0.64, 0.94, 0.72, 0.08, "strata", 0.08, true
+		101, Color(0.10, 0.11, 0.14), Color(0.84, 0.46, 0.26), Color(0.68, 0.60, 0.24),
+		0.58, 0.90, 0.70, 0.08, "strata", 0.10, true
 	)
+	# Quebrada de Jaspe (Ref. Foto 3): lajes molhadas vermelho-terracota lustrosas
 	mat_jasper_wet = _make_procedural_orm_material(
-		202, Color(0.68, 0.16, 0.10), Color(0.90, 0.36, 0.14), Color(0.98, 0.66, 0.28),
-		0.10, 0.22, 0.42, 0.22, "jasper", 0.92, false
+		202, Color(0.62, 0.14, 0.08), Color(0.94, 0.38, 0.15), Color(1.0, 0.74, 0.36),
+		0.08, 0.18, 0.40, 0.22, "jasper", 0.95, false
 	)
 	mat_wet_rock = _make_procedural_orm_material(
-		303, Color(0.45, 0.19, 0.13), Color(0.26, 0.24, 0.22), Color(0.18, 0.34, 0.15),
-		0.12, 0.26, 0.56, 0.35, "jasper", 0.88, false
+		303, Color(0.46, 0.20, 0.13), Color(0.22, 0.22, 0.26), Color(0.22, 0.42, 0.16),
+		0.12, 0.26, 0.54, 0.35, "jasper", 0.88, false
 	)
+	# Gran Sabana luminosa (Ref. Foto 2): capim verde-lima dourado + areia clara
 	mat_ground = _make_procedural_orm_material(
-		404, Color(0.84, 0.74, 0.44), Color(0.42, 0.32, 0.20), Color(0.24, 0.40, 0.18),
-		0.64, 0.92, 0.48, 0.14, "ground", 0.12, true
+		404, Color(0.90, 0.80, 0.42), Color(0.48, 0.36, 0.20), Color(0.26, 0.48, 0.16),
+		0.60, 0.88, 0.45, 0.14, "ground", 0.12, true
 	)
 
 # ==============================================================================
@@ -732,7 +745,7 @@ func _build_pemon_culture_props() -> void:
 	var cx := 21.0; var cz := 27.0
 	churuata.position = Vector3(cx, _height_at(cx, cz) - 0.15, cz)
 
-	var wood_mat := StandardMaterial3D.new(); wood_mat.albedo_color = Color(0.32, 0.21, 0.13); wood_mat.roughness = 0.88
+	var wood_mat := _make_pbr_standard_material(Color(0.34, 0.22, 0.13), 0.72, 0.02, 5.2, 511, false)
 	var thatch_mat := _make_procedural_orm_material(505, Color(0.68, 0.55, 0.30), Color(0.46, 0.36, 0.18), Color(0.76, 0.64, 0.36), 0.82, 0.96, 0.55, 0.6, "ground", 0.0, false)
 
 	var roof := MeshInstance3D.new()
@@ -768,6 +781,162 @@ func _build_pemon_culture_props() -> void:
 		stone.position.y = y_acc + s * 0.45
 		cairn.add_child(stone)
 		y_acc += s * 0.82
+
+# ==============================================================================
+# 8B. PERSONAGENS ANIME SEMI-REALISTAS 3D (StandardMaterial3D + Normal + Skin SSS)
+# ==============================================================================
+func _make_pbr_standard_material(
+	albedo: Color,
+	rough: float,
+	metal := 0.0,
+	bump_strength := 2.4,
+	seed_val := 313,
+	is_skin := false,
+	clearcoat_amt := 0.0,
+) -> StandardMaterial3D:
+	var fn := FastNoiseLite.new()
+	fn.seed = seed_val
+	fn.frequency = 0.28 if is_skin else 0.18
+	fn.fractal_octaves = 3
+	var ntex := NoiseTexture2D.new()
+	ntex.noise = fn
+	ntex.seamless = true
+	ntex.as_normal_map = true
+	ntex.bump_strength = bump_strength
+	ntex.width = 128
+	ntex.height = 128
+
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = albedo
+	mat.roughness = rough
+	mat.metallic = metal
+	mat.metallic_specular = 0.48
+	mat.normal_enabled = true
+	mat.normal_texture = ntex
+	mat.normal_scale = 0.28 if is_skin else 0.52
+
+	if is_skin:
+		mat.subsurf_scatter_enabled = true
+		mat.subsurf_scatter_skin_mode = true
+		mat.subsurf_scatter_strength = 0.44
+		mat.subsurf_scatter_scale = 0.045
+		mat.rim_enabled = true
+		mat.rim = 0.22
+		mat.rim_tint = 0.42
+	if clearcoat_amt > 0.01:
+		mat.clearcoat_enabled = true
+		mat.clearcoat = clearcoat_amt
+		mat.clearcoat_roughness = 0.24
+	return mat
+
+func _build_semi_realistic_characters() -> void:
+	var root: Node3D = _get_or_create(self, "SemiRealisticCharacters", Node3D)
+
+	var sander := _create_anime_pbr_character(
+		"Sander",
+		Color(0.78, 0.54, 0.36), # pele com SSS
+		Color(0.10, 0.07, 0.06), # cabelo escuro sedoso
+		Color(0.95, 0.94, 0.91), # polo claro de tecido
+		Color(0.80, 0.71, 0.55), # bermuda cáqui
+		Color(0.14, 0.14, 0.16), # botas de trilha
+		Vector3(4.2, _height_at(4.2, 36.5), 36.5),
+		-0.25,
+	)
+	root.add_child(sander)
+
+	var nayara := _create_anime_pbr_character(
+		"Nayara",
+		Color(0.72, 0.48, 0.32), # pele Pemón com SSS
+		Color(0.08, 0.06, 0.06), # trança longa escura
+		Color(0.74, 0.24, 0.20), # túnica terracota
+		Color(0.24, 0.28, 0.22), # calça de selva
+		Color(0.22, 0.16, 0.12), # sandálias/botas
+		Vector3(6.6, _height_at(6.6, 35.8), 35.8),
+		0.32,
+	)
+	root.add_child(nayara)
+
+func _create_anime_pbr_character(
+	char_name: String,
+	skin_col: Color,
+	hair_col: Color,
+	shirt_col: Color,
+	pants_col: Color,
+	shoe_col: Color,
+	pos: Vector3,
+	yaw: float,
+) -> Node3D:
+	var ch := Node3D.new()
+	ch.name = char_name
+	ch.position = pos
+	ch.rotation.y = yaw
+
+	var skin_mat := _make_pbr_standard_material(skin_col, 0.48, 0.0, 1.5, 610, true, 0.05)
+	var hair_mat := _make_pbr_standard_material(hair_col, 0.34, 0.05, 3.2, 620, false, 0.28)
+	var shirt_mat := _make_pbr_standard_material(shirt_col, 0.82, 0.0, 3.8, 630, false, 0.0)
+	var pants_mat := _make_pbr_standard_material(pants_col, 0.86, 0.0, 4.0, 640, false, 0.0)
+	var shoe_mat := _make_pbr_standard_material(shoe_col, 0.42, 0.06, 2.8, 650, false, 0.20)
+	var eye_mat := StandardMaterial3D.new()
+	eye_mat.albedo_color = Color(0.18, 0.11, 0.07)
+	eye_mat.roughness = 0.06
+	eye_mat.clearcoat_enabled = true
+	eye_mat.clearcoat = 1.0
+	eye_mat.clearcoat_roughness = 0.04
+
+	# Pernas e botas
+	for sx in [-0.14, 0.14]:
+		var leg := MeshInstance3D.new()
+		var lm := CapsuleMesh.new(); lm.radius = 0.095; lm.height = 0.78
+		leg.mesh = lm; leg.material_override = pants_mat
+		leg.position = Vector3(sx, 0.44, 0.0)
+		ch.add_child(leg)
+
+		var shoe := MeshInstance3D.new()
+		var sm := SphereMesh.new(); sm.radius = 0.11; sm.height = 0.14
+		shoe.mesh = sm; shoe.material_override = shoe_mat
+		shoe.scale = Vector3(0.9, 0.75, 1.45)
+		shoe.position = Vector3(sx, 0.07, -0.04)
+		ch.add_child(shoe)
+
+	# Tronco
+	var torso := MeshInstance3D.new()
+	var tm := CapsuleMesh.new(); tm.radius = 0.22; tm.height = 0.68
+	torso.mesh = tm; torso.material_override = shirt_mat
+	torso.scale = Vector3(1.08, 1.0, 0.82)
+	torso.position = Vector3(0.0, 1.08, 0.0)
+	ch.add_child(torso)
+
+	# Braços (manga + antebraço com pele SSS)
+	for sx in [-0.30, 0.30]:
+		var arm := MeshInstance3D.new()
+		var am := CapsuleMesh.new(); am.radius = 0.068; am.height = 0.56
+		arm.mesh = am; arm.material_override = skin_mat
+		arm.position = Vector3(sx, 1.02, 0.0)
+		arm.rotation.z = 0.16 if sx < 0.0 else -0.16
+		ch.add_child(arm)
+
+	# Cabeça anime estilizada com pele SSS + cabelo volumoso + olhos brilhantes
+	var head := MeshInstance3D.new()
+	var hm := SphereMesh.new(); hm.radius = 0.24; hm.height = 0.50; hm.radial_segments = 24; hm.rings = 16
+	head.mesh = hm; head.material_override = skin_mat
+	head.position = Vector3(0.0, 1.62, 0.0)
+	ch.add_child(head)
+
+	var hair := MeshInstance3D.new()
+	var hcap := SphereMesh.new(); hcap.radius = 0.255; hcap.height = 0.36; hcap.radial_segments = 24; hcap.rings = 14
+	hair.mesh = hcap; hair.material_override = hair_mat
+	hair.position = Vector3(0.0, 1.71, 0.03)
+	ch.add_child(hair)
+
+	for sx in [-0.085, 0.085]:
+		var eye := MeshInstance3D.new()
+		var em := SphereMesh.new(); em.radius = 0.034; em.height = 0.072
+		eye.mesh = em; eye.material_override = eye_mat
+		eye.scale = Vector3(0.95, 1.1, 0.45)
+		eye.position = Vector3(sx, 1.63, -0.21)
+		ch.add_child(eye)
+
+	return ch
 
 # ==============================================================================
 # 9. VEGETAÇÃO E DETALHES DE PRIMEIRO PLANO (MultiMeshInstance3D)

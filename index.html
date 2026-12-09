@@ -51,13 +51,20 @@
   </div>
 
   <div id="menu" class="screen" hidden>
-    <img class="menu-bg-art" src="/src/assets/images/salto_angel_anime_1795920461389.jpg" alt="Salto Ángel estilo anime" referrerpolicy="no-referrer" />
+    <img class="menu-bg-art" src="/src/assets/images/menu_salto_angel_semireal_1796774594053.jpg" alt="Salto Ángel semi-realista al atardecer" referrerpolicy="no-referrer" />
     <div class="menu-inner">
-      <img src="./logo.svg" alt="Sanderverse: Aventuras Monte Roraima" class="logo" referrerpolicy="no-referrer" />
+      <div class="menu-crest-lockup">
+        <div class="menu-emblem-frame">
+          <img src="/src/assets/images/emblem_sanderverse_roraima_1796774594609.jpg" alt="Emblema Sanderverse Monte Roraima" class="menu-emblem-img" referrerpolicy="no-referrer" />
+        </div>
+        <h1 class="menu-title">SANDERVERSE</h1>
+        <div class="menu-subtitle">Aventuras Monte Roraima</div>
+      </div>
       <p class="tagline">Una travesía por los tepuyes de Venezuela — la morada de los dioses.</p>
       <div class="menu-buttons">
         <button id="btn-start" class="primary">Comenzar travesía</button>
         <button id="btn-continue" hidden>Continuar</button>
+        <button id="btn-cloud-account">☁️ Cuenta / Nube</button>
         <button id="btn-replay-intro">🎬 Ver Intro</button>
         <button id="btn-travel-diary">Diario de Viaje</button>
         <button id="btn-anime-gallery">Postales Anime</button>
@@ -66,6 +73,7 @@
         <button id="btn-controls">Controles</button>
         <button id="btn-credits">Créditos</button>
       </div>
+      <div id="menu-cloud-status" class="menu-cloud-status">☁️ Modo local · Inicia sesión para guardar tu avance en la nube</div>
       <div class="menu-lang-row" aria-label="Idioma">
         <label><span id="lbl-menu-text-lang">Escritura (UI)</span>
           <select id="menu-text-lang">
@@ -94,6 +102,7 @@
     </div>
     <div id="context-hint" hidden></div>
     <div id="trial-hud" hidden></div>
+    <div id="timed-mission-hud" hidden></div>
     <div id="boss-bar" hidden>
       <div class="boss-head"><span id="boss-name"></span><span id="boss-hp-txt"></span></div>
       <div class="boss-sub" id="boss-sub"></div>
@@ -103,6 +112,26 @@
     <div id="offline-badge" hidden>📡 Sin conexión · Guardado local</div>
     <div id="vitals">
       <div class="bar"><div id="stamina-fill"></div></div>
+      <div class="hunger-row">
+        <span class="hunger-ico" title="Hambre / Saciedad">🍌</span>
+        <div class="bar hunger-bar"><div id="hunger-fill"></div></div>
+        <span id="hunger-pct" class="hunger-pct">100%</span>
+      </div>
+      <div id="survival-strip">
+        <span id="lives-badge" class="surv-pill lives" title="Vidas restantes">❤️❤️❤️</span>
+        <span id="level-badge" class="surv-pill level">Nv.1</span>
+        <span id="rpg-badge" class="surv-pill rpg">Pemón 1</span>
+      </div>
+      <button type="button" id="ancestral-heart-btn" class="ancestral-heart-btn" title="Latido del Corazón Ancestral (tecla L) — Conexión sagrada con el Monte Roraima">
+        <span class="ah-ico">💠</span>
+        <span class="ah-meta">
+          <span class="ah-label" id="ah-label">Corazón Ancestral</span>
+          <span class="ah-track"><span class="ah-fill" id="ah-fill"></span></span>
+        </span>
+        <span class="ah-pct" id="ah-pct">10%</span>
+        <span class="ah-key" id="ah-key">L</span>
+      </button>
+      <div id="injury-badges"></div>
       <div id="status-icons"></div>
     </div>
     <canvas id="minimap" width="170" height="170"></canvas>
@@ -119,21 +148,37 @@
     <div id="achievement-banners"></div>
     <div id="ka-comments"></div>
     <div id="prompt" hidden></div>
+    <div id="pemon-task-overlay" hidden></div>
     <div id="moba-bar" aria-label="Habilidades tácticas">
       <div class="moba-status-row">
         <div class="moba-hp-wrap">
-          <span class="moba-hp-lbl">VIDA</span>
+          <span class="moba-hp-lbl" id="moba-hp-lbl">VIDA</span>
           <div class="moba-hp-track"><div id="moba-hp-fill"></div></div>
           <span id="moba-hp-num" class="moba-hp-num">100</span>
         </div>
         <span id="moba-state-txt" class="moba-state-txt">Selva · Alerta normal</span>
       </div>
       <div class="moba-skills">
+        <button type="button" class="moba-skill" data-skill="hide" title="Ocultarse en el mato ante persecución (C)">
+          <span class="sk-key">C</span>
+          <span class="sk-ico">🌿</span>
+          <span class="sk-lbl" id="sk-lbl-hide">Ocultar</span>
+        </button>
         <button type="button" class="moba-skill" data-skill="strike" title="Golpe de Machete / Emboscada desde maleza (F)">
           <span class="sk-key">F</span>
           <span class="sk-ico">⚔️</span>
           <span class="sk-lbl" id="sk-lbl-strike">Machete</span>
           <span class="sk-cd" id="sk-cd-strike" hidden></span>
+        </button>
+        <button type="button" class="moba-skill" data-skill="blowgun" title="Cerbatana silenciosa con dardo de curare (G)">
+          <span class="sk-key">G</span>
+          <span class="sk-ico">🎯</span>
+          <span class="sk-lbl" id="sk-lbl-blowgun">Dardo (3)</span>
+        </button>
+        <button type="button" class="moba-skill" data-skill="smoke" title="Bomba de humo de resina para escapar (H)">
+          <span class="sk-key">H</span>
+          <span class="sk-ico">💨</span>
+          <span class="sk-lbl" id="sk-lbl-smoke">Humo (2)</span>
         </button>
         <button type="button" class="moba-skill" data-skill="terrain" title="Poder unido al terreno (R)">
           <span class="sk-key">R</span>
@@ -144,7 +189,7 @@
         <button type="button" class="moba-skill" data-skill="dash" title="Esquiva Sombra invulnerable (X)">
           <span class="sk-key">X</span>
           <span class="sk-ico">⚡</span>
-          <span class="sk-lbl">Esquiva</span>
+          <span class="sk-lbl" id="sk-lbl-dash">Esquiva</span>
           <span class="sk-cd" id="sk-cd-dash" hidden></span>
         </button>
         <button type="button" class="moba-skill" data-skill="kai" title="Llamar a Kai para aturdir enemigos (K)">
@@ -152,6 +197,16 @@
           <span class="sk-ico">🐕</span>
           <span class="sk-lbl">Kai</span>
           <span class="sk-cd" id="sk-cd-kai" hidden></span>
+        </button>
+        <button type="button" class="moba-skill" data-skill="fruit" title="Comer fruta: Banana / Manga / Abacate (2)">
+          <span class="sk-key">2</span>
+          <span class="sk-ico">🥭</span>
+          <span class="sk-lbl" id="sk-lbl-fruit">Fruta (3)</span>
+        </button>
+        <button type="button" class="moba-skill" data-skill="antivenom" title="Curar mordedura de cobra (3)">
+          <span class="sk-key">3</span>
+          <span class="sk-ico">🧪</span>
+          <span class="sk-lbl" id="sk-lbl-antivenom">Cura (1)</span>
         </button>
       </div>
     </div>
@@ -163,12 +218,15 @@
         <span><b>WASD</b> Mover</span>
         <span><b>C</b> Sigilo</span>
         <span><b>F</b> Machete</span>
+        <span><b>G</b> Cerbatana</span>
+        <span><b>H</b> Humo</span>
         <span><b>R</b> Terreno</span>
         <span><b>X</b> Esquiva</span>
         <span><b>K</b> Kai</span>
         <span><b>E</b> Acción</span>
-        <span><b>Q</b> Pulso</span>
         <span><b>1</b> Agua</span>
+        <span><b>2</b> Fruta</span>
+        <span><b>3</b> Antiveneno</span>
         <span><b>P</b> Foto</span>
         <span><b>Tab</b> Panel</span>
       </div>
@@ -207,6 +265,7 @@
       <button type="button" id="pause-close-x" class="modal-close-x" aria-label="Cerrar pausa">✕</button>
       <h2 id="pause-title">Pausa y Configuración</h2>
       <button id="btn-resume" class="primary">Continuar</button>
+      <button id="btn-pause-account">☁️ Cuenta / Nube</button>
       <button id="btn-pause-diary">Diario de Viaje</button>
       <button id="btn-panel">Galería y Mochila</button>
       <button id="btn-time-cycle">Ciclo 24h: Mañana ↻</button>
@@ -252,6 +311,64 @@
         <li>Pulsa <b>Añadir</b> y abre el icono de <b>Sanderverse</b> para jugar sin barras del navegador.</li>
       </ol>
       <button id="ios-install-close" class="primary">Entendido</button>
+    </div>
+  </div>
+
+  <div id="online-update-banner" hidden>
+    <div class="oub-body">
+      <span class="oub-badge" id="oub-ver">v4.5.2</span>
+      <span class="oub-msg" id="oub-msg">Nueva actualización disponible</span>
+    </div>
+    <div class="oub-actions">
+      <button type="button" id="oub-reload" class="oub-btn">Actualizar ahora</button>
+      <button type="button" id="oub-close" class="oub-x" aria-label="Cerrar aviso">✕</button>
+    </div>
+  </div>
+
+  <div id="auth-modal" class="screen" hidden>
+    <div class="menu-inner small auth-card">
+      <button type="button" id="auth-close-x" class="modal-close-x" aria-label="Cerrar cuenta">✕</button>
+      <h2 id="auth-title">Cuenta Sanderverse (Nube)</h2>
+      <p id="auth-subtitle" class="auth-sub">Inicia sesión con correo o Google para sincronizar tu progreso entre Web, Godot 4.5 y Android APK.</p>
+
+      <div id="auth-guest-view">
+        <div class="auth-tabs">
+          <button type="button" id="auth-tab-login" class="auth-tab active">Iniciar sesión</button>
+          <button type="button" id="auth-tab-register" class="auth-tab">Crear cuenta</button>
+        </div>
+        <form id="auth-email-form" class="auth-form" autocomplete="on">
+          <input id="auth-name" class="auth-input" type="text" maxlength="60" placeholder="Nombre de explorador (ej. Sander)" hidden />
+          <input id="auth-email" class="auth-input" type="email" required placeholder="Correo electrónico" />
+          <input id="auth-pass" class="auth-input" type="password" required minlength="6" placeholder="Contraseña (mín. 6 caracteres)" />
+          <button type="submit" id="auth-submit-btn" class="primary">Entrar con correo</button>
+        </form>
+        <div class="auth-links-row">
+          <button type="button" id="auth-reset-btn" class="auth-link">¿Olvidaste tu contraseña?</button>
+        </div>
+        <div class="auth-divider"><span>o</span></div>
+        <button type="button" id="auth-google-btn" class="auth-google-btn">🔐 Continuar con Google</button>
+      </div>
+
+      <div id="auth-user-view" hidden>
+        <div class="auth-profile-box">
+          <div id="auth-user-name" class="auth-user-name">Explorador</div>
+          <div id="auth-user-email" class="auth-user-email">correo@ejemplo.com</div>
+          <div id="auth-sync-badge" class="auth-sync-badge">☁️ Conectado · Firebase Firestore</div>
+        </div>
+        <div class="auth-user-actions">
+          <button type="button" id="auth-sync-now" class="primary">☁️ Sincronizar avance ahora</button>
+          <button type="button" id="auth-load-cloud">⬇️ Cargar avance de la nube</button>
+          <button type="button" id="auth-logout-btn">Cerrar sesión</button>
+        </div>
+        <div id="auth-admin-release" class="auth-admin-box" hidden>
+          <div class="auth-admin-title">🚀 Publicar actualización online (Web / Godot / APK)</div>
+          <input id="rel-version" class="auth-input" type="text" placeholder="Versión (ej. 4.5.3)" />
+          <input id="rel-msg" class="auth-input" type="text" placeholder="Novedad / anuncio online para todos los jugadores" />
+          <button type="button" id="rel-publish-btn">Publicar aviso online</button>
+        </div>
+      </div>
+
+      <div id="auth-feedback" class="auth-feedback" hidden></div>
     </div>
   </div>
 

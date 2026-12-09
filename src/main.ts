@@ -48,11 +48,38 @@ import { ContextualHintSystem } from './game/hints';
 import { WeatherParticleManager } from './world/weatherParticles';
 import { i18n, type LangCode } from './game/i18n';
 import { ActionMobaDirector, BARBARA_POS } from './game/actionMoba';
+import { AncestralHeartSystem } from './game/ancestralHeart';
+import { PemonMiniTaskOverlay } from './game/pemonMiniTasks';
+import {
+  SurvivalWorld,
+  FRUIT_INFO,
+  SNAKE_INJURY_INFO,
+  GAME_LEVELS,
+  computeLevelForObjective,
+  getRespawnCheckpointOnDeath,
+  type FruitKind,
+} from './world/survivalWorld';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/examples/jsm/postprocessing/SSAOPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import {
+  APP_VERSION,
+  subscribeAuth,
+  signInWithGoogle,
+  signInWithEmail,
+  registerWithEmail,
+  resetEmailPassword,
+  logOutFirebase,
+  loadCloudSave,
+  syncCloudSave,
+  subscribeOnlineRelease,
+  publishOnlineRelease,
+  compareSemver,
+  type OnlineReleaseInfo,
+} from './game/firebaseCloud';
+import type { User } from 'firebase/auth';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
 const params = new URLSearchParams(location.search);
@@ -81,30 +108,31 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: Q.antialias && !is
 renderer.setPixelRatio(isSoftwareGl ? 1 : Q.pixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = QUALITY === 'alta' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+renderer.shadowMap.type = isSoftwareGl ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.08;
 
 const scene = new THREE.Scene();
-const sunDir = new THREE.Vector3(0.58, 0.42, 0.38).normalize(); // sol inclinado dourado de fim de tarde
+const sunDir = new THREE.Vector3(0.58, 0.39, 0.42).normalize(); // sol dourado quente de fim de tarde nos tepuyes
 scene.environment = createCanaimaEnvironment(renderer, sunDir);
-scene.environmentIntensity = 0.78;
+scene.environmentIntensity = 0.88;
 
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 4000);
 spriteEngine(QUALITY).bindCamera(camera);
-const FOG = new THREE.Color(0xc9cedc);
-// Névoa atmosférica exponencial de profundidade (Exponential Height Fog ajustada por altitude em weather.ts)
-scene.fog = new THREE.FogExp2(FOG, 0.0021);
+const FOG = new THREE.Color(0xcfc8c2);
+// Névoa atmosférica exponencial de profundidade (FogExp2 ajustada por altitude em weather.ts)
+scene.fog = new THREE.FogExp2(FOG, 0.0022);
 
-const sun = new THREE.DirectionalLight(0xffd699, 2.45);
+const sun = new THREE.DirectionalLight(0xffce8a, 2.65);
 sun.castShadow = true;
 sun.shadow.mapSize.set(Q.shadows, Q.shadows);
 Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 420 });
-sun.shadow.bias = -0.00025;
-sun.shadow.normalBias = 0.02;
+sun.shadow.bias = -0.00022;
+sun.shadow.normalBias = 0.022;
+sun.shadow.radius = 2.4;
 scene.add(sun, sun.target);
-const hemi = new THREE.HemisphereLight(0xb8ccef, 0x3a422b, 1.18);
+const hemi = new THREE.HemisphereLight(0xaec8f2, 0x3d482d, 1.24);
 scene.add(hemi);
 
 const lod = new LODController(QUALITY);
@@ -152,21 +180,23 @@ const flora = buildInteractiveFlora(QUALITY); scene.add(flora.group);
 const fauna = buildTepuyFauna(QUALITY); scene.add(fauna.group);
 const climateZones = buildClimateZones(QUALITY); scene.add(climateZones.group);
 
-// Pós-processamento cinematográfico de documentário 4K (ACES Filmic + SSAO + Bloom natural muito sutil)
+// Pós-processamento Anime Semi-Realista 3D (ACES Filmic + SSAO em qualidade alta + Bloom dourado sutil)
 let composer: EffectComposer | null = null;
 let ssaoPass: SSAOPass | null = null;
 let bloomPass: UnrealBloomPass | null = null;
-if (QUALITY === 'alta' && !isSoftwareGl) {
+if (!isSoftwareGl) {
   composer = new EffectComposer(renderer);
   composer.setPixelRatio(Q.pixelRatio);
   composer.addPass(new RenderPass(scene, camera));
-  ssaoPass = new SSAOPass(scene, camera, window.innerWidth, window.innerHeight);
-  ssaoPass.kernelRadius = 11;
-  ssaoPass.minDistance = 0.002;
-  ssaoPass.maxDistance = 0.085;
-  ssaoPass.output = SSAOPass.OUTPUT.Default;
-  composer.addPass(ssaoPass);
-  bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth / 2, window.innerHeight / 2), 0.16, 0.42, 1.12);
+  if (QUALITY === 'alta') {
+    ssaoPass = new SSAOPass(scene, camera, window.innerWidth, window.innerHeight);
+    ssaoPass.kernelRadius = 11;
+    ssaoPass.minDistance = 0.002;
+    ssaoPass.maxDistance = 0.085;
+    ssaoPass.output = SSAOPass.OUTPUT.Default;
+    composer.addPass(ssaoPass);
+  }
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth / 2, window.innerHeight / 2), 0.24, 0.50, 0.94);
   composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
 }
@@ -228,27 +258,305 @@ const actionMoba = new ActionMobaDirector({
     persist();
   },
   onPlayerDefeated: () => {
+    pemonTasks.cancelSilent();
     canoeState.inside = false;
     canoeState.speed = 0;
     touch.setCanoe(false);
     rig.mode = 'hombro';
-    if (safePos.lengthSq() > 1) player.pos.copy(safePos);
-    else player.pos.set(POI.start.x, heightAt(POI.start.x, POI.start.z), POI.start.z);
+
+    save.lives = Math.max(0, (save.lives ?? 3) - 1);
+    const prevMid = save.lives > 0
+      ? getRespawnCheckpointOnDeath(save.level ?? 1)
+      : GAME_LEVELS[0];
+
+    if (save.lives <= 0) {
+      save.lives = 3;
+      save.level = 1;
+      save.hunger = 80;
+      save.injuries = [];
+      player.pos.set(prevMid.midpoint.x, heightAt(prevMid.midpoint.x, prevMid.midpoint.z), prevMid.midpoint.z);
+      player.yaw = prevMid.midpoint.yaw;
+      player.vel.set(0, 0, 0);
+      persist();
+      const msg = {
+        'es-VE': '💀 Perdiste tus 3 vidas. Regresas al inicio con el mundo intacto y 3 vidas renovadas.',
+        'pt-BR': '💀 Você perdeu as 3 vidas. Retorna ao início com o mundo intacto e 3 vidas renovadas.',
+        'en-US': '💀 You lost all 3 lives. Returning to start with world landmarks intact and 3 fresh lives.',
+      };
+      hud.toast(i18n.pick(msg), 5600);
+      i18n.speakLocalized(msg);
+      return;
+    }
+
+    save.level = prevMid.id;
+    save.hunger = Math.max(60, save.hunger ?? 60);
+    save.injuries = [];
+    player.pos.set(prevMid.midpoint.x, heightAt(prevMid.midpoint.x, prevMid.midpoint.z), prevMid.midpoint.z);
+    player.yaw = prevMid.midpoint.yaw;
     player.vel.set(0, 0, 0);
-    hud.toast('🩹 Sander retrocede a cubierto y recupera el aliento. Usa la maleza (<b>C</b>) y esquiva (<b>X</b>).', 4800);
+    persist();
+    const lvlName = i18n.pick(prevMid.name);
+    const respawnMsg = {
+      'es-VE': `❤️ Te quedan ${save.lives}/3 vidas. Renaces a mitad de ${lvlName}.`,
+      'pt-BR': `❤️ Restam ${save.lives}/3 vidas. Você renasce na metade de ${lvlName}.`,
+      'en-US': `❤️ ${save.lives}/3 lives left. Respawning at midpoint of ${lvlName}.`,
+    };
+    hud.toast(i18n.pick(respawnMsg), 5200);
+    i18n.speakLocalized(respawnMsg);
   },
   onHitAudio: (heavy) => audio.chime(heavy),
   onThunderAudio: () => audio.thunder(false),
+  onGunshotAudio: (dist) => audio.gunshot(dist),
+  onBlowgunAudio: () => audio.blowgunDart(),
+  onSmokeAudio: () => audio.smokeBurst(),
 });
 scene.add(actionMoba.group);
 actionMoba.syncState(save.mysteryClues, save.ambushesCleared, save.flags.barbara === 'aliada');
 
+const pemonTasks = new PemonMiniTaskOverlay('#pemon-task-overlay', {
+  onComplete: (res) => {
+    if (res.success) {
+      audio.chime(true);
+      const gainedXp = Math.round(35 + res.quality * 45);
+      save.rpgXp = (save.rpgXp ?? 0) + gainedXp;
+      const newSkillLvl = 1 + Math.floor(save.rpgXp / 100);
+      const leveledUp = newSkillLvl > (save.rpgSkillLevel ?? 1);
+      save.rpgSkillLevel = newSkillLvl;
+
+      if (res.isCurse) {
+        survivalWorld.markCurseCleared(res.contextId, save);
+        actionMoba.heal(22);
+        save.inventory.antiveneno = (save.inventory.antiveneno ?? 0) + 1;
+        save.inventory.humo = (save.inventory.humo ?? 0) + 1;
+        const okMsg = {
+          'es-VE': `✨ ¡Conjuro de Doña Bárbara roto! +${gainedXp} XP · +1 Antiveneno · +1 Humo.`,
+          'pt-BR': `✨ Feitiço de Doña Bárbara quebrado! +${gainedXp} XP · +1 Antiveneno · +1 Fumaça.`,
+          'en-US': `✨ Doña Bárbara’s curse shattered! +${gainedXp} XP · +1 Antivenom · +1 Smoke.`,
+        };
+        hud.toast(i18n.pick(okMsg), 4600);
+        i18n.speakLocalized(okMsg);
+      } else {
+        survivalWorld.markShrineUsed(res.contextId);
+        save.inventory.dardos = (save.inventory.dardos ?? 0) + 2;
+        if (res.taskType === 'tipiti') save.inventory.antiveneno = (save.inventory.antiveneno ?? 0) + 1;
+        else if (res.taskType === 'zaranda') save.inventory.humo = (save.inventory.humo ?? 0) + 1;
+        actionMoba.heal(14);
+        const okMsg = {
+          'es-VE': `🪶 ¡Minitarea Pemón completada (${Math.round(res.quality * 100)}%)! +2 Dardos de Curare · +${gainedXp} XP.`,
+          'pt-BR': `🪶 Minitarefa Pemón concluída (${Math.round(res.quality * 100)}%)! +2 Dardos de Curare · +${gainedXp} XP.`,
+          'en-US': `🪶 Pemón mini-task complete (${Math.round(res.quality * 100)}%)! +2 Curare Darts · +${gainedXp} XP.`,
+        };
+        hud.toast(i18n.pick(okMsg), 4400);
+        i18n.speakLocalized(okMsg);
+      }
+      if (leveledUp) {
+        const upMsg = {
+          'es-VE': `🌟 ¡Habilidad Pemón subió a Nivel ${newSkillLvl}! Más tiempo y precisión en minitarefas.`,
+          'pt-BR': `🌟 Habilidade Pemón subiu para o Nível ${newSkillLvl}! Mais tempo e precisão nas minitarefas.`,
+          'en-US': `🌟 Pemón Skill reached Level ${newSkillLvl}! Longer timers and wider tolerance in mini-tasks.`,
+        };
+        hud.toast(i18n.pick(upMsg), 4800);
+        i18n.speakLocalized(upMsg);
+      }
+      persist();
+    } else {
+      audio.noiseAlarm();
+      survivalWorld.triggerNoisePing(player.pos.x, player.pos.z);
+      const alerted = actionMoba.alertFromNoise(player.pos, res.isCurse ? 36 : 28);
+      if (res.isCurse) {
+        actionMoba.applyExternalDamage(
+          player,
+          14,
+          i18n.pick({ 'es-VE': 'Rebote del conjuro', 'pt-BR': 'Rebote do feitiço', 'en-US': 'Curse backlash' }),
+        );
+      }
+      const failMsg = {
+        'es-VE': `🔊 ¡Fallo ruidoso! Tu posición fue revelada en el minimapa${alerted > 0 ? ` (${alerted} enemigos alertados)` : ''}.`,
+        'pt-BR': `🔊 Falha ruidosa! Sua posição foi revelada no minimapa${alerted > 0 ? ` (${alerted} inimigos alertados)` : ''}.`,
+        'en-US': `🔊 Loud mistake! Your position echoed on the minimap${alerted > 0 ? ` (${alerted} enemies alerted)` : ''}.`,
+      };
+      hud.toast(i18n.pick(failMsg), 4200);
+      i18n.speakLocalized(failMsg);
+    }
+  },
+  onNoiseAlert: (radius) => {
+    survivalWorld.triggerNoisePing(player.pos.x, player.pos.z);
+    actionMoba.alertFromNoise(player.pos, radius);
+  },
+  onZarandaHum: (speedNorm) => audio.zarandaHum(speedNorm),
+  onTick: (urgent) => audio.timerTick(urgent),
+  onBlowgunShot: () => audio.blowgunDart(),
+});
+
+const survivalWorld = new SurvivalWorld(scene, save, {
+  onSnakeHiss: (rattler) => audio.snakeHiss(rattler),
+  onSnakeBite: (species, dmg) => {
+    if (!save.injuries.includes(species) && save.injuries.length < 3) {
+      save.injuries.push(species);
+      persist();
+    }
+    const info = SNAKE_INJURY_INFO[species];
+    actionMoba.applyExternalDamage(player, dmg, i18n.pick(info.name));
+    hud.toast(i18n.pick(info.biteAlert), 4200);
+    i18n.speakLocalized(info.biteAlert);
+  },
+  onCurseWhisper: () => audio.curseWhisper(),
+  onCurseShock: (dmg, title) => {
+    audio.curseWhisper();
+    actionMoba.applyExternalDamage(player, dmg, `🔮 ${title}`);
+    actionMoba.alertFromNoise(player.pos, 26);
+  },
+  onTimerTick: (urgent) => audio.timerTick(urgent),
+  onCuriaraTimeExpired: () => {
+    audio.noiseAlarm();
+    const msg = {
+      'es-VE': '⏱ ¡Tiempo de curiara agotado! Los garimpeiros cerraron el paso y disparan desde la orilla.',
+      'pt-BR': '⏱ Tempo da curiara esgotado! Os garimpeiros cercaram o rio e disparam da margem.',
+      'en-US': '⏱ Curiara timer expired! Garimpeiros closed the channel and open fire from the bank.',
+    };
+    hud.toast(i18n.pick(msg), 4600);
+    i18n.speakLocalized(msg);
+    actionMoba.applyExternalDamage(player, 18, i18n.pick({ 'es-VE': 'Emboscada fluvial', 'pt-BR': 'Emboscada fluvial', 'en-US': 'River ambush' }));
+  },
+  onCuriaraTimeSuccess: () => {
+    audio.chime(true);
+    save.rpgXp = (save.rpgXp ?? 0) + 60;
+    save.rpgSkillLevel = 1 + Math.floor(save.rpgXp / 100);
+    save.inventory.dardos = (save.inventory.dardos ?? 0) + 2;
+    save.inventory.manga = (save.inventory.manga ?? 0) + 1;
+    persist();
+    const msg = {
+      'es-VE': '🛶 ¡Travesía en curiara completada a tiempo! +60 XP · +2 Dardos · +1 Mango.',
+      'pt-BR': '🛶 Travessia de curiara concluída no tempo! +60 XP · +2 Dardos · +1 Manga.',
+      'en-US': '🛶 Timed Curiara run cleared! +60 XP · +2 Darts · +1 Mango.',
+    };
+    hud.toast(i18n.pick(msg), 4800);
+    i18n.speakLocalized(msg);
+  },
+  onToast: (html, ms) => hud.toast(html, ms),
+});
+
+function eatFruit() {
+  const order: FruitKind[] = ['abacate', 'manga', 'banana'];
+  const picked = order.find(k => (save.inventory[k] ?? 0) > 0);
+  if (!picked) {
+    hud.toast(
+      i18n.pick({
+        'es-VE': '🍌 No tienes frutas. Recoge bananas, mangas o aguacates en la selva (E).',
+        'pt-BR': '🍌 Você não tem frutas. Colha bananas, mangas ou abacates na selva (E).',
+        'en-US': '🍌 No fruits left. Gather bananas, mangoes, or avocados along the trail (E).',
+      }),
+      2600,
+    );
+    return;
+  }
+  const info = FRUIT_INFO[picked];
+  save.inventory[picked] = Math.max(0, (save.inventory[picked] ?? 1) - 1);
+  save.hunger = Math.min(100, (save.hunger ?? 100) + info.hunger);
+  player.stamina = Math.min(outfit().stats.staminaMax, player.stamina + info.stamina);
+  actionMoba.heal(info.hp);
+  audio.chime(false);
+  persist();
+  const msg = {
+    'es-VE': `${info.icon} Comiste ${info.name['es-VE']}: +${info.hunger}% hambre, +${info.stamina} energía, +${info.hp} vida.`,
+    'pt-BR': `${info.icon} Você comeu ${info.name['pt-BR']}: +${info.hunger}% saciedade, +${info.stamina} energia, +${info.hp} vida.`,
+    'en-US': `${info.icon} Ate ${info.name['en-US']}: +${info.hunger}% hunger, +${info.stamina} energy, +${info.hp} HP.`,
+  };
+  hud.toast(i18n.pick(msg), 3000);
+}
+
+function useAntivenom() {
+  if ((save.inventory.antiveneno ?? 0) <= 0) {
+    hud.toast(
+      i18n.pick({
+        'es-VE': '🧪 Sin antiveneno. Completa un Tipití Pemón o rompe un conjuro para conseguir más.',
+        'pt-BR': '🧪 Sem antiveneno. Complete um Tipiti Pemón ou quebre um feitiço para obter mais.',
+        'en-US': '🧪 Out of antivenom. Complete a Pemón Tipiti task or break a curse to craft more.',
+      }),
+      2800,
+    );
+    return;
+  }
+  if (!save.injuries.length) {
+    hud.toast(
+      i18n.pick({
+        'es-VE': '🧪 No tienes mordeduras activas — guarda el antiveneno para las cobras.',
+        'pt-BR': '🧪 Sem picadas ativas — guarde o antiveneno para as cobras.',
+        'en-US': '🧪 No active snakebites — save your antivenom for vipers.',
+      }),
+      2200,
+    );
+    return;
+  }
+  save.inventory.antiveneno = Math.max(0, (save.inventory.antiveneno ?? 1) - 1);
+  save.injuries = [];
+  actionMoba.heal(22);
+  audio.chime(true);
+  persist();
+  const msg = {
+    'es-VE': '🧪 Antiveneno Pemón aplicado: ¡todas las lesiones de cobras curadas (+22 vida)!',
+    'pt-BR': '🧪 Antiveneno Pemón aplicado: todas as lesões de cobras curadas (+22 vida)!',
+    'en-US': '🧪 Pemón antivenom applied: all snakebite injuries cured (+22 HP)!',
+  };
+  hud.toast(i18n.pick(msg), 3400);
+  i18n.speakLocalized(msg);
+}
+
+function fireBlowgun() {
+  const ammo = save.inventory.dardos ?? 0;
+  const res = actionMoba.castBlowgun(player, canoeState.inside, ammo);
+  if (res.fired) {
+    save.inventory.dardos = Math.max(0, ammo - 1);
+    const killedSnakes =
+      survivalWorld.hitSnakesNear(res.hitPos, 5.5) +
+      survivalWorld.hitSnakesNear(
+        new THREE.Vector3(player.pos.x + Math.sin(player.yaw) * 6, player.pos.y, player.pos.z + Math.cos(player.yaw) * 6),
+        5.5,
+      );
+    if (killedSnakes > 0) {
+      hud.toast(
+        i18n.pick({
+          'es-VE': `🐍 ¡Cobra neutralizada en silencio con dardo de curare!`,
+          'pt-BR': `🐍 Cobra neutralizada em silêncio com dardo de curare!`,
+          'en-US': `🐍 Viper neutralized silently with a curare dart!`,
+        }),
+        2400,
+      );
+    }
+    persist();
+  }
+}
+
+function deploySmoke() {
+  const ammo = save.inventory.humo ?? 0;
+  if (actionMoba.castSmoke(player, canoeState.inside, ammo)) {
+    save.inventory.humo = Math.max(0, ammo - 1);
+    persist();
+  }
+}
+
 hud.onCastSkill = (skill) => {
   if (mode !== 'play') return;
-  if (skill === 'strike') actionMoba.castStrike(player, canoeState.inside);
-  else if (skill === 'terrain') actionMoba.castTerrainSkill(player, canoeState.inside);
+  if (skill === 'strike') {
+    actionMoba.castStrike(player, canoeState.inside);
+    if (survivalWorld.hitSnakesNear(player.pos, 4.0) > 0) {
+      hud.toast(i18n.pick({ 'es-VE': '⚔️ ¡Cobra eliminada con el machete!', 'pt-BR': '⚔️ Cobra eliminada com o facão!', 'en-US': '⚔️ Viper eliminated with machete!' }), 2000);
+    }
+  } else if (skill === 'terrain') actionMoba.castTerrainSkill(player, canoeState.inside);
   else if (skill === 'dash') actionMoba.castDash(player, canoeState.inside);
   else if (skill === 'kai') actionMoba.castKai(player, canoeState.inside);
+  else if (skill === 'blowgun') fireBlowgun();
+  else if (skill === 'smoke') deploySmoke();
+  else if (skill === 'hide') {
+    const hiddenNow = actionMoba.toggleHide();
+    hud.toast(
+      hiddenNow
+        ? i18n.pick({ 'es-VE': '🌿 Agachado y oculto en el mato — los garimpeiros pierden tu rastro.', 'pt-BR': '🌿 Agachado e oculto no mato — os garimpeiros perdem seu rastro.', 'en-US': '🌿 Crouched and hidden in brush — garimpeiros lose sight of you.' })
+        : i18n.pick({ 'es-VE': '🚶 Saliendo del escondite.', 'pt-BR': '🚶 Saindo do esconderijo.', 'en-US': '🚶 Stepping out of cover.' }),
+      1800,
+    );
+  } else if (skill === 'fruit') eatFruit();
+  else if (skill === 'antivenom') useAntivenom();
 };
 
 hud.onSolveMystery = (verdict) => {
@@ -296,6 +604,8 @@ const splash = makeSplash(scene);
 const hero = new THREE.Group();
 hero.name = 'sander-sprite';
 scene.add(hero);
+const ancestralHeart = new AncestralHeartSystem(scene, hero);
+const ancestralHeart = new AncestralHeartSystem(scene, hero);
 let sanderSprite: SpriteActor | null = null;
 let nayaraSprite: SpriteActor | null = null;
 let ramonSprite: SpriteActor | null = null;
@@ -431,7 +741,24 @@ let caimanInteractTimer = 0;
 const CAIMAN_INTERACT_DUR = 2.4;
 const triggerCaimanPickup = (dur = CAIMAN_INTERACT_DUR) => { caimanInteractTimer = dur; };
 const outfit = () => OUTFITS.find(o => o.id === save.outfit) ?? OUTFITS[0];
-const persist = () => writeSave(save);
+let cloudUser: User | null = null;
+let cloudSyncTimer: number | null = null;
+function scheduleCloudSync(force = false) {
+  if (!cloudUser) return;
+  if (cloudSyncTimer) window.clearTimeout(cloudSyncTimer);
+  const run = () => {
+    cloudSyncTimer = null;
+    if (!cloudUser) return;
+    const name = cloudUser.displayName || cloudUser.email?.split('@')[0] || 'Sander';
+    syncCloudSave(cloudUser.uid, save, name, force).catch(() => {});
+  };
+  if (force) run();
+  else cloudSyncTimer = window.setTimeout(run, 3500);
+}
+const persist = () => {
+  writeSave(save);
+  scheduleCloudSync(false);
+};
 
 function updateDiaryButtons() {
   const count = (save.journal ?? []).length;
@@ -479,7 +806,50 @@ applyOutfit();
 updateDiaryButtons();
 hud.onOutfit = id => { save.outfit = id; applyOutfit(); persist(); hud.toast(`Vestimenta: <b>${outfit().name}</b>`); };
 hud.onDeletePhoto = id => { save.photos = (save.photos ?? []).filter(p => p.id !== id); persist(); };
+hud.onAncestralPulse = () => triggerAncestralPulse();
 hud.setMapImage(buildMapImage(256));
+
+function syncAncestralHeart(allowAwakenScene = false) {
+  for (const st of summit.ancestralStones) {
+    summit.setStoneHarmonized(st.id, !!save.flags?.[st.id]);
+  }
+  const resonance = ancestralHeart.syncFromSave(save);
+  if (resonance >= 100 && !save.flags.heart_awakened) {
+    save.flags.heart_awakened = true;
+    achievements.unlock(save, 'corazon_ancestral');
+    persist();
+    ancestralHeart.burstAt(player.pos);
+    if (allowAwakenScene && mode === 'play') {
+      beat('corazon_ancestral_despertar');
+    }
+  }
+}
+
+function triggerAncestralPulse() {
+  if (mode !== 'play') return;
+  const isOnSummit = player.pos.y > 150;
+  const res = ancestralHeart.triggerPulse(player.pos, isOnSummit);
+  if (!res.ok) {
+    hud.toast(res.message, 2400);
+    return;
+  }
+  const maxStam = outfit().stats.staminaMax;
+  player.stamina = Math.min(maxStam, player.stamina + res.staminaHeal);
+  actionMoba.heal(res.hpHeal);
+  audio.chime(true);
+  let extra = '';
+  if (isOnSummit) {
+    const nextStone = summit.ancestralStones.find(s => !save.flags?.[s.id]);
+    if (nextStone) {
+      const dist = Math.round(nextStone.pos.distanceTo(player.pos));
+      extra = `<br><small>✨ <b>${nextStone.title}</b> resuena a <b>${dist} m</b></small>`;
+    }
+  } else if ((save.mysteryClues?.length ?? 0) >= 2 && !(save.mysteryClues ?? []).includes('clue_vision_barbara')) {
+    const dBarb = Math.round(Math.hypot(BARBARA_POS.x - player.pos.x, BARBARA_POS.z - player.pos.z));
+    extra = `<br><small>🔥 El caldero de <b>Doña Bárbara</b> te llama a <b>${dBarb} m</b> para descifrar el misterio</small>`;
+  }
+  hud.toast(`${res.message} (+${res.hpHeal} Vida · +${res.staminaHeal} Energía)${extra}`, 5200);
+}
 
 const achievements = new AchievementSystem(
   (ach) => {
@@ -593,7 +963,10 @@ function carryCrystal(on: boolean) {
 const crystalLight = new THREE.PointLight(0xffd9a0, 6, 22, 1.6); crystalLight.visible = false; scene.add(crystalLight);
 
 function awaken(kind: string) {
-  save.flags.despertar = kind; persist();
+  save.flags.despertar = kind;
+  save.flags.heart_wazaca = true;
+  syncAncestralHeart(false);
+  persist();
   advanceObjective('despertar');
   if (kind === 'colocar') carryCrystal(false);
   audio.chime(true); audio.thunder(true);
@@ -656,7 +1029,9 @@ function collect(id: string) {
 }
 
 puzzle.onSolved = () => {
-  save.puzzleSolved = true; persist();
+  save.puzzleSolved = true;
+  syncAncestralHeart(false);
+  persist();
   fall.rainbow.visible = true;
   advanceObjective('enigma');
   setTimeout(() => {
@@ -694,7 +1069,7 @@ const interactables: Interactable[] = [
     act: () => {
       triggerRamonBlessing(1.8);
       talk('abuelo', () => decide('permiso_d', 'Abuelo Ramón', 'El abuelo te ofrece tabaco para pedir permiso a los mawari antes de subir al tepuy.', [
-        { label: 'Pedir permiso al tepuy', set: () => { save.flags.permiso = true; triggerRamonBlessing(2.6); triggerSanderPickup(1.3); achievements.unlock(save, 'respeto_tepuy'); }, then: 'abuelo_permiso' },
+        { label: 'Pedir permiso al tepuy', set: () => { save.flags.permiso = true; triggerRamonBlessing(2.6); triggerSanderPickup(1.3); achievements.unlock(save, 'respeto_tepuy'); syncAncestralHeart(false); }, then: 'abuelo_permiso' },
         { label: 'No hay tiempo: seguir adelante', set: () => { save.flags.permiso = false; }, then: 'abuelo_sinpermiso' },
       ], () => advanceObjective('abuelo')));
     } },
@@ -715,15 +1090,65 @@ const interactables: Interactable[] = [
         if (!save.ambushesCleared.includes('caiman_playa')) actionMoba.triggerPlayaAmbushNow();
       });
     } },
-  { label: () => 'Hablar con <b>Doña Bárbara</b> (Dueña de los Pantanales)', shortLabel: () => 'Bárbara', pos: () => actionMoba.barbaraGroup.position, r: 3.8, ok: () => !canoeState.inside,
+  {
+    label: () => {
+      if (!F('barbara')) return 'Hablar con <b>Doña Bárbara</b> (Dueña de los Pantanales)';
+      const clues = save.mysteryClues ?? [];
+      if (clues.length >= 2 && !clues.includes('clue_vision_barbara')) {
+        return 'Consultar el misterio en el caldero con <b>Doña Bárbara</b>';
+      }
+      return 'Hablar con <b>Doña Bárbara</b>';
+    },
+    shortLabel: () => 'Bárbara',
+    pos: () => actionMoba.barbaraGroup.position,
+    r: 3.8,
+    ok: () => !canoeState.inside,
     act: () => {
+      const consultMystery = () => {
+        save.mysteryClues ??= [];
+        const hasVision = save.mysteryClues.includes('clue_vision_barbara');
+        if (!hasVision && save.mysteryClues.length >= 2) {
+          actionMoba.setBarbaraPose('talking', 14);
+          talk('barbara_misterio_consulta', () => {
+            actionMoba.setBarbaraPose('pointing', 5);
+            if (!save.mysteryClues.includes('clue_vision_barbara')) {
+              save.mysteryClues.push('clue_vision_barbara');
+            }
+            recordJournal('clue_vision_barbara');
+            ancestralHeart.burstAt(actionMoba.barbaraGroup.position);
+            syncAncestralHeart(true);
+            hud.objectives(save);
+            persist();
+            audio.chime(true);
+            hud.toast('🔮 <b>Doña Bárbara descifró la marca del traidor</b> (+25% Corazón Ancestral). ¡Abre <b>Tab → Misterio</b> para emitir tu veredicto!', 6500);
+          });
+          return;
+        }
+        if (!hasVision) {
+          actionMoba.setBarbaraPose('pointing', 6);
+          talk('barbara_misterio_falta_pistas', () => {
+            triggerExplorerPulse();
+          });
+          return;
+        }
+        if (F('barbara') === 'aliada') {
+          actionMoba.setBarbaraPose('talking', 8);
+          talk('barbara_again_aliada');
+        } else {
+          actionMoba.setBarbaraPose('arms_crossed', 6);
+          talk('barbara_again_rival');
+        }
+      };
+
       if (!F('barbara')) {
+        actionMoba.setBarbaraPose('talking', 10);
         talk('barbara_intro', () => decide('barbara_d', 'Doña Bárbara · Dueña de los Pantanales', 'Su brebaje humea entre velas rojas. «El que entra al pantanal pacta conmigo… o la selva lo amarra.»', [
           {
             label: 'Pactar con Doña Bárbara (aceptar la Contra de raíz roja)',
             set: () => {
               save.flags.barbara = 'aliada';
               actionMoba.barbaraBlessing = true;
+              actionMoba.setBarbaraPose('pointing', 6);
               achievements.unlock(save, 'duena_pantanales');
               recordJournal('barbara_pantanal');
             },
@@ -733,6 +1158,7 @@ const interactables: Interactable[] = [
             label: 'Rechazar su macumba y romper el amarre del pantanal',
             set: () => {
               save.flags.barbara = 'rival';
+              actionMoba.setBarbaraPose('arms_crossed', 6);
               achievements.unlock(save, 'duena_pantanales');
               recordJournal('barbara_pantanal');
             },
@@ -740,13 +1166,15 @@ const interactables: Interactable[] = [
           },
         ], () => {
           if (F('barbara') === 'rival') actionMoba.startBarbaraRitual();
+          else if ((save.mysteryClues?.length ?? 0) >= 2 && !(save.mysteryClues ?? []).includes('clue_vision_barbara')) {
+            hud.toast('🔮 Vuelve a hablar con <b>Doña Bárbara</b> para consultar tus pistas en su caldero.', 5200);
+          }
         }));
-      } else if (F('barbara') === 'aliada') {
-        talk('barbara_again_aliada');
       } else {
-        talk('barbara_again_rival');
+        consultMystery();
       }
-    } },
+    },
+  },
   { label: () => 'Hablar con <b>Krim</b>', shortLabel: () => 'Krim', pos: () => krimSprite?.root.position ?? new THREE.Vector3(), r: 3.0, ok: () => !canoeState.inside && !!krimSprite?.root.visible,
     act: () => {
       talk('krim_playa');
@@ -858,6 +1286,25 @@ const interactables: Interactable[] = [
       hud.dialogue(cl.def.dialogue, () => { mode = 'play'; syncControlUI(); });
     },
   })),
+  ...summit.ancestralStones.map(st => ({
+    label: () => `Sintonizar corazón en <b>${st.title}</b>`,
+    shortLabel: () => 'Latido',
+    pos: () => st.pos,
+    r: 3.6,
+    ok: () => !canoeState.inside && !F(st.id),
+    act: () => {
+      triggerSanderPickup(1.25);
+      save.flags[st.id] = true;
+      summit.setStoneHarmonized(st.id, true);
+      ancestralHeart.burstAt(st.pos);
+      player.stamina = outfit().stats.staminaMax;
+      actionMoba.heal(26);
+      audio.chime(true);
+      syncAncestralHeart(true);
+      persist();
+      hud.toast(`💠 <b>${st.title}</b> sintonizada (+10% Corazón Ancestral)<br>${st.whisper}`, 6200);
+    },
+  })),
 ];
 
 function triggerExplorerPulse() {
@@ -939,6 +1386,7 @@ function startGame(fresh: boolean) {
   hud.contextHint(null);
   expedition.syncFound(save.relics, save.trials);
   actionMoba.syncState(save.mysteryClues, save.ambushesCleared, F('barbara') === 'aliada');
+  syncAncestralHeart(false);
   syncStoryCast();
   applyOutfit();
   summit.ladder.visible = !!F('escalera');
@@ -1084,6 +1532,303 @@ $('#btn-resume').onclick = () => resume();
 $('#pause-close-x').onclick = () => resume();
 $('#btn-pause-diary').onclick = () => { showScreen('#pause', false); openPanel('diario', 'pause'); };
 $('#btn-panel').onclick = () => { showScreen('#pause', false); openPanel(); };
+
+// ---------- Firebase Cloud Account, Email/Google Auth & Online Updates ----------
+const authGuestEl = $('#auth-guest-view');
+const authUserEl = $('#auth-user-view');
+const authFeedbackEl = $('#auth-feedback');
+const authNameIn = $<HTMLInputElement>('#auth-name');
+const authEmailIn = $<HTMLInputElement>('#auth-email');
+const authPassIn = $<HTMLInputElement>('#auth-pass');
+const authSubmitBtn = $<HTMLButtonElement>('#auth-submit-btn');
+const authTabLogin = $<HTMLButtonElement>('#auth-tab-login');
+const authTabRegister = $<HTMLButtonElement>('#auth-tab-register');
+const authAdminBox = $('#auth-admin-release');
+const menuCloudStatus = $('#menu-cloud-status');
+let authFormMode: 'login' | 'register' = 'login';
+let authReturnTo: 'menu' | 'pause' = 'menu';
+let latestReleaseInfo: OnlineReleaseInfo | null = null;
+
+function setAuthFeedback(msg: string, kind: 'ok' | 'err' | '' = '') {
+  authFeedbackEl.hidden = !msg;
+  authFeedbackEl.textContent = msg;
+  authFeedbackEl.className = kind ? `auth-feedback ${kind}` : 'auth-feedback';
+}
+
+function setAuthTab(m: 'login' | 'register') {
+  authFormMode = m;
+  authTabLogin.classList.toggle('active', m === 'login');
+  authTabRegister.classList.toggle('active', m === 'register');
+  authNameIn.hidden = m === 'login';
+  authSubmitBtn.textContent =
+    m === 'login'
+      ? i18n.pick({ 'es-VE': 'Entrar con correo', 'pt-BR': 'Entrar com e-mail', 'en-US': 'Sign in with email' })
+      : i18n.pick({ 'es-VE': 'Crear cuenta con correo', 'pt-BR': 'Criar conta com e-mail', 'en-US': 'Create account' });
+  setAuthFeedback('');
+}
+
+function openAuthModal(from: 'menu' | 'pause') {
+  authReturnTo = from;
+  if (from === 'menu') showScreen('#menu', false);
+  else showScreen('#pause', false);
+  setAuthFeedback('');
+  showScreen('#auth-modal', true);
+}
+
+function closeAuthModal() {
+  showScreen('#auth-modal', false);
+  if (authReturnTo === 'menu') showScreen('#menu', true);
+  else showScreen('#pause', true);
+}
+
+function applyCloudSaveToLocal(cloud: Partial<SaveData>) {
+  const merged: SaveData = {
+    ...save,
+    ...cloud,
+    inventory: { ...(save.inventory ?? {}), ...(cloud.inventory ?? {}) },
+    flags: { ...(save.flags ?? {}), ...(cloud.flags ?? {}) },
+  };
+  save = merged;
+  writeSave(save);
+  expedition.syncFound(save.relics ?? [], save.trials ?? []);
+  actionMoba.syncState(save.mysteryClues ?? [], save.ambushesCleared ?? [], save.flags.barbara === 'aliada');
+  syncAncestralHeart(false);
+  hud.objectives(save);
+  updateDiaryButtons();
+  $('#btn-continue').hidden = false;
+  if (mode === 'play' && cloud.pos) {
+    const y = Math.max(WATER_Y + 0.15, heightAt(cloud.pos.x, cloud.pos.z));
+    player.pos.set(cloud.pos.x, y, cloud.pos.z);
+    player.yaw = cloud.pos.yaw ?? 0;
+    hero.position.copy(player.pos);
+    rig.snap(hero.position);
+  }
+}
+
+function formatFirebaseAuthError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err);
+  if (raw.includes('auth/operation-not-allowed')) {
+    return i18n.pick({
+      'es-VE': 'Activa «Correo electrónico y contraseña» en Firebase Console → Authentication → Sign-in method.',
+      'pt-BR': 'Ative «E-mail/senha» no Firebase Console → Authentication → Sign-in method.',
+      'en-US': 'Enable Email/Password in Firebase Console → Authentication → Sign-in method.',
+    });
+  }
+  if (raw.includes('auth/invalid-credential') || raw.includes('auth/wrong-password') || raw.includes('auth/user-not-found')) {
+    return i18n.pick({ 'es-VE': 'Correo o contraseña incorrectos.', 'pt-BR': 'E-mail ou senha incorretos.', 'en-US': 'Invalid email or password.' });
+  }
+  if (raw.includes('auth/email-already-in-use')) {
+    return i18n.pick({ 'es-VE': 'Ese correo ya tiene cuenta. Usa «Iniciar sesión».', 'pt-BR': 'Este e-mail já tem conta. Use «Entrar».', 'en-US': 'Email already in use. Switch to Sign In.' });
+  }
+  if (raw.includes('auth/weak-password')) {
+    return i18n.pick({ 'es-VE': 'La contraseña debe tener al menos 6 caracteres.', 'pt-BR': 'A senha precisa ter pelo menos 6 caracteres.', 'en-US': 'Password must be at least 6 characters.' });
+  }
+  if (raw.includes('auth/popup-closed-by-user')) {
+    return i18n.pick({ 'es-VE': 'Ventana de Google cerrada.', 'pt-BR': 'Janela do Google fechada.', 'en-US': 'Google popup closed.' });
+  }
+  return raw;
+}
+
+function refreshCloudAccountUi() {
+  const isSignedIn = Boolean(cloudUser);
+  authGuestEl.hidden = isSignedIn;
+  authUserEl.hidden = !isSignedIn;
+  const label = isSignedIn
+    ? `☁️ ${cloudUser!.displayName || cloudUser!.email?.split('@')[0] || 'Cuenta'}`
+    : i18n.pick({ 'es-VE': '☁️ Cuenta / Nube', 'pt-BR': '☁️ Conta / Nuvem', 'en-US': '☁️ Account / Cloud' });
+  $('#btn-cloud-account').textContent = label;
+  $('#btn-pause-account').textContent = label;
+  if (isSignedIn && cloudUser) {
+    $('#auth-user-name').textContent = cloudUser.displayName || cloudUser.email?.split('@')[0] || 'Sander';
+    $('#auth-user-email').textContent = cloudUser.email || cloudUser.uid;
+    menuCloudStatus.textContent = i18n.pick({
+      'es-VE': `☁️ Conectado como ${cloudUser.email ?? 'explorador'} · Progreso sincronizado (v${APP_VERSION})`,
+      'pt-BR': `☁️ Conectado como ${cloudUser.email ?? 'explorador'} · Progresso na nuvem (v${APP_VERSION})`,
+      'en-US': `☁️ Signed in as ${cloudUser.email ?? 'explorer'} · Cloud sync active (v${APP_VERSION})`,
+    });
+    const isAdmin = cloudUser.email === 'beisander2@gmail.com' && cloudUser.emailVerified;
+    authAdminBox.hidden = !isAdmin;
+  } else {
+    menuCloudStatus.textContent = i18n.pick({
+      'es-VE': `☁️ Modo local (v${APP_VERSION}) · Inicia sesión para sincronizar entre Web, Godot y APK`,
+      'pt-BR': `☁️ Modo local (v${APP_VERSION}) · Entre com e-mail ou Google para sincronizar Web, Godot e APK`,
+      'en-US': `☁️ Local mode (v${APP_VERSION}) · Sign in to sync progress across Web, Godot & APK`,
+    });
+    authAdminBox.hidden = true;
+  }
+}
+
+function renderOnlineUpdateBanner(info: OnlineReleaseInfo | null) {
+  latestReleaseInfo = info;
+  const banner = $('#online-update-banner');
+  if (!info) {
+    banner.hidden = true;
+    return;
+  }
+  const hasNewer = compareSemver(info.latestVersion, APP_VERSION) > 0;
+  const hotfix = i18n.textLang === 'pt-BR' ? info.hotfixMessagePt : i18n.textLang === 'en-US' ? info.hotfixMessageEn : info.hotfixMessageEs;
+  if (!hasNewer && !hotfix) {
+    banner.hidden = true;
+    return;
+  }
+  const changelog = i18n.textLang === 'pt-BR' ? info.changelogPt : i18n.textLang === 'en-US' ? info.changelogEn : info.changelogEs;
+  $('#oub-ver').textContent = `v${info.latestVersion}`;
+  $('#oub-msg').textContent = hotfix || changelog || i18n.pick({
+    'es-VE': 'Nueva actualización online disponible para Sanderverse.',
+    'pt-BR': 'Nova atualização online disponível para Sanderverse.',
+    'en-US': 'New online update available for Sanderverse.',
+  });
+  $('#oub-reload').textContent = hasNewer
+    ? i18n.pick({ 'es-VE': 'Actualizar ahora', 'pt-BR': 'Atualizar agora', 'en-US': 'Update now' })
+    : i18n.pick({ 'es-VE': 'Recargar', 'pt-BR': 'Recarregar', 'en-US': 'Reload' });
+  banner.hidden = false;
+}
+
+$('#btn-cloud-account').onclick = () => openAuthModal('menu');
+$('#btn-pause-account').onclick = () => openAuthModal('pause');
+$('#auth-close-x').onclick = () => closeAuthModal();
+authTabLogin.onclick = () => setAuthTab('login');
+authTabRegister.onclick = () => setAuthTab('register');
+$('#oub-close').onclick = () => { $('#online-update-banner').hidden = true; };
+$('#oub-reload').onclick = () => {
+  if (latestReleaseInfo?.webUrl && latestReleaseInfo.webUrl.startsWith('http') && latestReleaseInfo.webUrl !== location.href) {
+    location.href = latestReleaseInfo.webUrl;
+  } else {
+    location.reload();
+  }
+};
+
+$('#auth-email-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const email = authEmailIn.value.trim();
+  const pass = authPassIn.value;
+  if (!email || pass.length < 6) return;
+  authSubmitBtn.disabled = true;
+  setAuthFeedback(i18n.pick({ 'es-VE': 'Conectando con Firebase…', 'pt-BR': 'Conectando ao Firebase…', 'en-US': 'Connecting to Firebase…' }));
+  try {
+    if (authFormMode === 'login') {
+      await signInWithEmail(email, pass);
+    } else {
+      await registerWithEmail(email, pass, authNameIn.value.trim());
+    }
+    authPassIn.value = '';
+    setAuthFeedback(i18n.pick({ 'es-VE': '✅ Sesión iniciada. Progreso sincronizado.', 'pt-BR': '✅ Login concluído! Progresso sincronizado.', 'en-US': '✅ Signed in! Progress synced.' }), 'ok');
+  } catch (err) {
+    setAuthFeedback(formatFirebaseAuthError(err), 'err');
+  } finally {
+    authSubmitBtn.disabled = false;
+  }
+});
+
+$('#auth-reset-btn').onclick = async () => {
+  const email = authEmailIn.value.trim();
+  if (!email) {
+    setAuthFeedback(i18n.pick({ 'es-VE': 'Escribe tu correo arriba para recuperar la contraseña.', 'pt-BR': 'Digite seu e-mail acima para recuperar a senha.', 'en-US': 'Enter your email above to reset password.' }), 'err');
+    return;
+  }
+  try {
+    await resetEmailPassword(email);
+    setAuthFeedback(i18n.pick({ 'es-VE': '📧 Enlace de recuperación enviado a tu correo.', 'pt-BR': '📧 Link de recuperação enviado para seu e-mail.', 'en-US': '📧 Password reset email sent.' }), 'ok');
+  } catch (err) {
+    setAuthFeedback(formatFirebaseAuthError(err), 'err');
+  }
+};
+
+$('#auth-google-btn').onclick = async () => {
+  setAuthFeedback(i18n.pick({ 'es-VE': 'Abriendo inicio con Google…', 'pt-BR': 'Abrindo login com Google…', 'en-US': 'Opening Google sign-in…' }));
+  try {
+    await signInWithGoogle();
+    setAuthFeedback(i18n.pick({ 'es-VE': '✅ Conectado con Google.', 'pt-BR': '✅ Conectado com Google.', 'en-US': '✅ Signed in with Google.' }), 'ok');
+  } catch (err) {
+    setAuthFeedback(formatFirebaseAuthError(err), 'err');
+  }
+};
+
+$('#auth-sync-now').onclick = async () => {
+  if (!cloudUser) return;
+  try {
+    const name = cloudUser.displayName || cloudUser.email?.split('@')[0] || 'Sander';
+    await syncCloudSave(cloudUser.uid, save, name, true);
+    setAuthFeedback(i18n.pick({ 'es-VE': '☁️ Avance guardado en la nube correctamente.', 'pt-BR': '☁️ Progresso salvo na nuvem com sucesso!', 'en-US': '☁️ Progress saved to cloud!' }), 'ok');
+  } catch (err) {
+    setAuthFeedback(formatFirebaseAuthError(err), 'err');
+  }
+};
+
+$('#auth-load-cloud').onclick = async () => {
+  if (!cloudUser) return;
+  try {
+    const cloud = await loadCloudSave(cloudUser.uid);
+    if (!cloud) {
+      setAuthFeedback(i18n.pick({ 'es-VE': 'Aún no hay guardado previo en la nube para esta cuenta.', 'pt-BR': 'Ainda não há progresso salvo na nuvem para esta conta.', 'en-US': 'No cloud save found for this account yet.' }));
+      return;
+    }
+    applyCloudSaveToLocal(cloud);
+    setAuthFeedback(i18n.pick({ 'es-VE': '⬇️ Progreso de la nube cargado.', 'pt-BR': '⬇️ Progresso da nuvem carregado!', 'en-US': '⬇️ Cloud save loaded!' }), 'ok');
+  } catch (err) {
+    setAuthFeedback(formatFirebaseAuthError(err), 'err');
+  }
+};
+
+$('#auth-logout-btn').onclick = async () => {
+  await logOutFirebase();
+  setAuthFeedback(i18n.pick({ 'es-VE': 'Sesión cerrada.', 'pt-BR': 'Sessão encerrada.', 'en-US': 'Signed out.' }));
+};
+
+$('#rel-publish-btn').onclick = async () => {
+  const ver = ($<HTMLInputElement>('#rel-version').value.trim() || APP_VERSION);
+  const msg = $<HTMLInputElement>('#rel-msg').value.trim();
+  if (!msg) {
+    setAuthFeedback('Escribe un mensaje de actualización.', 'err');
+    return;
+  }
+  try {
+    await publishOnlineRelease({
+      latestVersion: ver,
+      minSupportedVersion: '4.5.0',
+      changelogEs: msg,
+      changelogPt: msg,
+      changelogEn: msg,
+      hotfixMessageEs: msg,
+      hotfixMessagePt: msg,
+      hotfixMessageEn: msg,
+      webUrl: location.origin,
+      godotZipUrl: `${location.origin}/downloads/sanderverse-roraima-godot45.zip`,
+    });
+    setAuthFeedback(`🚀 Actualización v${ver} publicada en vivo para Web, Godot 4.5 y APK.`, 'ok');
+  } catch (err) {
+    setAuthFeedback(formatFirebaseAuthError(err), 'err');
+  }
+};
+
+subscribeAuth(async (user) => {
+  cloudUser = user;
+  refreshCloudAccountUi();
+  if (!user) return;
+  try {
+    const cloud = await loadCloudSave(user.uid);
+    const localScore = (save.objective ?? 0) * 1000 + (save.rpgXp ?? 0);
+    const cloudScore = cloud ? ((cloud.objective ?? 0) * 1000 + (cloud.rpgXp ?? 0)) : -1;
+    if (cloud && cloudScore >= localScore) {
+      applyCloudSaveToLocal(cloud);
+      hud.toast(i18n.pick({
+        'es-VE': '☁️ Avance cargado desde Firebase.',
+        'pt-BR': '☁️ Progresso carregado do Firebase.',
+        'en-US': '☁️ Cloud progress loaded from Firebase.',
+      }), 3200);
+    } else {
+      scheduleCloudSync(true);
+    }
+  } catch {
+    // handleFirestoreError já registra o diagnóstico estruturado
+  }
+});
+
+subscribeOnlineRelease((info) => {
+  renderOnlineUpdateBanner(info);
+});
+setAuthTab('login');
+refreshCloudAccountUi();
 const tBtn = $('#btn-time-cycle');
 const syncTimeBtn = () => { tBtn.textContent = `${i18n.t.cyclePrefix}: ${weather.getTimeBadge()} ↻`; };
 syncTimeBtn();
@@ -1185,7 +1930,7 @@ const applyTranslations = () => {
 
   const pcKeys = [
     ['WASD', s.keysMove], ['Shift', s.keysRun], ['C', 'Sigilo'], ['F', 'Machete'], ['R', 'Terreno'], ['X', 'Esquiva'], ['K', 'Kai'],
-    ['E', s.keysAct], ['Q', s.keysPulse], ['1', s.keysWater], ['V', s.keysScenes], ['P', s.keysPhoto], ['Tab', s.keysPanel],
+    ['L', 'Corazón'], ['E', s.keysAct], ['Q', s.keysPulse], ['1', s.keysWater], ['V', s.keysScenes], ['P', s.keysPhoto], ['Tab', s.keysPanel],
   ];
   const pcList = $('.pc-keys-list');
   if (pcList) pcList.innerHTML = pcKeys.map(([k, v]) => `<span><b>${k}</b> ${v}</span>`).join('');
@@ -1196,6 +1941,8 @@ const applyTranslations = () => {
   syncQualityBtn();
   syncMusicBtn();
   photoMode.refreshLanguage();
+  refreshCloudAccountUi();
+  renderOnlineUpdateBanner(latestReleaseInfo);
   if (hud.panelOpen) hud.renderPanelTab(save);
 };
 
@@ -1351,6 +2098,7 @@ function tick() {
     if (mode === 'panel') closePanel(); else openPanel('diario');
   }
   if (mode === 'play' && input.hit('KeyQ')) triggerExplorerPulse();
+  if (mode === 'play' && input.hit('KeyL')) triggerAncestralPulse();
   if (mode === 'play' && input.hit('KeyV')) setScenicDrawerOpen(Boolean(scenicDrawerEl.hidden));
   if (mode === 'play' && input.hit('KeyM')) hud.showMap = !hud.showMap;
   if (mode === 'play' && input.hit('KeyT')) {
@@ -1544,20 +2292,43 @@ function tick() {
       }
       if (player.climbing && !save.seen.includes('tip_escalar')) { save.seen.push('tip_escalar'); hud.toast('🧗 Escalando: gastas resistencia. Si se agota, resbalas.', 5000); }
     }
-    // beber
+    // beber agua (1), comer frutas (2), antiveneno (3), cerbatana (G), humo (H)
     const maxWater = canteenMax();
     if (input.hit('Digit1')) {
-      if (!save.inventory.cantimplora) hud.toast('No tienes cantimplora. Está en el campamento.');
-      else if ((save.inventory.agua ?? 0) <= 0) hud.toast('Cantimplora vacía. Rellénala en el río o en el Fogón Pemón.');
-      else { save.inventory.agua--; player.stamina = stats.staminaMax; actionMoba.heal(32); persist(); hud.toast(`Bebes agua fresca (${save.inventory.agua}/${maxWater}). Resistencia al máximo y +32 Salud.`); }
+      if (!save.inventory.cantimplora) {
+        hud.toast(i18n.pick({ 'es-VE': 'No tienes cantimplora. Está en el campamento.', 'pt-BR': 'Você não tem cantil. Ele está no acampamento.', 'en-US': 'No canteen yet. Find it at the camp.' }));
+      } else if ((save.inventory.agua ?? 0) <= 0) {
+        hud.toast(i18n.pick({ 'es-VE': 'Cantimplora vacía. Rellénala en el río o en el Fogón Pemón.', 'pt-BR': 'Cantil vazio. Encha no rio ou no Fogão Pemón.', 'en-US': 'Canteen empty. Refill it at the river or Pemón fire.' }));
+      } else {
+        save.inventory.agua--;
+        player.stamina = stats.staminaMax;
+        actionMoba.heal(32);
+        persist();
+        hud.toast(i18n.pick({
+          'es-VE': `💧 Bebes agua fresca (${save.inventory.agua}/${maxWater}). Energía al máximo y +32 Vida.`,
+          'pt-BR': `💧 Você bebe água fresca (${save.inventory.agua}/${maxWater}). Vigor no máximo e +32 Vida.`,
+          'en-US': `💧 Drank fresh water (${save.inventory.agua}/${maxWater}). Full stamina and +32 HP.`,
+        }));
+      }
     }
-    // interacción más cercana
+    if (input.hit('Digit2')) eatFruit();
+    if (input.hit('Digit3')) useAntivenom();
+    if (input.hit('KeyG')) fireBlowgun();
+    if (input.hit('KeyH')) deploySmoke();
+    if (input.hit('KeyF')) {
+      if (survivalWorld.hitSnakesNear(player.pos, 4.0) > 0) {
+        hud.toast(i18n.pick({ 'es-VE': '⚔️ ¡Cobra eliminada con el machete!', 'pt-BR': '⚔️ Cobra eliminada com o facão!', 'en-US': '⚔️ Viper eliminated with machete!' }), 2000);
+      }
+    }
+    // interacción más cercana (incluye frutas, conjuros de Doña Bárbara y guías Pemón)
     let best: Interactable | null = null, bd = Infinity;
     for (const it of interactables) {
       if (!it.ok()) continue;
       const d = it.pos().distanceTo(player.pos);
       if (d < it.r && d < bd) { best = it; bd = d; }
     }
+    const survInter = !pemonTasks.active ? survivalWorld.nearestInteractable(player.pos, canoeState.inside) : null;
+    const useSurvInter = !!survInter && (!best || survInter.dist < bd);
     const nearWater = !canoeState.inside && save.inventory.cantimplora && (save.inventory.agua ?? 0) < maxWater && heightAt(player.pos.x, player.pos.z) < 0.3;
     // desde la curiara también se puede fotografiar lo que está en la orilla
     const shoreShot = canoeState.inside ? collectibles.find(c => !save.gallery.includes(c.g.id) && c.grp.position.distanceTo(player.pos) < 16) : undefined;
@@ -1568,22 +2339,51 @@ function tick() {
       touch.setActionHint('Foto');
       if (input.hit('KeyE')) { shoreShot.grp.visible = false; collect(shoreShot.g.id); input.pressed.delete('KeyE'); }
     } else if (canoeState.inside) {
-      hud.prompt(nearDock ? `<b>${K}</b> Bajar a tierra` : null);
+      hud.prompt(nearDock ? `<b>${K}</b> ${i18n.pick({ 'es-VE': 'Bajar a tierra', 'pt-BR': 'Descer em terra', 'en-US': 'Step ashore' })}` : null);
       touch.setActionHint(nearDock ? 'Bajar' : null);
       if (input.hit('KeyE')) { exitCanoe(); input.pressed.delete('KeyE'); }
+    } else if (useSurvInter && survInter) {
+      hud.prompt(survInter.label);
+      touch.setActionHint('Usar');
     } else if (best) {
       hud.prompt(`<b>${K}</b> ${best.label()}`);
       touch.setActionHint(best.shortLabel?.() ?? 'Usar');
     } else if (nearWater) {
-      hud.prompt(`<b>${K}</b> Rellenar cantimplora`);
+      hud.prompt(`<b>${K}</b> ${i18n.pick({ 'es-VE': 'Rellenar cantimplora', 'pt-BR': 'Encher cantil', 'en-US': 'Refill canteen' })}`);
       touch.setActionHint('Llenar');
     } else {
       hud.prompt(null);
       touch.setActionHint(null);
     }
     if (!canoeState.inside && input.hit('KeyE')) {
-      if (best) best.act();
-      else if (nearWater) { save.inventory.agua = maxWater; persist(); hud.toast('Cantimplora llena (agua de río: en la vida real, potabilízala).'); }
+      if (useSurvInter && survInter) {
+        if (survInter.kind === 'fruit') {
+          const fk = survivalWorld.collectFruit(survInter.id, save);
+          if (fk) {
+            const info = FRUIT_INFO[fk];
+            audio.chime(false);
+            persist();
+            hud.toast(i18n.pick({
+              'es-VE': `${info.icon} Recogiste ${info.name['es-VE']} (pulsa 2 para comer).`,
+              'pt-BR': `${info.icon} Você colheu ${info.name['pt-BR']} (tecla 2 para comer).`,
+              'en-US': `${info.icon} Gathered ${info.name['en-US']} (press 2 to eat).`,
+            }), 2600);
+          }
+        } else if (survInter.kind === 'curse') {
+          pemonTasks.start(save, { contextId: survInter.id, isCurse: true });
+        } else if (survInter.kind === 'shrine') {
+          pemonTasks.start(save, { contextId: survInter.id, isCurse: false });
+        }
+      } else if (best) best.act();
+      else if (nearWater) {
+        save.inventory.agua = maxWater;
+        persist();
+        hud.toast(i18n.pick({
+          'es-VE': '💧 Cantimplora llena (agua de río: en la vida real, potabilízala).',
+          'pt-BR': '💧 Cantil cheio (água de rio: na vida real, ferva ou filtre antes).',
+          'en-US': '💧 Canteen filled (river water: in real life, purify before drinking).',
+        }));
+      }
     }
     // llegar al mirador
     if (objectiveId(save) === 'mirador' && Math.hypot(player.pos.x - 104, player.pos.z + 150) < 22) { advanceObjective('mirador'); hud.location('Mirador Laime'); setTimeout(() => beat('mirador_llega'), 1500); }
@@ -1958,26 +2758,81 @@ function tick() {
     krimSprite.updateHeadMarker(dt, player.pos, camera, isDialogueOpen, 3.5);
   }
   const tacState = actionMoba.update(dt, t, player, input, canoeState.inside, mode === 'play');
+  const timedHud = survivalWorld.update(dt, t, player.pos, canoeState.inside, tacState.inStealth, mode === 'play', save.objective);
   if (mode === 'play') {
+    pemonTasks.update(dt);
+    // Progressão automática de níveis (1..4)
+    const computedLevel = computeLevelForObjective(save.objective);
+    if (computedLevel > (save.level ?? 1)) {
+      save.level = computedLevel;
+      const lvl = GAME_LEVELS[computedLevel - 1];
+      const msg = {
+        'es-VE': `🏔️ ¡Avanzas a ${lvl.name['es-VE']}! ${lvl.subtitle['es-VE']}`,
+        'pt-BR': `🏔️ Você avançou para ${lvl.name['pt-BR']}! ${lvl.subtitle['pt-BR']}`,
+        'en-US': `🏔️ Entered ${lvl.name['en-US']}! ${lvl.subtitle['en-US']}`,
+      };
+      hud.toast(i18n.pick(msg), 4800);
+      i18n.speakLocalized(msg);
+      persist();
+    }
+    // Fome (morrer de fome) + efeitos das 3 lesões de cobras
+    save.hunger = Math.max(0, (save.hunger ?? 100) - dt * (canoeState.inside ? 0.55 : 0.48));
+    if (save.hunger <= 22 && save.hunger > 0 && Math.floor(t) % 18 === 0 && (t % 1) < dt) {
+      const warn = {
+        'es-VE': '🍌 ¡Tienes mucha hambre! Come banana, manga o aguacate (tecla 2) o morirás de hambre.',
+        'pt-BR': '🍌 Você está com muita fome! Coma banana, manga ou abacate (tecla 2) ou morrerá de fome.',
+        'en-US': '🍌 You are starving! Eat a banana, mango, or avocado (key 2) before you starve.',
+      };
+      hud.toast(i18n.pick(warn), 3200);
+    }
+    if (save.hunger <= 0 && Math.floor(t * 0.25) !== Math.floor((t - dt) * 0.25)) {
+      actionMoba.applyExternalDamage(
+        player,
+        7,
+        i18n.pick({ 'es-VE': '💀 Hambre extrema — ¡come frutas (2)!', 'pt-BR': '💀 Fome extrema — coma frutas (2)!', 'en-US': '💀 Starvation — eat fruit (2)!' }),
+        true,
+      );
+    }
+    if (save.injuries.includes('mapanare') && Math.floor(t * 0.2) !== Math.floor((t - dt) * 0.2)) {
+      actionMoba.applyExternalDamage(
+        player,
+        4,
+        i18n.pick({ 'es-VE': '🐍 Veneno de Mapanare (usa Antiveneno 3)', 'pt-BR': '🐍 Veneno de Mapanare (use Antiveneno 3)', 'en-US': '🐍 Mapanare venom (use Antivenom 3)' }),
+        true,
+      );
+    }
+    if (save.injuries.includes('cascabel') && !canoeState.inside && player.speedNow > 1.2) {
+      player.vel.x *= 0.84;
+      player.vel.z *= 0.84;
+    }
+    if (save.injuries.includes('cuaima') && player.stamina > 6) {
+      player.stamina = Math.max(6, player.stamina - dt * 5.2);
+    }
+
     hud.tacticalHud(tacState);
+    hud.survivalHud(save, timedHud);
   } else {
     $('#moba-bar').hidden = true;
     $('#boss-bar').hidden = true;
+    const tHud = document.querySelector<HTMLElement>('#timed-mission-hud');
+    if (tHud) tHud.hidden = true;
     $('#stealth-vignette').classList.remove('active');
   }
+  const heartHud = ancestralHeart.update(dt, t, onSummit);
+  if (mode === 'play') hud.ancestralHeartHud(heartHud);
   puzzle.update(t);
   fall.update(t, sunDir, sun.color, water.uniforms.uSky.value, weather.nightFactor);
   godRays.update(t, sunDir, sun.color, weather.rainIntensity, weather.nightFactor, weather.crimsonBand);
   wallMist.update(t);
-  summit.update(t, dt, sun.color, weather.nightFactor);
+  summit.update(t, dt, sun.color, weather.nightFactor, heartHud.resonance / 100);
   landmarks.update(t, sun.color, weather.nightFactor);
   sabana.update(t, player.pos, climate.windX, climate.windZ, dt, canoeState.inside ? Math.abs(canoeState.speed) : player.speedNow, sunDir, sun.color, weather.nightFactor);
   vegetation.update(t, climate.windX, climate.windZ, player.pos, sunDir, sun.color, weather.nightFactor);
   fireflies.update(dt, t, player.pos, weather.nightFactor, climate.windX, climate.windZ);
   // Bloom óptico sutil de lente de documentário 4K (apenas reflexos solares na água e nuvens altas)
   if (bloomPass) {
-    bloomPass.strength = 0.15 + weather.crimsonBand * 0.06;
-    bloomPass.threshold = 1.12;
+    bloomPass.strength = 0.22 + weather.crimsonBand * 0.10;
+    bloomPass.threshold = 0.94;
   }
   lod.update(dt, camera.position);
   expedition.update(dt, t, player.pos, {
@@ -2099,8 +2954,16 @@ function tick() {
         marks.push({ x: cl.def.x, z: cl.def.z, color: '#e1495b', kind: 'relic', pulse: 0.85, clampToEdge: false });
       }
     }
-    if (!F('barbara') && Math.hypot(BARBARA_POS.x - player.pos.x, BARBARA_POS.z - player.pos.z) < 130) {
-      marks.push({ x: BARBARA_POS.x, z: BARBARA_POS.z, color: '#c43e4c', kind: 'objective', clampToEdge: false });
+    const barbaraNeedsConsult = (save.mysteryClues?.length ?? 0) >= 2 && !(save.mysteryClues ?? []).includes('clue_vision_barbara');
+    if ((!F('barbara') || barbaraNeedsConsult) && Math.hypot(BARBARA_POS.x - player.pos.x, BARBARA_POS.z - player.pos.z) < 160) {
+      marks.push({ x: BARBARA_POS.x, z: BARBARA_POS.z, color: barbaraNeedsConsult ? '#f59e0b' : '#c43e4c', kind: 'objective', pulse: barbaraNeedsConsult ? 0.9 : 0, clampToEdge: false });
+    }
+    if (onSummit) {
+      for (const st of summit.ancestralStones) {
+        if (!F(st.id)) {
+          marks.push({ x: st.pos.x, z: st.pos.z, color: '#5df2de', kind: 'cristal', pulse: 0.85, clampToEdge: false });
+        }
+      }
     }
     const op = objPos[id];
     const isNpcTarget = id === 'hablar_nayara' || id === 'abuelo';
@@ -2112,6 +2975,9 @@ function tick() {
       const dist = Math.hypot(op.x - player.pos.x, op.z - player.pos.z);
       (beaconBeam.material as THREE.MeshBasicMaterial).opacity = THREE.MathUtils.clamp(dist / 160, 0.03, 0.14);
       hud.distance(done ? null : dist);
+    }
+    for (const sm of survivalWorld.getMinimapMarkers()) {
+      marks.push(sm);
     }
     hud.minimap(player.pos.x, player.pos.z, player.yaw, marks, t);
     const activeHint = hints.update({

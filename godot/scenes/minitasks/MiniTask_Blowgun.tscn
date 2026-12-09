@@ -1,0 +1,41 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/minitasks/MiniTask_Blowgun.gd" id="1_blowgun"]
+
+[sub_resource type="Curve2D" id="Curve2D_breath"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 20, 95, 0, 0, 0, 0, 120, 45, 0, 0, 0, 0, 220, 95, 0, 0, 0, 0, 320, 140, 0, 0, 0, 0, 400, 95)
+}
+point_count = 5
+
+[node name="MiniTask_Blowgun" type="CanvasLayer"]
+layer = 20
+script = ExtResource("1_blowgun")
+
+[node name="AimPanel" type="Panel" parent="."]
+offset_left = 1120.0
+offset_top = 590.0
+offset_right = 1560.0
+offset_bottom = 810.0
+
+[node name="TitleLabel" type="Label" parent="AimPanel"]
+offset_left = 14.0
+offset_top = 10.0
+offset_right = 420.0
+offset_bottom = 36.0
+text = "Cerbatana de Curare · Zona Dorada"
+
+[node name="HitsLabel" type="Label" parent="AimPanel"]
+offset_left = 14.0
+offset_top = 180.0
+offset_right = 200.0
+offset_bottom = 206.0
+text = "0 / 2 | 13.5s"
+
+[node name="BreathPath" type="Path2D" parent="AimPanel"]
+curve = SubResource("Curve2D_breath")
+
+[node name="BreathCursor" type="PathFollow2D" parent="AimPanel/BreathPath"]
+position = Vector2(20, 95)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]

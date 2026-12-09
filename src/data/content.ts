@@ -31,35 +31,35 @@ export const ANIME_ARTWORKS: AnimeArtwork[] = [
     title: 'Kerepakupai Vená — Salto Ángel',
     location: 'Auyantepuy · 979 m',
     caption: 'La caída de agua más alta del mundo precipitándose entre nubes doradas y arcoíris sobre la selva de Canaima.',
-    image: '/src/assets/images/salto_angel_anime_1795920461389.jpg',
+    image: '/src/assets/images/menu_salto_angel_semireal_1796774594053.jpg',
   },
   {
     id: 'gran_sabana',
     title: 'Horizonte de la Gran Sabana',
     location: 'Gran Sabana · Tepuyes',
     caption: 'Sabanas doradas, palmas moriche y murallas milenarias de arenisca bañadas por el atardecer.',
-    image: '/src/assets/images/gran_sabana_anime_1795920462159.jpg',
+    image: '/src/assets/images/postal_gran_sabana_semireal_1796774595223.jpg',
   },
   {
     id: 'laguna_canaima',
     title: 'Laguna de Canaima y Curiara',
     location: 'Sector Occidental · Río Carrao',
     caption: 'Arena rosada, aguas color té que reflejan las nubes y la curiara lista para remontar el río.',
-    image: '/src/assets/images/laguna_canaima_anime_1795920463249.jpg',
+    image: '/src/assets/images/postal_laguna_canaima_semireal_1796774596469.jpg',
   },
   {
     id: 'flora_tepuy',
     title: 'Jardín de los Tepuyes',
     location: 'Orquídeas y Heliamphora',
     caption: 'Orquídeas silvestres y plantas jarra del sol cubiertas de rocío en la humedad de la selva.',
-    image: '/src/assets/images/flora_tepuy_anime_1795920464641.jpg',
+    image: '/src/assets/images/postal_flora_tepuy_semireal_1796774598968.jpg',
   },
   {
     id: 'gallito_rocas',
     title: 'Gallito de las Rocas',
     location: 'Isla Ratón · Selva de Galería',
     caption: 'Un destello naranja entre helechos y vapor de río anunciando la cercanía del salto.',
-    image: '/src/assets/images/gallito_rocas_anime_1795920466037.jpg',
+    image: '/src/assets/images/postal_gallito_rocas_semireal_1796774597605.jpg',
   },
   {
     id: 'petroglifo_tepuy',
@@ -78,7 +78,7 @@ export const GALLERY: GalleryItem[] = [
     kind: 'historia',
     pos: { x: -8, z: 446 },
     color: 0xf2e6c8,
-    image: '/src/assets/images/laguna_canaima_anime_1795920463249.jpg',
+    image: '/src/assets/images/postal_laguna_canaima_semireal_1796774596469.jpg',
     scientificName: 'Manuscrito · Archivo Familiar',
     altitude: '420 m · Laguna de Canaima',
     localizedName: {
@@ -110,7 +110,7 @@ export const GALLERY: GalleryItem[] = [
     kind: 'flora',
     pos: { x: -62, z: 452 },
     color: 0xd96bc4,
-    image: '/src/assets/images/flora_tepuy_anime_1795920464641.jpg',
+    image: '/src/assets/images/postal_flora_tepuy_semireal_1796774598968.jpg',
     scientificName: 'Epidendrum secundum',
     altitude: '450 – 1.800 m · Gran Sabana',
     localizedName: {
@@ -174,7 +174,7 @@ export const GALLERY: GalleryItem[] = [
     kind: 'fauna',
     pos: { x: 74, z: -100 },
     color: 0xff6a00,
-    image: '/src/assets/images/gallito_rocas_anime_1795920466037.jpg',
+    image: '/src/assets/images/postal_gallito_rocas_semireal_1796774597605.jpg',
     scientificName: 'Rupicola rupicola',
     altitude: '450 – 1.400 m · Selvas de Galería',
     localizedName: {
@@ -206,7 +206,7 @@ export const GALLERY: GalleryItem[] = [
     kind: 'flora',
     pos: { x: 118, z: -158 },
     color: 0xc0392b,
-    image: '/src/assets/images/flora_tepuy_anime_1795920464641.jpg',
+    image: '/src/assets/images/postal_flora_tepuy_semireal_1796774598968.jpg',
     scientificName: 'Heliamphora nutans',
     altitude: '1.900 – 2.800 m · Cumbres de Tepuyes',
     localizedName: {
@@ -238,7 +238,7 @@ export const GALLERY: GalleryItem[] = [
     kind: 'fauna',
     pos: { x: 90, z: -180 },
     color: 0x3b4252,
-    image: '/src/assets/images/salto_angel_anime_1795920461389.jpg',
+    image: '/src/assets/images/menu_salto_angel_semireal_1796774594053.jpg',
     scientificName: 'Oreophrynella quelchii',
     altitude: '2.300 – 2.810 m · Cumbre del Monte Roraima',
     localizedName: {
@@ -270,7 +270,7 @@ export const GALLERY: GalleryItem[] = [
     kind: 'flora',
     pos: { x: 42, z: 320 },
     color: 0xe84a5f,
-    image: '/src/assets/images/flora_tepuy_anime_1795920464641.jpg',
+    image: '/src/assets/images/postal_flora_tepuy_semireal_1796774598968.jpg',
     scientificName: 'Drosera roraimae',
     altitude: '1.100 – 2.750 m · Sabana Alta y Tepuyes',
     localizedName: {
@@ -302,7 +302,7 @@ export const GALLERY: GalleryItem[] = [
     kind: 'fauna',
     pos: { x: 18, z: 220 },
     color: 0xf4f6f8,
-    image: '/src/assets/images/gran_sabana_anime_1795920462159.jpg',
+    image: '/src/assets/images/postal_gran_sabana_semireal_1796774595223.jpg',
     scientificName: 'Procnias albus',
     altitude: '500 – 1.700 m · Bosques del Escudo Guayanés',
     localizedName: {
@@ -481,10 +481,26 @@ export const DIALOGUES: Record<string, { who: string; text: string }[]> = {
     { who: 'Sander', text: 'Con esto podré resolver las muertes del Carrao… y ajustar cuentas con Caimán.' },
   ],
   barbara_again_aliada: [
-    { who: 'Doña Bárbara', text: 'Mi contra sigue contigo, Sander. Usa la maleza para ocultarte y golpea desde la sombra cuando los hombres de Caimán te persigan.' },
+    { who: 'Doña Bárbara', text: 'Mi contra sigue contigo, Sander. Si encuentras más pistas del río, tráemelas al caldero: el humo no miente cuando se le pregunta con verdad.' },
   ],
   barbara_again_rival: [
-    { who: 'Doña Bárbara', text: 'Ya probaste tu temple en mis pantanos. No te metas con mis rezos y yo no me cruzaré en tu caza contra Caimán.' },
+    { who: 'Doña Bárbara', text: 'Ya probaste tu temple en mis pantanos. Aun así, si quieres descifrar quién usó mi nombre para matar en el Carrao, trae las evidencias ante mi caldero.' },
+  ],
+  barbara_misterio_falta_pistas: [
+    { who: 'Doña Bárbara', text: 'Aún faltan piezas para leer el humo completo, Sander. Tráeme al menos dos evidencias del Pantanal Occidental o del campamento de Caimán.' },
+    { who: 'Doña Bárbara', text: 'Escucha tu pecho cuando camines cerca del río: el Monte Roraima ya está llamando a tu corazón… no dejes que la mentira de Caimán nuble ese llamado.' },
+  ],
+  barbara_misterio_consulta: [
+    { who: 'Doña Bárbara', text: 'Acércate al caldero y suelta esas pruebas sobre el humo de raíz roja… Míralo bien, Sander: el sello de mi frasco fue cortado con la misma hoja militar del campamento de Caimán.' },
+    { who: 'Doña Bárbara', text: '¡Ahí está la verdad del misterio! Caimán compró a un infiltrado para robar mis brebajes y disfrazar sus asesinatos de brujería… porque tenía pavor de que descubrieran lo que Ernesto halló en el Monte Roraima.' },
+    { who: 'Sander', text: '¿Qué fue lo que encontró mi papá allá arriba, Doña Bárbara?' },
+    { who: 'Doña Bárbara', text: 'Algo más antiguo que el oro y más fuerte que cualquier amarre mío: la energía sagrada del tepuy. Pon tu mano sobre el pecho… ¿sientes ese latido lento y tibio?' },
+    { who: 'Doña Bárbara', text: 'Toma esta bendición de humo y cuarzo. Desde hoy tu corazón responde al llamado ancestral de Roraima: pulsa la resonancia sagrada (tecla H o botón 💠) y la montaña misma te guiará entre la niebla.' },
+    { who: 'Sander', text: 'Gracias, Doña Bárbara… sin usted nunca habría atado el misterio del Carrao con el secreto sagrado de la cima. Ahora puedo dictar mi veredicto y despertar el corazón del tepuy.' },
+  ],
+  corazon_ancestral_despertar: [
+    { who: 'Voz Ancestral de Roraima', text: 'Hijo del agua y de la piedra… tu corazón ya late al compás de Makunaima y del árbol Wazacá.' },
+    { who: 'Sander', text: 'Siento cada cristal de la meseta vibrando en mi pecho… Papá, abuelo Ramón, Doña Bárbara… todo lo sagrado del Roraima vive dentro de este latido.' },
   ],
   // ---------- Escalada de Caimán: Atentados, Persecución y Duelo Táctico ----------
   caiman_emboscada_playa: [
@@ -585,7 +601,20 @@ export const MYSTERY_CLUES: MysteryClueDef[] = [
     journalId: 'clue_diario_guarda',
     dialogue: [
       { who: 'Sander', text: 'La libreta del guardaparques desaparecido… última entrada: «Caimán robó los brebajes del pantanal para sembrar pánico y culpar a Doña Bárbara».' },
-      { who: 'Sander', text: 'Ya tengo las piezas del rompecabezas. Puedo abrir el panel de Misterio (Tab) o hablar con Doña Bárbara para dictar mi veredicto.' },
+      { who: 'Sander', text: 'Ya tengo las piezas del rompecabezas. Puedo consultar a Doña Bárbara en el pantanal o abrir el panel de Misterio (Tab) para dictar mi veredicto.' },
+    ],
+  },
+  {
+    id: 'clue_vision_barbara',
+    title: 'Visión del Caldero de Doña Bárbara',
+    location: 'Santuario del Pantanal (Consulta con Doña Bárbara)',
+    suspect: 'Caimán',
+    x: -68,
+    z: 386,
+    summary: 'Doña Bárbara leyó las evidencias en el humo de raíz roja: desenmascaró el montaje de Caimán y despertó en el pecho de Sander la conexión ancestral con el Monte Roraima.',
+    journalId: 'clue_vision_barbara',
+    dialogue: [
+      { who: 'Doña Bárbara', text: 'El humo del caldero despejó la mentira: el asesino del Carrao jamás fue mi macumba, sino la ambición armada de Caimán.' },
     ],
   },
 ];
@@ -922,13 +951,21 @@ export const JOURNAL_ENTRIES: Record<string, JournalEntryDef> = {
     title: 'Evidencia #4: La libreta del guardaparques',
     reflection: 'La última anotación confirma el montaje: Caimán robó brebajes de Doña Bárbara para sembrar terror sobrenatural mientras eliminaba testigos en el río.',
   },
+  clue_vision_barbara: {
+    id: 'clue_vision_barbara',
+    objectiveId: 'misterio',
+    category: 'mision',
+    location: 'Santuario del Pantanal de Doña Bárbara',
+    title: 'Evidencia Clave #5: Visión del Caldero y Corazón de Roraima',
+    reflection: 'Doña Bárbara leyó las pistas en el humo sagrado, desenmascaró la farsa de Caimán y unió el corazón de Sander con la energía ancestral del Monte Roraima.',
+  },
   misterio_resuelto: {
     id: 'misterio_resuelto',
     objectiveId: 'misterio',
     category: 'mision',
     location: 'Parque Nacional Canaima',
     title: 'Veredicto de las Muertes del Carrao',
-    reflection: 'Sander reunió las pruebas entre el pantanal, el río y la isla para señalar al responsable de las muertes. Esta verdad sacudirá a toda la región en el Capítulo IV.',
+    reflection: 'Sander reunió las pruebas junto a Doña Bárbara entre el pantanal, el río y la isla para señalar al responsable de las muertes. Esta verdad sacudirá a toda la región en el Capítulo IV.',
   },
 };
 
@@ -1013,9 +1050,12 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'maestro_sigilo', title: 'Sombra de la Selva', desc: 'Ejecuta un golpe crítico desde ocultación en la maleza combinado con una habilidad de terreno.', category: 'exploración', icon: '🌿',
     localizedTitle: { 'es-VE': 'Sombra de la Selva', 'pt-BR': 'Sombra da Selva', 'en-US': 'Jungle Shadow' },
     localizedDesc: { 'es-VE': 'Ejecuta un golpe crítico desde ocultación en la maleza combinado con una habilidad de terreno.', 'pt-BR': 'Execute um golpe crítico a partir da ocultação na mata combinado com poder do terreno.', 'en-US': 'Land a stealth bush ambush critical strike paired with a terrain ability.' } },
-  { id: 'detective_carrao', title: 'Misterio del Carrao Resuelto', desc: 'Reúne las evidencias y resuelve el misterio de las muertes en el pantanal y el río.', category: 'narrativa', icon: '🔍',
+  { id: 'detective_carrao', title: 'Misterio del Carrao Resuelto', desc: 'Reúne las evidencias junto a Doña Bárbara y resuelve el misterio de las muertes en el pantanal y el río.', category: 'narrativa', icon: '🔍',
     localizedTitle: { 'es-VE': 'Misterio del Carrao Resuelto', 'pt-BR': 'Mistério do Carrao Resolvido', 'en-US': 'Carrao Mystery Solved' },
-    localizedDesc: { 'es-VE': 'Reúne las evidencias y resuelve el misterio de las muertes en el pantanal y el río.', 'pt-BR': 'Reúna as evidências e resolva o mistério das mortes no pantanal e no rio.', 'en-US': 'Gather the forensic clues and solve the Carrao river murders.' } },
+    localizedDesc: { 'es-VE': 'Reúne las evidencias junto a Doña Bárbara y resuelve el misterio de las muertes en el pantanal y el río.', 'pt-BR': 'Reúna as evidências junto a Doña Bárbara e resolva o mistério das mortes no pantanal e no rio.', 'en-US': 'Gather the forensic clues with Doña Bárbara and solve the Carrao river murders.' } },
+  { id: 'corazon_ancestral', title: 'Corazón Ancestral de Roraima', desc: 'Alcanza el 100% de conexión entre el corazón de Sander y la energía sagrada del Monte Roraima.', category: 'narrativa', icon: '💠',
+    localizedTitle: { 'es-VE': 'Corazón Ancestral de Roraima', 'pt-BR': 'Coração Ancestral de Roraima', 'en-US': 'Ancestral Heart of Roraima' },
+    localizedDesc: { 'es-VE': 'Alcanza el 100% de conexión entre el corazón de Sander y la energía sagrada del Monte Roraima.', 'pt-BR': 'Alcance 100% de conexão entre o coração de Sander e a energia sagrada do Monte Roraima.', 'en-US': 'Reach 100% spiritual resonance between Sander’s heart and the sacred energy of Mount Roraima.' } },
 ];
 
 export interface SecretZoneDef {
@@ -1207,6 +1247,7 @@ export const CONTROLS: [string, string][] = [
   ['X', 'Esquiva / Rodar Sombra (invulnerabilidad contra ataques y bombas)'],
   ['K', 'Llamar a Kai (embiste y aturde al enemigo cercano)'],
   ['E', 'Interactuar / pistas / pruebas / curiara'], ['Q', 'Pulso de Ernesto (detecta pistas, evidencias y objetivos)'],
+  ['L', 'Latido del Corazón Ancestral (conexión sagrada con Roraima: energía, guía y alivio)'],
   ['1', 'Beber de la cantimplora (recupera vida y resistencia)'], ['J', 'Abrir Diario de Viaje directamente'],
   ['Tab o I', 'Galería, Diario, Misterio, Logros, Mochila, Vestimentas, Mapa'], ['M', 'Minimapa'], ['P', 'Modo foto cinematográfico'], ['T', 'Avanzar ciclo solar de 24 horas'], ['Esc', 'Pausa'],
 ];

@@ -24,6 +24,8 @@ export interface AchievementRecord {
   unlockedAt: string;
 }
 
+export type SnakeInjuryId = 'mapanare' | 'cascabel' | 'cuaima';
+
 export interface SaveData {
   objective: number;
   gallery: string[];
@@ -53,17 +55,50 @@ export interface SaveData {
   flags: Record<string, string | number | boolean>;
   choices: { id: string; label: string }[];
   seed: number;
+  /** 3 vidas valiosas — al morir regresa a la mitad del nivel anterior */
+  lives: number;
+  /** nivel actual de la aventura (1..4) */
+  level: number;
+  /** experiencia y nivel de habilidad RPG Pemón (aumenta margen y tiempo en minitarefas) */
+  rpgXp: number;
+  rpgSkillLevel: number;
+  /** medidor de saciedad/hambre (0..100 — llegar a 0 causa muerte por hambre) */
+  hunger: number;
+  /** hasta 3 lesiones activas causadas por cobras (mapanare, cascabel, cuaima) */
+  injuries: SnakeInjuryId[];
+  /** conjuros de Doña Bárbara disipados */
+  clearedCurses: string[];
+  /** historial IA no repetitiva de minitarefas Pemón y acertijos */
+  usedTasks: string[];
+  usedRiddles: string[];
+  /** frutas recogidas en el mundo (ancladas por semilla) */
+  collectedFruits: string[];
   pos?: { x: number; z: number; yaw: number; canoe: { x: number; z: number; yaw: number; inside: boolean } };
 }
 
 const KEY = 'sanderverse-aventuras-monte-roraima:v1';
+
+const DEFAULT_INVENTORY: Record<string, number> = {
+  cantimplora: 0,
+  agua: 0,
+  machete: 1,
+  linterna: 1,
+  mapa: 1,
+  cerbatana: 1,
+  dardos: 3,
+  humo: 2,
+  antiveneno: 1,
+  banana: 1,
+  manga: 1,
+  abacate: 1,
+};
 
 export function newSave(): SaveData {
   return {
     objective: 0,
     gallery: [],
     outfit: 'campo',
-    inventory: { cantimplora: 0, agua: 0, machete: 1, linterna: 1, mapa: 1 },
+    inventory: { ...DEFAULT_INVENTORY },
     puzzleSolved: false,
     seen: [],
     journal: [],
@@ -77,10 +112,37 @@ export function newSave(): SaveData {
     flags: {},
     choices: [],
     seed: Math.floor(Math.random() * 1e9),
+    lives: 3,
+    level: 1,
+    rpgXp: 0,
+    rpgSkillLevel: 1,
+    hunger: 100,
+    injuries: [],
+    clearedCurses: [],
+    usedTasks: [],
+    usedRiddles: [],
+    collectedFruits: [],
   };
 }
 export function loadSave(): SaveData | null {
-  try { const s = localStorage.getItem(KEY); return s ? { ...newSave(), ...JSON.parse(s) } : null; } catch { return null; }
+  try {
+    const s = localStorage.getItem(KEY);
+    if (!s) return null;
+    const parsed = JSON.parse(s) as Partial<SaveData>;
+    const base = newSave();
+    return {
+      ...base,
+      ...parsed,
+      inventory: { ...DEFAULT_INVENTORY, ...(parsed.inventory ?? {}) },
+      injuries: Array.isArray(parsed.injuries) ? parsed.injuries : [],
+      clearedCurses: Array.isArray(parsed.clearedCurses) ? parsed.clearedCurses : [],
+      usedTasks: Array.isArray(parsed.usedTasks) ? parsed.usedTasks : [],
+      usedRiddles: Array.isArray(parsed.usedRiddles) ? parsed.usedRiddles : [],
+      collectedFruits: Array.isArray(parsed.collectedFruits) ? parsed.collectedFruits : [],
+    };
+  } catch {
+    return null;
+  }
 }
 export function writeSave(d: SaveData) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* sin almacenamiento */ } }
 export function clearSave() { try { localStorage.removeItem(KEY); } catch { /* */ } }

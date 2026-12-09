@@ -1,0 +1,226 @@
+{
+  "entities": {
+    "PlayerSave": {
+      "title": "PlayerSave",
+      "description": "Cross-platform cloud progress for Sanderverse: Aventuras Monte Roraima (Web, Godot 4.5, Android APK).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the player."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Player display name shown on profile."
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["web", "godot", "android_apk"],
+          "maxLength": 20,
+          "description": "Last platform that synced this cloud save."
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "Game client version string."
+        },
+        "objective": {
+          "type": "number",
+          "description": "Current main mission objective index."
+        },
+        "level": {
+          "type": "number",
+          "description": "Current adventure level (1..4)."
+        },
+        "lives": {
+          "type": "number",
+          "description": "Remaining lives (0..3)."
+        },
+        "rpgXp": {
+          "type": "number",
+          "description": "Accumulated Pemón RPG experience."
+        },
+        "rpgSkillLevel": {
+          "type": "number",
+          "description": "Pemón RPG skill level."
+        },
+        "hunger": {
+          "type": "number",
+          "description": "Current hunger/satiety (0..100)."
+        },
+        "seed": {
+          "type": "number",
+          "description": "Deterministic world anchor seed preserved across deaths."
+        },
+        "outfit": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Equipped outfit ID."
+        },
+        "puzzleSolved": {
+          "type": "boolean",
+          "description": "Whether the crystal puzzle was solved."
+        },
+        "inventory": {
+          "type": "object",
+          "description": "Map of field gear, darts, smoke, antivenom, water, and fruits."
+        },
+        "gallery": {
+          "type": "array",
+          "description": "Discovered flora/fauna gallery IDs (max 64)."
+        },
+        "injuries": {
+          "type": "array",
+          "description": "Active snakebite injuries (max 3)."
+        },
+        "clearedCurses": {
+          "type": "array",
+          "description": "Doña Bárbara curses dispelled (max 24)."
+        },
+        "usedTasks": {
+          "type": "array",
+          "description": "Non-repeating Pemón mini-task history (max 24)."
+        },
+        "usedRiddles": {
+          "type": "array",
+          "description": "Non-repeating riddle history (max 24)."
+        },
+        "collectedFruits": {
+          "type": "array",
+          "description": "Collected anchored fruit IDs (max 40)."
+        },
+        "relics": {
+          "type": "array",
+          "description": "Discovered story relics (max 32)."
+        },
+        "trials": {
+          "type": "array",
+          "description": "Completed Mawari trials (max 24)."
+        },
+        "discoveredPois": {
+          "type": "array",
+          "description": "Discovered world POIs (max 64)."
+        },
+        "mysteryClues": {
+          "type": "array",
+          "description": "Forensic mystery clues found (max 24)."
+        },
+        "ambushesCleared": {
+          "type": "array",
+          "description": "Cleared combat ambushes (max 24)."
+        },
+        "seen": {
+          "type": "array",
+          "description": "Triggered narrative beats (max 150)."
+        },
+        "flags": {
+          "type": "object",
+          "description": "Narrative decision flags."
+        },
+        "pos": {
+          "type": "object",
+          "description": "Last player and curiara coordinates."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of cloud save creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last cloud sync."
+        }
+      },
+      "required": [
+        "ownerId",
+        "platform",
+        "version",
+        "objective",
+        "level",
+        "lives",
+        "rpgXp",
+        "rpgSkillLevel",
+        "hunger",
+        "seed",
+        "outfit",
+        "puzzleSolved",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppRelease": {
+      "title": "AppRelease",
+      "description": "Live online update manifest pushed to Web, Godot 4.5, and Android APK clients.",
+      "type": "object",
+      "properties": {
+        "latestVersion": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "Latest semantic release version."
+        },
+        "minSupportedVersion": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "Minimum supported client version."
+        },
+        "changelogEs": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Release notes in Spanish."
+        },
+        "changelogPt": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Release notes in Portuguese."
+        },
+        "changelogEn": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Release notes in English."
+        },
+        "webUrl": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Live Web App URL."
+        },
+        "godotZipUrl": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Download URL for updated Godot 4.5 package."
+        },
+        "apkUrl": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Download URL for updated Android APK."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of release publish."
+        }
+      },
+      "required": [
+        "latestVersion",
+        "minSupportedVersion",
+        "changelogEs",
+        "changelogPt",
+        "changelogEn",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/playerSaves/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerSave" },
+      "description": "Private owner-only cloud save document synchronized across Web, Godot 4.5, and Android APK."
+    },
+    "/appReleases/{releaseId}": {
+      "schema": { "$ref": "#/entities/AppRelease" },
+      "description": "Public read-only online release manifest for live update notifications across Web, Godot 4.5, and APK; writable only by verified admin."
+    }
+  }
+}

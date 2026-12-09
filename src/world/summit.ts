@@ -87,13 +87,15 @@ export function buildSummit(density = 1, lod?: LODController) {
     g.computeVertexNormals();
     return g;
   })();
-  const rockMat = new THREE.MeshStandardMaterial({ color: 0x2b2826, roughness: 0.95, flatShading: true });
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x2a2930, roughness: 0.72, metalness: 0.06, flatShading: false });
   rockMat.onBeforeCompile = sh => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n\n#ifdef USE_INSTANCING\nvW = (modelMatrix * instanceMatrix * vec4(transformed,1.0)).xyz;\n#else\nvW = (modelMatrix * vec4(transformed,1.0)).xyz;\n#endif\n');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <color_fragment>', `#include <color_fragment>
-      float streak = smoothstep(0.6, 1.0, sin(vW.x * 2.3 + vW.z * 1.9 + sin(vW.y * 0.7) * 1.5));
+      float streak = smoothstep(0.55, 1.0, sin(vW.x * 2.3 + vW.z * 1.9 + sin(vW.y * 0.7) * 1.5));
       float band = 0.5 + 0.5 * sin(vW.y * 3.0);
-      diffuseColor.rgb = mix(vec3(0.33, 0.25, 0.22), vec3(0.06, 0.06, 0.06), 0.55 + 0.35 * streak) * (0.85 + 0.25 * band);`);
+      float mossPatch = smoothstep(0.66, 0.92, sin(vW.x * 1.4 - vW.z * 1.2 + vW.y * 0.8));
+      vec3 baseRock = mix(vec3(0.42, 0.30, 0.24), vec3(0.08, 0.085, 0.11), 0.52 + 0.38 * streak) * (0.86 + 0.26 * band);
+      diffuseColor.rgb = mix(baseRock, vec3(0.64, 0.54, 0.18), mossPatch * 0.34);`);
   };
   const rockFarMat = new THREE.MeshLambertMaterial({ color: 0x1d1b1a });
   const nRocks = Math.round(140 * Math.max(0.6, density));
@@ -784,22 +786,245 @@ export function buildSummit(density = 1, lod?: LODController) {
   const altar = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.7, 1.1, 8), glyphMat);
   altar.position.set(altarPos.x, heightAt(altarPos.x, altarPos.z) + 0.5, altarPos.z); group.add(altar);
 
-  // haz de luz inexplicable que sale del tocón (visible desde toda la región: el gancho)
+  // haz de luz sagrada ancestral que emerge del tocón del Wazacá (visible desde toda la región)
   const beamMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
-    uniforms: { uTime: { value: 0 }, uPower: { value: 1 } },
+    uniforms: { uTime: { value: 0 }, uPower: { value: 1.15 }, uHeart: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `uniform float uTime, uPower; varying vec2 vUv;
-      void main(){ float fade = (1.-vUv.y); fade = fade*fade;
-        float pulse = 0.65 + 0.35*sin(uTime*1.7 + vUv.y*30.);
-        float edge = 1. - abs(vUv.x*2.-1.); 
-        gl_FragColor = vec4(vec3(1.,0.86,0.6) * pulse, 0.35 * fade * uPower); }`,
+    fragmentShader: `uniform float uTime, uPower, uHeart; varying vec2 vUv;
+      void main(){
+        float fade = (1.0 - vUv.y);
+        fade = fade * fade;
+        float helix = 0.5 + 0.5 * sin(vUv.x * 12.566 + vUv.y * 42.0 - uTime * 2.4);
+        float pulse = 0.68 + 0.32 * sin(uTime * 1.9 + vUv.y * 26.0);
+        vec3 gold = vec3(1.0, 0.86, 0.54);
+        vec3 sacredTeal = vec3(0.36, 0.96, 0.88);
+        vec3 col = mix(gold, sacredTeal, helix * (0.28 + uHeart * 0.32)) * pulse;
+        float alpha = (0.34 + 0.14 * helix) * fade * (uPower + uHeart * 0.65);
+        gl_FragColor = vec4(col, alpha);
+      }`,
   });
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(3, 4.5, 900, 12, 1, true), beamMat);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 4.8, 900, 14, 1, true), beamMat);
   beam.geometry.translate(0, 450, 0); beam.position.set(W.x, wy + 6, W.z); beam.renderOrder = 3; beam.frustumCulled = false;
-  const halo = new THREE.Mesh(new THREE.CylinderGeometry(11, 16, 900, 12, 1, true), beamMat.clone());
-  (halo.material as THREE.ShaderMaterial).uniforms.uPower.value = 0.3; halo.geometry.translate(0, 450, 0); halo.renderOrder = 3; halo.frustumCulled = false; beam.add(halo);
+  const haloMat = beamMat.clone();
+  haloMat.uniforms.uPower.value = 0.38;
+  const halo = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 17, 900, 14, 1, true), haloMat);
+  halo.geometry.translate(0, 450, 0); halo.renderOrder = 3; halo.frustumCulled = false; beam.add(halo);
   group.add(beam);
+
+  // --- Auras y anillos de energía sagrada ancestral en el Wazacá y el Valle de los Cristales ---
+  const sacredHaloUniforms = { uTime: { value: 0 }, uHeart: { value: 0 } };
+  const sacredHaloMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: sacredHaloUniforms,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `
+      uniform float uTime, uHeart;
+      varying vec2 vUv;
+      void main() {
+        vec2 c = vUv * 2.0 - 1.0;
+        float r = length(c);
+        float ang = atan(c.y, c.x);
+        float outerRing = smoothstep(0.05, 0.0, abs(r - 0.88));
+        float innerRing = smoothstep(0.04, 0.0, abs(r - 0.62));
+        float glyphSeg = step(0.18, sin(ang * 12.0 + uTime * 0.7)) * smoothstep(0.06, 0.0, abs(r - 0.75));
+        float heartbeat = 0.68 + 0.32 * pow(0.5 + 0.5 * sin(uTime * 2.6), 3.0);
+        vec3 col = mix(vec3(1.0, 0.84, 0.44), vec3(0.32, 0.98, 0.88), 0.5 + 0.5 * sin(ang * 3.0 - uTime));
+        float alpha = (outerRing * 0.72 + innerRing * 0.52 + glyphSeg * 0.65) * heartbeat * (0.48 + uHeart * 0.48);
+        if (alpha < 0.01) discard;
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+  const wazacaSacredRing = new THREE.Mesh(new THREE.PlaneGeometry(34, 34), sacredHaloMat);
+  wazacaSacredRing.rotation.x = -Math.PI / 2;
+  wazacaSacredRing.position.set(W.x, wy + 0.38, W.z);
+  wazacaSacredRing.renderOrder = 3;
+  group.add(wazacaSacredRing);
+
+  const wazacaCrownRing = new THREE.Mesh(
+    new THREE.TorusGeometry(10.5, 0.14, 8, 48),
+    new THREE.MeshBasicMaterial({ color: 0xffe49c, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }),
+  );
+  wazacaCrownRing.rotation.x = Math.PI / 2;
+  wazacaCrownRing.position.set(W.x, wy + 12.6, W.z);
+  group.add(wazacaCrownRing);
+
+  const crystalSacredRing = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), sacredHaloMat);
+  crystalSacredRing.rotation.x = -Math.PI / 2;
+  crystalSacredRing.position.set(SUMMIT.crystals.x, heightAt(SUMMIT.crystals.x, SUMMIT.crystals.z) + 0.34, SUMMIT.crystals.z);
+  crystalSacredRing.renderOrder = 3;
+  group.add(crystalSacredRing);
+
+  // --- 220 Motas de Energía Sagrada Ancestral flotando sobre el Monte Roraima ---
+  const spiritMoteCount = Math.round(220 * Math.max(0.65, density));
+  const motePositions = new Float32Array(spiritMoteCount * 3);
+  const moteSeeds = new Float32Array(spiritMoteCount * 3);
+  for (let i = 0; i < spiritMoteCount; i++) {
+    const cluster = i % 3;
+    const anchor = cluster === 0 ? SUMMIT.wazaca : cluster === 1 ? SUMMIT.crystals : at(65, 2);
+    const rad = cluster === 0 ? 3 + rnd() * 34 : cluster === 1 ? 2 + rnd() * 24 : 6 + rnd() * 72;
+    const ang = rnd() * Math.PI * 2;
+    const mx = anchor.x + Math.cos(ang) * rad;
+    const mz = anchor.z + Math.sin(ang) * rad;
+    const my = heightAt(mx, mz) + 0.8 + rnd() * 14.5;
+    motePositions[i * 3] = mx;
+    motePositions[i * 3 + 1] = my;
+    motePositions[i * 3 + 2] = mz;
+    moteSeeds[i * 3] = rnd() * 6.283;
+    moteSeeds[i * 3 + 1] = 0.4 + rnd() * 1.1;
+    moteSeeds[i * 3 + 2] = rnd(); // color mix: gold vs turquoise-emerald
+  }
+  const moteGeo = new THREE.BufferGeometry();
+  moteGeo.setAttribute('position', new THREE.BufferAttribute(motePositions, 3));
+  moteGeo.setAttribute('aSeed', new THREE.BufferAttribute(moteSeeds, 3));
+  const moteMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: { uTime: { value: 0 }, uHeart: { value: 0 } },
+    vertexShader: `
+      attribute vec3 aSeed;
+      uniform float uTime, uHeart;
+      varying float vMix;
+      varying float vAlpha;
+      void main() {
+        vec3 p = position;
+        float drift = mod(uTime * (0.45 + aSeed.y * 0.45) + aSeed.x * 2.0, 14.0);
+        p.y += drift;
+        p.x += sin(uTime * 0.7 + aSeed.x) * 1.4;
+        p.z += cos(uTime * 0.65 + aSeed.x * 1.3) * 1.4;
+        vMix = aSeed.z;
+        float env = sin((drift / 14.0) * 3.14159);
+        vAlpha = env * (0.55 + uHeart * 0.45);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = clamp((16.0 + uHeart * 10.0) * (120.0 / max(8.0, -mv.z)), 2.5, 16.0);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      varying float vMix;
+      varying float vAlpha;
+      void main() {
+        float d = length(gl_PointCoord - 0.5);
+        if (d > 0.5) discard;
+        float glow = smoothstep(0.5, 0.0, d);
+        glow = glow * glow;
+        vec3 gold = vec3(1.0, 0.87, 0.48);
+        vec3 teal = vec3(0.35, 0.98, 0.88);
+        vec3 col = mix(gold, teal, vMix);
+        gl_FragColor = vec4(col, glow * vAlpha);
+      }
+    `,
+  });
+  const spiritMotes = new THREE.Points(moteGeo, moteMat);
+  spiritMotes.frustumCulled = false;
+  spiritMotes.renderOrder = 4;
+  group.add(spiritMotes);
+
+  // --- 3 Piedras del Latido Ancestral (monolitos interactivos en la cima de Roraima) ---
+  interface AncestralStoneNode {
+    id: string;
+    title: string;
+    whisper: string;
+    pos: THREE.Vector3;
+    group: THREE.Group;
+    crystal: THREE.Mesh;
+    ring: THREE.Mesh;
+    harmonized: boolean;
+  }
+  const stoneSpecs: { id: string; title: string; whisper: string; x: number; z: number }[] = [
+    {
+      id: 'heart_stone_0',
+      title: 'Piedra del Umbral de las Nubes',
+      whisper: '«El corazón que sube con respeto escucha el primer latido del Roraima…»',
+      x: SUMMIT.entry.x + side.x * 6.5,
+      z: SUMMIT.entry.z + side.y * 6.5,
+    },
+    {
+      id: 'heart_stone_1',
+      title: 'Piedra del Corazón de Cuarzo',
+      whisper: '«Cada cristal guarda la memoria del agua y del canto de los abuelos pemón…»',
+      x: SUMMIT.crystals.x - side.x * 7.5,
+      z: SUMMIT.crystals.z - side.y * 7.5,
+    },
+    {
+      id: 'heart_stone_2',
+      title: 'Piedra de la Raíz del Wazacá',
+      whisper: '«Tu sangre y el tepuy laten al mismo compás, Sander. Lo ancestral camina contigo.»',
+      x: SUMMIT.wazaca.x - dir.x * 19 + side.x * 6.0,
+      z: SUMMIT.wazaca.z - dir.y * 19 + side.y * 6.0,
+    },
+  ];
+  const ancestralStones: AncestralStoneNode[] = stoneSpecs.map((spec) => {
+    const sg = new THREE.Group();
+    const sy = heightAt(spec.x, spec.z);
+    sg.position.set(spec.x, sy, spec.z);
+    const mono = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.68, 2.25, 6),
+      new THREE.MeshStandardMaterial({ color: 0x242126, roughness: 0.78, metalness: 0.08 }),
+    );
+    mono.position.y = 1.1;
+    mono.castShadow = true;
+    mono.receiveShadow = true;
+    const cryMat = new THREE.MeshStandardMaterial({
+      color: 0x9ef7ea,
+      emissive: 0x4de6d0,
+      emissiveIntensity: 0.75,
+      roughness: 0.16,
+      metalness: 0.2,
+    });
+    const cry = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), cryMat);
+    cry.scale.set(0.85, 1.55, 0.85);
+    cry.position.y = 2.85;
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0x5df2de,
+      transparent: true,
+      opacity: 0.55,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.48, 28), ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.14;
+    sg.add(mono, cry, ring);
+    group.add(sg);
+    blockers.push({ x: spec.x, z: spec.z, r: 0.9 });
+    return {
+      id: spec.id,
+      title: spec.title,
+      whisper: spec.whisper,
+      pos: new THREE.Vector3(spec.x, sy, spec.z),
+      group: sg,
+      crystal: cry,
+      ring,
+      harmonized: false,
+    };
+  });
+  const setStoneHarmonized = (id: string, on: boolean) => {
+    const st = ancestralStones.find(s => s.id === id);
+    if (!st) return;
+    st.harmonized = on;
+    const cm = st.crystal.material as THREE.MeshStandardMaterial;
+    const rm = st.ring.material as THREE.MeshBasicMaterial;
+    if (on) {
+      cm.color.setHex(0xffe799);
+      cm.emissive.setHex(0xffc94a);
+      cm.emissiveIntensity = 1.65;
+      rm.color.setHex(0xffd66e);
+      rm.opacity = 0.85;
+    } else {
+      cm.color.setHex(0x9ef7ea);
+      cm.emissive.setHex(0x4de6d0);
+      cm.emissiveIntensity = 0.75;
+      rm.color.setHex(0x5df2de);
+      rm.opacity = 0.55;
+    }
+  };
 
   // fuegos fatuos mawari (guían si pediste permiso)
   const wispMat = new THREE.SpriteMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
@@ -852,8 +1077,18 @@ export function buildSummit(density = 1, lod?: LODController) {
     heli.add(body, tail, rotor, spot); heli.visible = false; group.add(heli);
   }
 
-  const update = (t: number, dt: number, sunColor?: THREE.Color, nightFactor = 0) => {
+  const update = (t: number, dt: number, sunColor?: THREE.Color, nightFactor = 0, heartLevel = 0) => {
+    const hNorm = Math.max(0, Math.min(1, heartLevel));
     beamMat.uniforms.uTime.value = t;
+    beamMat.uniforms.uHeart.value = hNorm;
+    haloMat.uniforms.uTime.value = t;
+    haloMat.uniforms.uHeart.value = hNorm;
+    sacredHaloUniforms.uTime.value = t;
+    sacredHaloUniforms.uHeart.value = hNorm;
+    moteMat.uniforms.uTime.value = t;
+    moteMat.uniforms.uHeart.value = hNorm;
+    wazacaCrownRing.rotation.z = t * 0.28;
+    wazacaCrownRing.position.y = wy + 12.6 + Math.sin(t * 1.4) * 0.45;
     ((group.userData as any).chasmMat as THREE.ShaderMaterial).uniforms.uTime.value = t;
     cloudSeaMat.uniforms.uTime.value = t;
     cloudSeaMat.uniforms.uNight.value = nightFactor;
@@ -862,9 +1097,15 @@ export function buildSummit(density = 1, lod?: LODController) {
       cloudSeaMat.uniforms.uSunColor.value.copy(sunColor);
       cascadeTrickleUniforms.uSunColor.value.copy(sunColor);
     }
-    const pulse = 0.35 + 0.25 * Math.sin(t * 1.3);
-    ((white as any).__toon ?? white).emissiveIntensity = pulse; ((pink as any).__toon ?? pink).emissiveIntensity = pulse * 1.1;
-    lightCrystal.rotation.y = t * 0.8; lightCrystal.children[0].position.y = Math.sin(t * 1.6) * 0.15;
+    const pulse = 0.42 + 0.28 * Math.sin(t * 1.45) + hNorm * 0.28;
+    ((white as any).__toon ?? white).emissiveIntensity = pulse; ((pink as any).__toon ?? pink).emissiveIntensity = pulse * 1.15;
+    lightCrystal.rotation.y = t * 0.85; lightCrystal.children[0].position.y = Math.sin(t * 1.6) * 0.16;
+    ancestralStones.forEach((st, idx) => {
+      st.crystal.rotation.y = t * (st.harmonized ? 1.8 : 0.9) + idx;
+      st.crystal.position.y = 2.85 + Math.sin(t * 2.1 + idx * 1.7) * 0.16;
+      const sc = st.harmonized ? 1.08 + Math.sin(t * 3.2 + idx) * 0.08 : 1.0 + Math.sin(t * 1.8 + idx) * 0.05;
+      st.ring.scale.setScalar(sc);
+    });
     wisps.forEach((w, i) => { w.position.y += Math.sin(t * 2 + i) * 0.004; (w.material as THREE.SpriteMaterial).opacity = 0.6 + 0.3 * Math.sin(t * 3 + i); });
     // criatura
     creatureVis += (creatureTarget - creatureVis) * Math.min(1, dt * 0.6);
@@ -896,6 +1137,7 @@ export function buildSummit(density = 1, lod?: LODController) {
 
   return {
     group, blockers, update, lightCrystal, plinths, glyphMat, altar, altarPos, beam, beamMat, wisps, ladder, ladderBottom, heli,
+    ancestralStones, setStoneHarmonized,
     showCreature(on: boolean, mode: 'circle' | 'rise' = 'circle') { creatureTarget = on ? 1 : 0; if (on) { creatureMode = mode; riseT = 0; } },
     get creatureVisible() { return creatureVis > 0.3; },
   };

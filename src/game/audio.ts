@@ -1026,4 +1026,189 @@ export class Ambience {
       o.start(t0); o.stop(t0 + 0.11);
     }
   }
+
+  /** Disparo de arma de fuego dos garimpeiros com estalo seco, sub-grave e eco no cânion. */
+  gunshot(distanceMeters = 14) {
+    if (!this.ctx || !this.master) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const atten = Math.max(0.2, Math.min(1.0, 1.15 - distanceMeters / 52));
+
+    // Estalo transiente agudo (pólvora + quebra sônica)
+    const crack = ctx.createBufferSource();
+    crack.buffer = this.noiseBuffer();
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1650, now);
+    bp.frequency.exponentialRampToValueAtTime(420, now + 0.22);
+    bp.Q.value = 0.85;
+    const gCrack = ctx.createGain();
+    gCrack.gain.setValueAtTime(0.001, now);
+    gCrack.gain.linearRampToValueAtTime(0.58 * atten, now + 0.005);
+    gCrack.gain.exponentialRampToValueAtTime(0.0008, now + 0.28);
+    crack.connect(bp); bp.connect(gCrack);
+    gCrack.connect(this.master);
+    if (this.canyonReverbSend) gCrack.connect(this.canyonReverbSend);
+    if (this.echoSend) gCrack.connect(this.echoSend);
+    crack.start(now); crack.stop(now + 0.30);
+
+    // Impacto grave de recuo (kick)
+    const osc = ctx.createOscillator();
+    const gSub = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(175, now);
+    osc.frequency.exponentialRampToValueAtTime(36, now + 0.15);
+    gSub.gain.setValueAtTime(0.45 * atten, now);
+    gSub.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+    osc.connect(gSub); gSub.connect(this.master);
+    osc.start(now); osc.stop(now + 0.18);
+  }
+
+  /** Silbido de cobra (Mapanare / Cuaima) e chocalho de Cascabel na mata. */
+  snakeHiss(rattler = false) {
+    if (!this.ctx || !this.master) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const n = ctx.createBufferSource();
+    n.buffer = this.noiseBuffer();
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'bandpass';
+    hp.frequency.setValueAtTime(rattler ? 6400 : 4800, now);
+    hp.Q.value = rattler ? 4.2 : 2.2;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    if (rattler) {
+      for (let i = 0; i < 6; i++) {
+        g.gain.linearRampToValueAtTime(0.22, now + i * 0.075 + 0.018);
+        g.gain.linearRampToValueAtTime(0.03, now + i * 0.075 + 0.06);
+      }
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.50);
+    } else {
+      g.gain.linearRampToValueAtTime(0.24, now + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+    }
+    n.connect(hp); hp.connect(g); g.connect(this.master);
+    n.start(now); n.stop(now + 0.52);
+  }
+
+  /** Disparo silencioso da zarabatana Pemón com dardo de curare. */
+  blowgunDart() {
+    if (!this.ctx || !this.master) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const n = ctx.createBufferSource();
+    n.buffer = this.noiseBuffer();
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.setValueAtTime(2900, now);
+    f.frequency.exponentialRampToValueAtTime(950, now + 0.14);
+    f.Q.value = 2.6;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.24, now + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    n.connect(f); f.connect(g); g.connect(this.master);
+    n.start(now); n.stop(now + 0.16);
+  }
+
+  /** Bomba de fumaça / resina de proteção para sumir no mato. */
+  smokeBurst() {
+    if (!this.ctx || !this.master) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const n = ctx.createBufferSource();
+    n.buffer = this.noiseBuffer();
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(1400, now);
+    lp.frequency.exponentialRampToValueAtTime(220, now + 0.65);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.32, now + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.70);
+    n.connect(lp); lp.connect(g); g.connect(this.master);
+    n.start(now); n.stop(now + 0.72);
+  }
+
+  /** Zumbido harmônico da Zaranda Pemón com pitch-shift dinâmico conforme a velocidade de giro (0..1). */
+  zarandaHum(speedNorm: number) {
+    if (!this.ctx || !this.master) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const s = Math.max(0.05, Math.min(1, speedNorm));
+    const freq = 145 + s * 365;
+    const o1 = ctx.createOscillator();
+    const o2 = ctx.createOscillator();
+    const g = ctx.createGain();
+    o1.type = 'triangle';
+    o2.type = 'sine';
+    o1.frequency.setValueAtTime(freq, now);
+    o1.frequency.exponentialRampToValueAtTime(freq * 1.12, now + 0.14);
+    o2.frequency.setValueAtTime(freq * 1.99, now);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.11 + s * 0.09, now + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+    o1.connect(g); o2.connect(g); g.connect(this.master);
+    o1.start(now); o2.start(now);
+    o1.stop(now + 0.21); o2.stop(now + 0.21);
+  }
+
+  /** Pulso de cronômetro para missões temporizadas, curiara e conjuros. */
+  timerTick(urgent = false) {
+    if (!this.ctx || !this.master) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = urgent ? 'square' : 'sine';
+    o.frequency.setValueAtTime(urgent ? 980 : 620, now);
+    o.frequency.exponentialRampToValueAtTime(urgent ? 720 : 480, now + 0.055);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(urgent ? 0.11 : 0.055, now + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+    o.connect(g); g.connect(this.master);
+    o.start(now); o.stop(now + 0.085);
+  }
+
+  /** Ruído alto de falha em minitarefa Pemón — alerta inimigos e ecoa pelo vale. */
+  noiseAlarm() {
+    if (!this.ctx || !this.master) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const notes = [440, 311, 220];
+    notes.forEach((f, idx) => {
+      const t0 = now + idx * 0.09;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f, t0);
+      o.frequency.exponentialRampToValueAtTime(f * 0.82, t0 + 0.22);
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.linearRampToValueAtTime(0.18, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.26);
+      o.connect(g); g.connect(this.master!);
+      if (this.echoSend) g.connect(this.echoSend);
+      o.start(t0); o.stop(t0 + 0.28);
+    });
+  }
+
+  /** Sussurro místico/sombrio dos conjuros espalhados por Doña Bárbara. */
+  curseWhisper() {
+    if (!this.ctx || !this.master) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    [233.08, 329.63].forEach((f, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(f, now);
+      o.frequency.linearRampToValueAtTime(f * (i === 0 ? 0.92 : 1.07), now + 0.75);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.09, now + 0.14);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+      o.connect(g); g.connect(this.master!);
+      if (this.canyonReverbSend) g.connect(this.canyonReverbSend);
+      o.start(now); o.stop(now + 0.88);
+    });
+  }
 }

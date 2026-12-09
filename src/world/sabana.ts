@@ -110,12 +110,12 @@ float gNoise(vec2 p){
       .replace('#include <common>', '#include <common>\nuniform vec3 uSunDir;\nuniform vec3 uSunColor;\nuniform float uNight;\nvarying float vH;\nvarying vec3 vGrassWPos;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         float tip = clamp(vH / 0.72, 0.0, 1.0);
-        diffuseColor.rgb *= mix(vec3(0.36, 0.48, 0.26), vec3(1.26, 1.24, 0.86), smoothstep(0.0, 0.92, tip));`)
+        diffuseColor.rgb *= mix(vec3(0.32, 0.52, 0.22), vec3(1.34, 1.32, 0.76), smoothstep(0.0, 0.90, tip));`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         vec3 gView = normalize(cameraPosition - vGrassWPos);
-        float gBack = pow(clamp(dot(gView, -normalize(uSunDir)), 0.0, 1.0), 3.0);
+        float gBack = pow(clamp(dot(gView, -normalize(uSunDir)), 0.0, 1.0), 2.8);
         float dayG = 1.0 - smoothstep(0.25, 0.82, uNight);
-        totalEmissiveRadiance += diffuseColor.rgb * uSunColor * (0.14 + gBack * 0.85) * tip * 0.58 * dayG;`);
+        totalEmissiveRadiance += diffuseColor.rgb * uSunColor * (0.18 + gBack * 0.92) * tip * 0.64 * dayG;`);
   };
   grassMat.customProgramCacheKey = () => 'sabana-grass-pbr-sss-v4';
   const CELLS = quality === 'alta' ? 50 : 32, SP = quality === 'alta' ? 1.65 : 2.15;

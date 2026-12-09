@@ -47,7 +47,7 @@ func setup(id := "") -> void:
 	kind = info[3]
 	var path := "res://assets/sprites/%s-sheet.png" % sprite_id
 	_tex_main = load(path)
-	if sprite_id in ["sander", "ramon", "luna", "nayara", "montiel", "ernesto", "caiman"]:
+	if sprite_id in ["sander", "ramon", "luna", "nayara", "montiel", "ernesto", "caiman", "dona_barbara"]:
 		var swim_path := "res://assets/sprites/%s-swim.png" % sprite_id
 		var act_path := "res://assets/sprites/%s-actions.png" % sprite_id
 		_tex_swim = load(swim_path) if ResourceLoader.exists(swim_path) else _tex_main
@@ -151,7 +151,7 @@ func _update_frame(delta: float) -> void:
 	var col := 0
 	var y := 0.0
 	var target_tex: Texture2D = _tex_main
-	var has_act := sprite_id in ["sander", "ramon", "luna", "nayara", "montiel", "ernesto", "caiman"] and _tex_actions != null
+	var has_act := sprite_id in ["sander", "ramon", "luna", "nayara", "montiel", "ernesto", "caiman", "dona_barbara"] and _tex_actions != null
 	match current:
 		"locomotion":
 			if speed > 0.15:
@@ -196,10 +196,10 @@ func _update_frame(delta: float) -> void:
 			else:
 				col = 0
 		"talk":
-			if sprite_id in ["ramon", "luna", "nayara", "montiel", "ernesto", "caiman"] and _tex_actions != null:
+			if sprite_id in ["ramon", "luna", "nayara", "montiel", "ernesto", "caiman", "dona_barbara"] and _tex_actions != null:
 				target_tex = _tex_actions
 				anim_t += delta * 1.8
-				row = 2; col = 2 if sprite_id == "luna" else (int(anim_t) % 3)
+				row = 2; col = 2 if sprite_id == "luna" else (int(anim_t) % 4 if sprite_id == "dona_barbara" else int(anim_t) % 3)
 				flip = false
 			else:
 				col = 0

@@ -517,6 +517,21 @@ class I18nManager {
     this.listeners.forEach(fn => fn());
   }
 
+  /** Devuelve el texto en el idioma de escritura (UI) elegido por el jugador. */
+  pick(tr: Record<LangCode, string>): string {
+    return tr[this._textLang] ?? tr['es-VE'];
+  }
+
+  /** Devuelve el texto en el idioma de audio/narración elegido por el jugador. */
+  pickAudio(tr: Record<LangCode, string>): string {
+    return tr[this._audioLang] ?? tr['es-VE'];
+  }
+
+  /** Pronuncia un objeto multilingüe en el idioma de audio activo. */
+  speakLocalized(tr: Record<LangCode, string>, force = false) {
+    this.speak(this.pickAudio(tr), force);
+  }
+
   /** Pronuncia texto usando Web Speech API en el idioma de audio seleccionado (ES-VE / PT-BR / EN-US). */
   speak(text: string, force = false) {
     if (!text || (!this._voiceEnabled && !force)) return;
@@ -545,5 +560,7 @@ class I18nManager {
     }
   }
 }
+
+export type LocalizedTriple = Record<LangCode, string>;
 
 export const i18n = new I18nManager();

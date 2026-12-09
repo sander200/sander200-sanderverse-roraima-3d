@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { heightAt, slopeAt, mesaInfo } from './terrain';
 import { mulberry32 } from './noise';
-import { gradientMap, addRim, addOutlines } from '../player/toon';
+import { addRim, getSurfaceMaps } from '../player/toon';
 
 interface SensitivePlant {
   x: number;
@@ -27,7 +27,7 @@ export interface InteractiveFloraSystem {
 }
 
 /**
- * Flora interactiva de la Gran Sabana usando el shader toon existente (MeshToonMaterial + addRim + onBeforeCompile):
+ * Flora interactiva de la Gran Sabana con materiales físicos PBR semi-realistas (rugosidad, relieve y translucidez foliar):
  * 1) Dormideras (Mimosa sensitiva) cuyas hojas se pliegan suavemente al tacto/cercanía.
  * 2) Flores luminosas de la sabana (Epidendrum / Brocchinia) que abren sus pétalos y liberan partículas de polen.
  */
@@ -50,11 +50,20 @@ export function buildInteractiveFlora(quality: 'alta' | 'baja'): InteractiveFlor
     [82, 196], [68, -114], [91, -138], [109, -148], [116, -156],
   ];
 
+  const foliageMaps = getSurfaceMaps('foliage');
+
   // ---------- 1. Dormideras (Mimosa pudica) con shader de plegado al tacto ----------
-  const stemGeo = new THREE.CylinderGeometry(0.025, 0.04, 0.45, 5);
+  const stemGeo = new THREE.CylinderGeometry(0.025, 0.04, 0.45, 6);
   stemGeo.translate(0, 0.225, 0);
-  const stemMat = new THREE.MeshToonMaterial({ color: 0x4b6e35, gradientMap: gradientMap() });
-  addRim(stemMat, 0.18);
+  const stemMat = new THREE.MeshStandardMaterial({
+    color: 0x456b32,
+    roughness: 0.72,
+    metalness: 0.0,
+    roughnessMap: foliageMaps.roughness,
+    bumpMap: foliageMaps.bump,
+    bumpScale: 0.012,
+  });
+  addRim(stemMat, 0.16, new THREE.Color(0xcff59f), 0.1);
 
   const frondGeo = new THREE.PlaneGeometry(0.28, 0.62, 2, 4);
   frondGeo.translate(0, 0.31, 0);
@@ -73,9 +82,18 @@ export function buildInteractiveFlora(quality: 'alta' | 'baja'): InteractiveFlor
     const y = heightAt(x, z);
     if (y < 0.7 || slopeAt(x, z, 1) > 0.75) return;
     const uFold = { value: 0 };
-    const leafMat = new THREE.MeshToonMaterial({
-      color: 0x56a84c,
-      gradientMap: gradientMap(),
+    const leafMat = new THREE.MeshPhysicalMaterial({
+      color: 0x4fa346,
+      roughness: 0.48,
+      metalness: 0.0,
+      roughnessMap: foliageMaps.roughness,
+      bumpMap: foliageMaps.bump,
+      bumpScale: 0.014,
+      sheen: 0.3,
+      sheenRoughness: 0.6,
+      sheenColor: new THREE.Color(0xc8f09c),
+      clearcoat: 0.14,
+      clearcoatRoughness: 0.42,
       side: THREE.DoubleSide,
     });
     leafMat.onBeforeCompile = sh => {
@@ -98,7 +116,7 @@ export function buildInteractiveFlora(quality: 'alta' | 'baja'): InteractiveFlor
            transformed.x += sin(uTime * 2.2 + float(${x.toFixed(1)})) * 0.035 * h * (1.0 - uFold * 0.7);`,
         );
     };
-    addRim(leafMat, 0.24, new THREE.Color(0xcff59f));
+    addRim(leafMat, 0.22, new THREE.Color(0xcff59f), 0.22);
 
     const plant = new THREE.Group();
     plant.position.set(x, y - 0.03, z);
@@ -113,8 +131,13 @@ export function buildInteractiveFlora(quality: 'alta' | 'baja'): InteractiveFlor
       plant.add(frond);
     }
     const bud = new THREE.Mesh(
-      new THREE.SphereGeometry(0.08, 7, 6),
-      new THREE.MeshToonMaterial({ color: 0xf49ac1, gradientMap: gradientMap() }),
+      new THREE.SphereGeometry(0.08, 10, 8),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xf49ac1,
+        roughness: 0.45,
+        sheen: 0.5,
+        sheenColor: new THREE.Color(0xffd9eb),
+      }),
     );
     bud.position.y = 0.48;
     plant.add(bud);
@@ -140,8 +163,16 @@ export function buildInteractiveFlora(quality: 'alta' | 'baja'): InteractiveFlor
   const rosetteGeo = new THREE.ConeGeometry(0.32, 0.22, 6, 1, true);
   rosetteGeo.rotateX(Math.PI);
   rosetteGeo.translate(0, 0.16, 0);
-  const rosetteMat = new THREE.MeshToonMaterial({ color: 0x2f6d34, gradientMap: gradientMap(), side: THREE.DoubleSide });
-  addRim(rosetteMat, 0.18);
+  const rosetteMat = new THREE.MeshPhysicalMaterial({
+    color: 0x2c6831,
+    roughness: 0.5,
+    roughnessMap: foliageMaps.roughness,
+    bumpMap: foliageMaps.bump,
+    bumpScale: 0.012,
+    clearcoat: 0.12,
+    side: THREE.DoubleSide,
+  });
+  addRim(rosetteMat, 0.16, new THREE.Color(0xcff59f), 0.16);
 
   const flowerPalette = [0xf7a440, 0xe468c8, 0xff6b57, 0xffe066];
 
@@ -150,11 +181,19 @@ export function buildInteractiveFlora(quality: 'alta' | 'baja'): InteractiveFlor
     if (y < 0.7 || slopeAt(x, z, 1) > 0.75) return;
     const hex = flowerPalette[idx % flowerPalette.length];
     const uBloom = { value: 0 };
-    const petalMat = new THREE.MeshToonMaterial({
+    const petalMat = new THREE.MeshPhysicalMaterial({
       color: hex,
-      emissive: hex,
-      emissiveIntensity: 0.22,
-      gradientMap: gradientMap(),
+      emissive: new THREE.Color(hex),
+      emissiveIntensity: 0.28,
+      roughness: 0.38,
+      metalness: 0.0,
+      roughnessMap: foliageMaps.roughness,
+      bumpMap: foliageMaps.bump,
+      bumpScale: 0.01,
+      sheen: 0.45,
+      sheenRoughness: 0.5,
+      clearcoat: 0.24,
+      clearcoatRoughness: 0.3,
       side: THREE.DoubleSide,
     });
     petalMat.onBeforeCompile = sh => {
@@ -190,8 +229,13 @@ export function buildInteractiveFlora(quality: 'alta' | 'baja'): InteractiveFlor
       flower.add(p);
     }
     const core = new THREE.Mesh(
-      new THREE.SphereGeometry(0.11, 8, 6),
-      new THREE.MeshBasicMaterial({ color: 0xfff0a6 }),
+      new THREE.SphereGeometry(0.11, 10, 8),
+      new THREE.MeshStandardMaterial({
+        color: 0xfff0a6,
+        emissive: new THREE.Color(0xffe17a),
+        emissiveIntensity: 0.85,
+        roughness: 0.35,
+      }),
     );
     core.position.y = 0.58;
     flower.add(core);
@@ -209,8 +253,6 @@ export function buildInteractiveFlora(quality: 'alta' | 'baja'): InteractiveFlor
     if (mesaInfo(x, z).s < 1.06) continue;
     createSporeFlower(x, z, flowers.length);
   }
-
-  if (quality === 'alta') addOutlines(group, 0.012, 0.08);
 
   // ---------- Sistema de partículas de polen / esporas (zero-GC) ----------
   const MAX_P = quality === 'alta' ? 260 : 120;
