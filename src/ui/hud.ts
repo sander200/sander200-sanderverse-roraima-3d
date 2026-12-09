@@ -6,6 +6,7 @@ import type { TacticalHudState } from '../game/actionMoba';
 import { WORLD_SIZE } from '../world/layout';
 import { DISCOVERY_POIS, type DiscoveryCategory } from '../world/discovery';
 import { i18n } from '../game/i18n';
+import { speak as speakVoice } from '../game/voices';
 import { getAchievementDesc, getAchievementTitle } from '../game/achievements';
 import { GAME_LEVELS, SNAKE_INJURY_INFO, type TimedMissionHud } from '../world/survivalWorld';
 import type { AncestralHeartHudState } from '../game/ancestralHeart';
@@ -29,6 +30,8 @@ export class HUD {
   private mapImg: HTMLCanvasElement | null = null;
   showMap = true;
   private dlgQueue: { who: string; text: string }[] = [];
+  private dlgKey: string = '';
+  private dlgLine: number = 0;
   private dlgDone: (() => void) | null = null;
   dialogueOpen = false;
   panelOpen = false;
@@ -555,8 +558,10 @@ export class HUD {
     ctx.restore();
   }
 
-  dialogue(lines: { who: string; text: string }[], done?: () => void) {
+  dialogue(lines: { who: string; text: string }[], done?: () => void, key?: string) {
     this.dlgQueue = [...lines];
+    this.dlgKey = key ?? '';
+    this.dlgLine = 0;
     this.dlgDone = done ?? null;
     this.dialogueOpen = true;
     $('#dialogue').hidden = false;
@@ -635,6 +640,11 @@ export class HUD {
     this.setDialoguePortrait(next.who);
     $('#dialogue .who').textContent = next.who;
     $('#dialogue .text').textContent = next.text;
+    // Play voice: try recorded dlg.<key>.<line> then TTS fallback
+    const voiceId = this.dlgKey ? `dlg.${this.dlgKey}.${this.dlgLine}` : '';
+    this.dlgLine++;
+    if (voiceId) speakVoice(voiceId, next.text);
+    else speakVoice('', next.text); // pure TTS if no key
   }
 
   private lastSave: SaveData | null = null;

@@ -46,6 +46,7 @@ import { AchievementSystem } from './game/achievements';
 import { SituationalCommentSystem } from './game/situational';
 import { ContextualHintSystem } from './game/hints';
 import { WeatherParticleManager } from './world/weatherParticles';
+import { loadVoicePrefs } from './game/voices';
 import { i18n, type LangCode } from './game/i18n';
 import { ActionMobaDirector, BARBARA_POS } from './game/actionMoba';
 import { AncestralHeartSystem } from './game/ancestralHeart';
@@ -203,6 +204,7 @@ if (!isSoftwareGl) {
 
 // ---------- Actores ----------
 const input = new Input(canvas);
+loadVoicePrefs();
 const hud = new HUD();
 const audio = new Ambience();
 const touch = new TouchControls(input);
@@ -941,7 +943,7 @@ function beat(key: string, done?: () => void) {
 }
 function talk(key: string, done?: () => void) {
   mode = 'dialogue'; input.unlock(); syncControlUI();
-  hud.dialogue(DIALOGUES[key], () => { mode = 'play'; syncControlUI(); done?.(); });
+  hud.dialogue(DIALOGUES[key], () => { mode = 'play'; syncControlUI(); done?.(); }, key);
 }
 
 /** decisión que cambia la historia (se guarda para el próximo capítulo) */
