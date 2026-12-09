@@ -13,8 +13,8 @@ const STATES := ["jump", "fall", "land", "swim", "climb", "wave", "thumbs_up", "
 
 @export var model_path := "res://assets/characters/sander_hd.glb"
 @export var tint := Color(1, 1, 1)
-@export var outline_width := 0.006
-@export var skin_sss := 0.16
+@export var outline_width := 0.0  # sem outline preto (estilo anime realista)
+@export var skin_sss := 0.38  # SSS mais forte para pele semi-realista
 
 var model: Node3D
 var anim_player: AnimationPlayer

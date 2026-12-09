@@ -86,7 +86,7 @@ func build(q: String) -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = 0.90
-	env.ambient_light_energy = 0.82
+	env.ambient_light_energy = 0.95
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 
 	# Tone Mapping cinematográfico ACES + ajuste de color cálido de Gran Sabana
@@ -95,8 +95,8 @@ func build(q: String) -> void:
 	env.tonemap_white = 6.5
 	env.adjustment_enabled = true
 	env.adjustment_brightness = 1.02
-	env.adjustment_contrast = 1.14
-	env.adjustment_saturation = 1.22
+	env.adjustment_contrast = 1.12
+	env.adjustment_saturation = 1.18
 
 	# SDFGI (Signed Distance Field Global Illumination - Forward+)
 	env.sdfgi_enabled = q != "baixo"
@@ -172,8 +172,8 @@ func build(q: String) -> void:
 	sun = DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.rotation_degrees = Vector3(-22.0, -118.0, 0.0)
-	sun.light_color = Color(1.0, 0.84, 0.62)
-	sun.light_energy = 2.45
+	sun.light_color = Color(1.0, 0.78, 0.52)  # golden hour mais quente (estilo FF7/Tales)
+	sun.light_energy = 2.15
 	sun.light_indirect_energy = 1.25
 	sun.light_volumetric_fog_energy = 1.65
 	sun.light_angular_distance = 1.15 # Penumbra suave físicamente realista
