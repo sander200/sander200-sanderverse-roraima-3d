@@ -643,8 +643,7 @@ export class HUD {
     // Play voice: try recorded dlg.<key>.<line> then TTS fallback
     const voiceId = this.dlgKey ? `dlg.${this.dlgKey}.${this.dlgLine}` : '';
     this.dlgLine++;
-    if (voiceId) speakVoice(voiceId, next.text);
-    else speakVoice('', next.text); // pure TTS if no key
+    speakVoice(voiceId, next.text, next.who);
   }
 
   private lastSave: SaveData | null = null;

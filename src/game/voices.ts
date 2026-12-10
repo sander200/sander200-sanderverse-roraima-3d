@@ -56,13 +56,29 @@ export function stopVoice() {
   window.speechSynthesis?.cancel();
 }
 
-function tts(text: string) {
+const CHAR_VOICE: Record<string, { pitch: number; rate: number }> = {
+  sander: { pitch: 0.95, rate: 0.95 },
+  nayara: { pitch: 1.12, rate: 0.98 },
+  ramon: { pitch: 0.82, rate: 0.88 },
+  abuelo: { pitch: 0.80, rate: 0.86 },
+  luna: { pitch: 1.18, rate: 1.02 },
+  montiel: { pitch: 0.92, rate: 0.94 },
+  caiman: { pitch: 0.75, rate: 0.90 },
+  ernesto: { pitch: 0.88, rate: 0.93 },
+  krim: { pitch: 1.05, rate: 0.97 },
+  default: { pitch: 1.0, rate: 0.94 },
+};
+
+function tts(text: string, who?: string) {
   if (!window.speechSynthesis) return;
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text.replace(/<[^>]+>/g, ' '));
   u.lang = SPEECH[getLang()];
   u.volume = Math.max(0.15, volume);
-  u.rate = 0.92; // um pouco mais lento para clareza
+  const key = (who || '').toLowerCase().replace(/[^a-z]/g, '');
+  const v = CHAR_VOICE[key] || CHAR_VOICE.default;
+  u.pitch = v.pitch;
+  u.rate = v.rate;
   window.speechSynthesis.speak(u);
 }
 
@@ -87,16 +103,26 @@ async function tryFile(id: string): Promise<boolean> {
 }
 
 /** Legenda sempre. Áudio gravado se existir; senão TTS, conforme o modo. */
-export async function speak(id: string, text: string) {
+/** Tenta gravado (dlg.* depois character.*) e cai em TTS com voz/pitch do personagem. */
+export async function speak(id: string, text: string, who?: string) {
   showSub(text);
   if (mode === 'off' || volume <= 0.01) return;
+
   if (mode === 'recorded') {
-    const ok = await tryFile(id);
-    if (ok) return;
-    tts(text);
+    // 1) diálogo específico
+    if (id && await tryFile(id)) return;
+    // 2) fallback por personagem (ex: nayara.s0, nayara.m.happy)
+    const char = (who || '').toLowerCase().replace(/[^a-z]/g, '');
+    if (char) {
+      const fallbacks = [`${char}.s0`, `${char}.m.happy`, `${char}.c1`];
+      for (const f of fallbacks) {
+        if (await tryFile(f)) return;
+      }
+    }
+    tts(text, who);
     return;
   }
-  if (mode === 'tts') tts(text);
+  if (mode === 'tts') tts(text, who);
 }
 
 export function subtitleHint() {
