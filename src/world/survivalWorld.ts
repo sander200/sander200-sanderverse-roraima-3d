@@ -264,15 +264,29 @@ export class SurvivalWorld {
 
   private spawnAnchoredFruits(save: SaveData, rng: () => number) {
     const anchors: { id: string; kind: FruitKind; x: number; z: number }[] = [
+      // Início / Canaima
       { id: 'fr_canaima_ban', kind: 'banana', x: -39, z: 422 },
       { id: 'fr_canaima_man', kind: 'manga', x: -12, z: 428 },
       { id: 'fr_pantanal_aba', kind: 'abacate', x: -55, z: 394 },
       { id: 'fr_playa_ban', kind: 'banana', x: 18, z: 382 },
+      { id: 'fr_start_man', kind: 'manga', x: -28, z: 175 },
+      // Senda / Rio
       { id: 'fr_senda_man', kind: 'manga', x: -8, z: 162 },
+      { id: 'fr_senda_ban', kind: 'banana', x: 12, z: 140 },
       { id: 'fr_carrao_aba', kind: 'abacate', x: 18, z: 74 },
+      { id: 'fr_carrao_ban', kind: 'banana', x: -6, z: 40 },
+      { id: 'fr_rio_man', kind: 'manga', x: 22, z: -10 },
+      // Isla Ratón
       { id: 'fr_isla_ban', kind: 'banana', x: 61, z: -122 },
       { id: 'fr_isla_man', kind: 'manga', x: 85, z: -131 },
+      { id: 'fr_isla_aba', kind: 'abacate', x: 48, z: -108 },
+      // Mirador / Rampa
       { id: 'fr_mirador_aba', kind: 'abacate', x: 108, z: -158 },
+      { id: 'fr_mirador_ban', kind: 'banana', x: 72, z: -145 },
+      { id: 'fr_rampa_man', kind: 'manga', x: 40, z: -110 },
+      // Topo / Cristais
+      { id: 'fr_summit_aba', kind: 'abacate', x: 55, z: -170 },
+      { id: 'fr_summit_ban', kind: 'banana', x: 20, z: -185 },
     ];
     const pickedSet = new Set(save.collectedFruits ?? []);
     for (const a of anchors) {

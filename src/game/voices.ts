@@ -66,6 +66,12 @@ const CHAR_VOICE: Record<string, { pitch: number; rate: number }> = {
   caiman: { pitch: 0.75, rate: 0.90 },
   ernesto: { pitch: 0.88, rate: 0.93 },
   krim: { pitch: 1.05, rate: 0.97 },
+  barbara: { pitch: 0.88, rate: 0.90 },   // voz madura, mística
+  donabarbara: { pitch: 0.88, rate: 0.90 },
+  sabio: { pitch: 1.25, rate: 1.05 },     // menino
+  bei: { pitch: 1.22, rate: 1.04 },
+  lucha: { pitch: 1.08, rate: 0.96 },
+  kai: { pitch: 1.15, rate: 1.00 },
   default: { pitch: 1.0, rate: 0.94 },
 };
 
@@ -104,7 +110,7 @@ async function tryFile(id: string): Promise<boolean> {
 
 const CHAR_ALIAS: Record<string, string> = {
   abuelo: 'ramon', ramón: 'ramon', 'ramon': 'ramon',
-  barbara: 'caiman', 'bárbara': 'caiman', // fallback until dedicated files exist
+  barbara: 'barbara', 'bárbara': 'barbara', donabarbara: 'barbara'
 };
 
 /** Constrói lista de fallbacks do mais específico ao genérico. */
