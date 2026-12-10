@@ -61,12 +61,13 @@ function tts(text: string) {
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text.replace(/<[^>]+>/g, ' '));
   u.lang = SPEECH[getLang()];
-  u.volume = volume;
-  u.rate = 1;
+  u.volume = Math.max(0.15, volume);
+  u.rate = 0.92; // um pouco mais lento para clareza
   window.speechSynthesis.speak(u);
 }
 
 async function tryFile(id: string): Promise<boolean> {
+  if (!id) return false;
   const url = `./audio/voices/${getLang()}/${id}.mp3`;
   try {
     const head = await fetch(url, { method: 'HEAD' });
@@ -74,9 +75,15 @@ async function tryFile(id: string): Promise<boolean> {
   } catch { return false; }
   stopVoice();
   const audio = new Audio(url);
-  audio.volume = volume;
+  audio.volume = Math.max(0.1, volume); // mínimo audível
   current = audio;
-  try { await audio.play(); return true; } catch { return false; }
+  try {
+    await audio.play();
+    return true;
+  } catch (e) {
+    console.warn('[voice] play failed', id, e);
+    return false;
+  }
 }
 
 /** Legenda sempre. Áudio gravado se existir; senão TTS, conforme o modo. */
