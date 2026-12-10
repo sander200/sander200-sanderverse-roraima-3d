@@ -102,22 +102,39 @@ async function tryFile(id: string): Promise<boolean> {
   }
 }
 
+const CHAR_ALIAS: Record<string, string> = {
+  abuelo: 'ramon', ramón: 'ramon', 'ramon': 'ramon',
+  barbara: 'caiman', 'bárbara': 'caiman', // fallback until dedicated files exist
+};
+
+/** Constrói lista de fallbacks do mais específico ao genérico. */
+function buildFallbacks(id: string, who?: string): string[] {
+  const list: string[] = [];
+  if (id) list.push(id);
+  const raw = (who || '').toLowerCase().replace(/[^a-z]/g, '');
+  const char = CHAR_ALIAS[raw] || raw;
+  if (char) {
+    // ordem: estado neutro → emoções comuns → genérico
+    list.push(
+      `${char}.s0`,
+      `${char}.m.happy`,
+      `${char}.m.worried`,
+      `${char}.m.sad`,
+      `${char}.c1`,
+    );
+  }
+  return [...new Set(list)];
+}
+
 /** Legenda sempre. Áudio gravado se existir; senão TTS, conforme o modo. */
-/** Tenta gravado (dlg.* depois character.*) e cai em TTS com voz/pitch do personagem. */
 export async function speak(id: string, text: string, who?: string) {
   showSub(text);
   if (mode === 'off' || volume <= 0.01) return;
 
   if (mode === 'recorded') {
-    // 1) diálogo específico
-    if (id && await tryFile(id)) return;
-    // 2) fallback por personagem (ex: nayara.s0, nayara.m.happy)
-    const char = (who || '').toLowerCase().replace(/[^a-z]/g, '');
-    if (char) {
-      const fallbacks = [`${char}.s0`, `${char}.m.happy`, `${char}.c1`];
-      for (const f of fallbacks) {
-        if (await tryFile(f)) return;
-      }
+    const candidates = buildFallbacks(id, who);
+    for (const cand of candidates) {
+      if (await tryFile(cand)) return;
     }
     tts(text, who);
     return;
