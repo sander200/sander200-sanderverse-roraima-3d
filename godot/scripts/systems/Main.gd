@@ -5,6 +5,7 @@ extends Node3D
 const PlayerScene := preload("res://scenes/Player.tscn")
 const WorldScript := preload("res://scripts/world/World.gd")
 const ConceptWorldScript := preload("res://scripts/world/ConceptWorld.gd")
+const TepuyProjectedScript := preload("res://scripts/world/TepuyProjected.gd")
 const AtmosphereScript := preload("res://scripts/world/Atmosphere.gd")
 const HUDScript := preload("res://scripts/ui/HUD.gd")
 const StoryScript := preload("res://scripts/narrative/Story.gd")
@@ -47,6 +48,24 @@ const DISCOVERY_POIS := [
 	{"id": "rocha_wazaca", "name": "Ruínas da Árvore Wazacá", "kind": "rocha", "pos": Vector2(8, -206), "r": 26.0, "color": Color(0.96, 0.75, 0.42)},
 ]
 
+
+func _spawn_projected_tepuis() -> void:
+	var tepuis := [
+		{ "tex": "res://assets/concept_refs/921368379_1796950842722250.jpg", "pos": Vector3(40, 0, -80), "w": 90.0, "h": 110.0, "d": 70.0 },
+		{ "tex": "res://assets/concept_refs/311582885_1796950846904557.jpg", "pos": Vector3(80, 0, -160), "w": 120.0, "h": 140.0, "d": 90.0 },
+		{ "tex": "res://assets/concept_refs/1041240728_1796950887526080.jpg", "pos": Vector3(0, 0, -220), "w": 80.0, "h": 100.0, "d": 60.0 },
+		{ "tex": "res://assets/concept_refs/622208876_1796950973227016.jpg", "pos": Vector3(200, 0, 0), "w": 70.0, "h": 95.0, "d": 55.0 },
+	]
+	for t in tepuis:
+		var node := TepuyProjectedScript.new()
+		node.textura_tepuy = load(t["tex"])
+		node.largura = t["w"]
+		node.altura = t["h"]
+		node.profundidade = t["d"]
+		node.position = t["pos"]
+		node.name = "Tepuy_" + t["tex"].get_file().get_basename()
+		add_child(node)
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_ensure_actions()
@@ -56,6 +75,7 @@ func _ready() -> void:
 		q = "alto"
 	_apply_quality(q)
 	world = WorldScript.new(); world.name = "World"; add_child(world)
+	_spawn_projected_tepuis()
 	var concept_world := ConceptWorldScript.new(); concept_world.name = "ConceptWorld"; add_child(concept_world)
 	world.build(q)
 	atmo = AtmosphereScript.new(); atmo.name = "Atmosphere"; add_child(atmo)
