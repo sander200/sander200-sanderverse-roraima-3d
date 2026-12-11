@@ -1,0 +1,100 @@
+@tool
+extends Node3D
+class_name TepuyProjected
+## Projeção 3D (Matte Painting) de tepuy a partir de imagem real.
+## Arraste a textura no Inspector. Não depende de outros sistemas.
+
+@export var textura_tepuy: Texture2D:
+	set(v):
+		textura_tepuy = v
+		_rebuild()
+
+@export_range(20.0, 200.0) var largura: float = 80.0
+@export_range(30.0, 250.0) var altura: float = 90.0
+@export_range(20.0, 180.0) var profundidade: float = 60.0
+@export_range(0.3, 0.95) var fator_topo: float = 0.72  # quanto a cima é menor que a base
+
+var _mesh_instance: MeshInstance3D
+var _static_body: StaticBody3D
+
+func _ready() -> void:
+	_ensure_nodes()
+	_rebuild()
+
+func _ensure_nodes() -> void:
+	if not _mesh_instance:
+		_mesh_instance = MeshInstance3D.new()
+		_mesh_instance.name = "TepuyMesh"
+		add_child(_mesh_instance)
+	if not _static_body:
+		_static_body = StaticBody3D.new()
+		_static_body.name = "Collision"
+		add_child(_static_body)
+
+func _rebuild() -> void:
+	if not is_inside_tree():
+		return
+	_ensure_nodes()
+	var mesh := _build_tepuy_mesh()
+	_mesh_instance.mesh = mesh
+	_mesh_instance.material_override = _make_material()
+	_rebuild_collision(mesh)
+
+func _build_tepuy_mesh() -> ArrayMesh:
+	# Malla volumétrica simple: base ancha, paredes inclinadas, cima plana
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	
+	var hw := largura * 0.5
+	var hd := profundidade * 0.5
+	var top_hw := hw * fator_topo
+	var top_hd := hd * fator_topo
+	
+	# Vértices (base e topo)
+	var base := [
+		Vector3(-hw, 0, -hd), Vector3(hw, 0, -hd),
+		Vector3(hw, 0, hd), Vector3(-hw, 0, hd)
+	]
+	var top := [
+		Vector3(-top_hw, altura, -top_hd), Vector3(top_hw, altura, -top_hd),
+		Vector3(top_hw, altura, top_hd), Vector3(-top_hw, altura, top_hd)
+	]
+	
+	# Paredes (4 faces)
+	_add_wall(st, base[0], base[1], top[1], top[0], Vector2(0,0), Vector2(1,0), Vector2(1,1), Vector2(0,1))
+	_add_wall(st, base[1], base[2], top[2], top[1], Vector2(0,0), Vector2(1,0), Vector2(1,1), Vector2(0,1))
+	_add_wall(st, base[2], base[3], top[3], top[2], Vector2(0,0), Vector2(1,0), Vector2(1,1), Vector2(0,1))
+	_add_wall(st, base[3], base[0], top[0], top[3], Vector2(0,0), Vector2(1,0), Vector2(1,1), Vector2(0,1))
+	
+	# Cima (plano)
+	_add_wall(st, top[0], top[1], top[2], top[3], Vector2(0,0), Vector2(1,0), Vector2(1,1), Vector2(0,1))
+	
+	st.generate_normals()
+	return st.commit()
+
+func _add_wall(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, ua: Vector2, ub: Vector2, uc: Vector2, ud: Vector2) -> void:
+	st.set_uv(ua); st.add_vertex(a)
+	st.set_uv(ub); st.add_vertex(b)
+	st.set_uv(uc); st.add_vertex(c)
+	st.set_uv(ua); st.add_vertex(a)
+	st.set_uv(uc); st.add_vertex(c)
+	st.set_uv(ud); st.add_vertex(d)
+
+func _make_material() -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/tepuy_projected.gdshader")
+	if textura_tepuy:
+		mat.set_shader_parameter("albedo_tex", textura_tepuy)
+	mat.set_shader_parameter("fog_color", Color("#DCE4EB"))
+	mat.set_shader_parameter("fog_start", 80.0)
+	mat.set_shader_parameter("fog_end", 280.0)
+	return mat
+
+func _rebuild_collision(mesh: ArrayMesh) -> void:
+	for child in _static_body.get_children():
+		child.queue_free()
+	var shape := ConcavePolygonShape3D.new()
+	shape.set_faces(mesh.get_faces())
+	var col := CollisionShape3D.new()
+	col.shape = shape
+	_static_body.add_child(col)
