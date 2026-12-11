@@ -104,7 +104,9 @@ func _spawn_chunk_mm(mesh: Mesh, xforms: Array, mat: Material, begin_d: float, e
 	mmi.visibility_range_end_margin = margin
 	mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mmi)
+	mmi.add_to_group("canaima_foliage")
+		mmi.add_to_group("canaima_foliage")
+			add_child(mmi)
 
 # ---------- 1. Hierba alta de la Gran Sabana (MultiMeshInstance3D + shader de viento) ----------
 func _blade_clump() -> ArrayMesh:
@@ -181,7 +183,9 @@ func _grass(density: float) -> void:
 				mmi.visibility_range_end = 82.0 * lod_scale
 				mmi.visibility_range_end_margin = 12.0
 				mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-				add_child(mmi)
+				mmi.add_to_group("canaima_foliage")
+		mmi.add_to_group("canaima_foliage")
+			add_child(mmi)
 			cz += chunk
 		cx += chunk
 

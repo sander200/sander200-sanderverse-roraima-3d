@@ -16,6 +16,7 @@ config/icon="res://icon.svg"
 GameState="*res://scripts/systems/GameState.gd"
 Content="*res://scripts/narrative/Content.gd"
 AudioManager="*res://scripts/systems/AudioManager.gd"
+AndroidGraphics="*res://addons/sanderverse_mobile/AndroidGraphicsManager.gd"
 
 [display]
 
