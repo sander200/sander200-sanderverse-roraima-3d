@@ -6,9 +6,9 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_lambert, specular_disabled;
 
-uniform vec4 tannin_shallow : source_color = vec4(0.55, 0.22, 0.07, 0.85); // #8C3812
-uniform vec4 tannin_deep : source_color = vec4(0.12, 0.035, 0.015, 0.95);  // #1E0904
-uniform vec4 foam_color : source_color = vec4(0.95, 0.88, 0.72, 0.9);
+uniform vec4 tannin_shallow : source_color = vec4(0.72, 0.28, 0.10, 0.82); // âmbar-vermelho (jaspe)
+uniform vec4 tannin_deep : source_color = vec4(0.18, 0.06, 0.025, 0.92);  // chá preto avermelhado
+uniform vec4 foam_color : source_color = vec4(0.98, 0.94, 0.85, 0.88);
 uniform float wave_speed = 0.08;
 uniform float foam_threshold = 0.62;
 uniform vec2 flow_dir = vec2(0.15, 0.92);

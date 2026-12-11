@@ -13,9 +13,9 @@ uniform sampler2D normal_b : hint_normal, filter_linear_mipmap, repeat_enable;
 
 uniform vec2 lagoon_center = vec2(0.0, 22.0);
 uniform float lagoon_radius = 28.0;
-uniform vec4 tannin_shallow : source_color = vec4(0.56, 0.24, 0.08, 1.0); // Âmbar-avermelhado raso
+uniform vec4 tannin_shallow : source_color = vec4(0.70, 0.28, 0.09, 1.0); // Âmbar-vermelho (refs)
 uniform vec4 tannin_amber : source_color = vec4(0.76, 0.37, 0.13, 1.0);   // Reflexo cobre/chá nas lajes de jaspe
-uniform vec4 tannin_deep : source_color = vec4(0.08, 0.03, 0.015, 1.0);   // "Chá preto" mogno profundo
+uniform vec4 tannin_deep : source_color = vec4(0.16, 0.05, 0.02, 1.0);   // Chá preto avermelhado
 uniform vec4 foam_gold : source_color = vec4(0.93, 0.83, 0.64, 1.0);      // Espuma dourada de taninos
 uniform vec4 foam_white : source_color = vec4(0.99, 0.97, 0.92, 1.0);     // Espuma branca aerada
 
