@@ -4,9 +4,9 @@ class_name AndroidGraphicsManager
 ## Não modifica scripts existentes. Adicione como AutoLoad ou nó filho na raiz.
 
 ## Nivel de calidad: 0 = Bajo, 1 = Medio, 2 = Alto
-@export_range(0, 2) var quality_level: int = 1
+@export_range(0, 2) var quality_level: int = 0
 @export var auto_adjust_fps: bool = true
-@export var target_fps: int = 45
+@export var target_fps: int = 50
 
 var _fps_check_timer: float = 0.0
 const CHECK_INTERVAL: float = 3.0

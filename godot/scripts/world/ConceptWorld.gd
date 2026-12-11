@@ -1,11 +1,10 @@
 extends Node3D
 class_name ConceptWorld
-## Mundo construído a partir das imagens de conceito Canaima.
-## Cada imagem vira um ambiente 3D explorável (plano texturizado + profundidade).
+## Mundo de conceito otimizado para mobile.
+## Carrega texturas sob demanda e aplica LOD por distância.
 
 const CONCEPT_DIR := "res://assets/concept_refs/"
 
-## Locais principais mapeados para as imagens (ordem aproximada da jornada)
 const LOCATIONS: Array[Dictionary] = [
 	{ "id": "laguna_canaima", "file": "798014960_1796950836066069.jpg", "pos": Vector3(0, 0, 400), "scale": 80.0 },
 	{ "id": "salto_angel", "file": "921368379_1796950842722250.jpg", "pos": Vector3(40, 20, -80), "scale": 120.0 },
@@ -34,47 +33,98 @@ const LOCATIONS: Array[Dictionary] = [
 	{ "id": "heliamphora", "file": "79476083_1796951011736699.jpg", "pos": Vector3(25, 25, -190), "scale": 25.0 },
 ]
 
+var _planes: Array[Dictionary] = []
+var _player: Node3D = null
+var _lod_timer: float = 0.0
+const LOD_INTERVAL := 0.4
+const VISIBLE_DISTANCE := 180.0
+const UNLOAD_DISTANCE := 280.0
+
 func _ready() -> void:
-	_build_world()
+	_build_placeholders()
+	# Tenta achar o player
+	await get_tree().process_frame
+	_player = get_tree().get_first_node_in_group("player")
 
-func _build_world() -> void:
+func _build_placeholders() -> void:
 	for loc in LOCATIONS:
-		_create_location(loc)
+		var plane := MeshInstance3D.new()
+		var mesh := PlaneMesh.new()
+		mesh.size = Vector2(loc["scale"], loc["scale"] * 0.65)
+		plane.mesh = mesh
+		plane.rotation_degrees = Vector3(-90, 0, 0)
+		plane.position = loc["pos"]
+		plane.name = loc["id"]
+		plane.visible = false
+		add_child(plane)
+		_planes.append({
+			"node": plane,
+			"loc": loc,
+			"loaded": false,
+			"backdrop": null,
+		})
 
-func _create_location(loc: Dictionary) -> void:
+func _process(delta: float) -> void:
+	if not _player:
+		return
+	_lod_timer += delta
+	if _lod_timer < LOD_INTERVAL:
+		return
+	_lod_timer = 0.0
+	_update_lod()
+
+func _update_lod() -> void:
+	var ppos := _player.global_position
+	for entry in _planes:
+		var node: MeshInstance3D = entry["node"]
+		var dist := node.global_position.distance_to(ppos)
+		if dist < VISIBLE_DISTANCE:
+			if not entry["loaded"]:
+				_load_texture(entry)
+			node.visible = true
+			if entry["backdrop"]:
+				entry["backdrop"].visible = true
+		elif dist > UNLOAD_DISTANCE:
+			node.visible = false
+			if entry["backdrop"]:
+				entry["backdrop"].visible = false
+			# Opcional: descarregar textura para economizar VRAM
+			if entry["loaded"] and dist > UNLOAD_DISTANCE * 1.4:
+				_unload_texture(entry)
+		else:
+			node.visible = dist < VISIBLE_DISTANCE + 40.0
+
+func _load_texture(entry: Dictionary) -> void:
+	var loc: Dictionary = entry["loc"]
 	var path := CONCEPT_DIR + loc["file"]
 	if not ResourceLoader.exists(path):
-		push_warning("Concept image missing: " + path)
 		return
-	
-	# Plano vertical texturizado (fundo cinematográfico)
-	var plane := MeshInstance3D.new()
-	var mesh := PlaneMesh.new()
-	mesh.size = Vector2(loc["scale"], loc["scale"] * 0.65)
-	plane.mesh = mesh
-	plane.rotation_degrees = Vector3(-90, 0, 0)  # deitado no chão
-	plane.position = loc["pos"]
-	
+	var tex: Texture2D = load(path)
+	if not tex:
+		return
 	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = load(path)
+	mat.albedo_texture = tex
 	mat.roughness = 0.85
-	mat.metallic = 0.0
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	plane.material_override = mat
-	plane.name = loc["id"]
-	add_child(plane)
-	
-	# Plano vertical de fundo (skyline do local)
+	entry["node"].material_override = mat
+	entry["loaded"] = true
+	# Backdrop simples
 	var backdrop := MeshInstance3D.new()
 	var bd_mesh := PlaneMesh.new()
-	bd_mesh.size = Vector2(loc["scale"] * 1.4, loc["scale"] * 0.9)
+	bd_mesh.size = Vector2(loc["scale"] * 1.2, loc["scale"] * 0.75)
 	backdrop.mesh = bd_mesh
-	backdrop.position = loc["pos"] + Vector3(0, loc["scale"] * 0.35, -loc["scale"] * 0.4)
-	backdrop.rotation_degrees = Vector3(0, 0, 0)
+	backdrop.position = loc["pos"] + Vector3(0, loc["scale"] * 0.3, -loc["scale"] * 0.35)
 	var bd_mat := StandardMaterial3D.new()
-	bd_mat.albedo_texture = load(path)
-	bd_mat.roughness = 0.9
+	bd_mat.albedo_texture = tex
 	bd_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	backdrop.material_override = bd_mat
-	backdrop.name = loc["id"] + "_backdrop"
+	backdrop.name = loc["id"] + "_bd"
 	add_child(backdrop)
+	entry["backdrop"] = backdrop
+
+func _unload_texture(entry: Dictionary) -> void:
+	entry["node"].material_override = null
+	entry["loaded"] = false
+	if entry["backdrop"]:
+		entry["backdrop"].queue_free()
+		entry["backdrop"] = null

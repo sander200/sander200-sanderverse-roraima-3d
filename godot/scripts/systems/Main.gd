@@ -85,6 +85,7 @@ func _ready() -> void:
 
 	player = PlayerScene.instantiate()
 	player.world = world; player.main = self
+	player.add_to_group("player")
 	add_child(player)
 	_place_player(Vector3(Terrain.POI["start"].x, 0, Terrain.POI["start"].y))
 	atmo.follow = player
