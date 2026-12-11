@@ -4,6 +4,7 @@ extends Node3D
 
 const PlayerScene := preload("res://scenes/Player.tscn")
 const WorldScript := preload("res://scripts/world/World.gd")
+const ConceptWorldScript := preload("res://scripts/world/ConceptWorld.gd")
 const AtmosphereScript := preload("res://scripts/world/Atmosphere.gd")
 const HUDScript := preload("res://scripts/ui/HUD.gd")
 const StoryScript := preload("res://scripts/narrative/Story.gd")
@@ -55,6 +56,7 @@ func _ready() -> void:
 		q = "alto"
 	_apply_quality(q)
 	world = WorldScript.new(); world.name = "World"; add_child(world)
+	var concept_world := ConceptWorldScript.new(); concept_world.name = "ConceptWorld"; add_child(concept_world)
 	world.build(q)
 	atmo = AtmosphereScript.new(); atmo.name = "Atmosphere"; add_child(atmo)
 	atmo.build(q)
