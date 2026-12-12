@@ -368,6 +368,19 @@ export const MAIN_MISSION = {
 };
 
 export const DIALOGUES: Record<string, { who: string; text: string }[]> = {
+  
+  garimpo_alerta: [
+    { who: 'Nayara', text: 'Olha as marcas na margem. O garimpo ilegal está subindo o rio. Estão destruindo o leito e envenenando a água.' },
+    { who: 'Sander', text: 'Precisamos documentar isso. O espírito do Roraima não vai deixar isso passar.' },
+  ],
+  dona_barbara_misticismo: [
+    { who: 'Doña Bárbara', text: 'O monte guarda os que se perderam. Os meninos ainda estão vivos, mas o tempo corre. O coração ancestral responde a quem respeita a terra.' },
+    { who: 'Sander', text: 'Me diga onde procurar. Eu trago eles de volta.' },
+  ],
+  pecas_pemon: [
+    { who: 'Abuelo', text: 'Essas peças de barro e pedra são da nossa gente. Monte elas direito e o caminho para o topo se abre. Cada peça conta uma história.' },
+  ],
+
   nayara_intro: [
     { who: 'Nayara', text: '¿Sander? Tu papá hablaba de ti cada vez que aterrizaba aquí. Soy Nayara, de Kamarata. Yo llevo la curiara.' },
     { who: 'Sander', text: 'Vine por lo que dejó. Su diario dice que el río sabe el camino.' },
