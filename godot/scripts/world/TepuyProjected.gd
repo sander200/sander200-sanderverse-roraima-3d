@@ -17,6 +17,33 @@ class_name TepuyProjected
 var _mesh_instance: MeshInstance3D
 var _static_body: StaticBody3D
 
+var _player: Node3D = null
+var _lod_timer: float = 0.0
+const LOD_FAR := 220.0
+const LOD_MID := 120.0
+
+func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
+	_lod_timer += delta
+	if _lod_timer < 0.5:
+		return
+	_lod_timer = 0.0
+	if not _player:
+		_player = get_tree().get_first_node_in_group("player")
+		if not _player:
+			return
+	var dist := global_position.distance_to(_player.global_position)
+	if dist > LOD_FAR:
+		visible = false
+	elif dist > LOD_MID:
+		visible = true
+		scale = Vector3.ONE * 0.85
+	else:
+		visible = true
+		scale = Vector3.ONE
+
+
 func _ready() -> void:
 	_ensure_nodes()
 	_rebuild()

@@ -1018,7 +1018,7 @@ export class HUD {
       const discoveredList = DISCOVERY_POIS.filter(p => discovered.has(p.id));
       c.innerHTML = `<div style="display:flex;gap:20px;flex-wrap:wrap"><canvas id="bigmap" width="420" height="420" style="border-radius:12px;border:1px solid rgba(243,215,154,.4)"></canvas>
         <div style="flex:1;min-width:240px;font-size:14px;line-height:1.7">
-        <b style="color:var(--gold)">Sector Occidental — Canaima & Monte Roraima</b><br>● Laguna de Canaima (inicio y Carrera de la Sabana)<br>● Aldea Pemón (pista de Krim y Lucha)<br>● Río Carrao → Río Churún<br>● Isla Ratón (pista minera y embarcadero)<br>● Mirador Laime (Fogón Pemón y Senda del Estruendo)<br>● Auyantepuy, La Rampa y Ruinas del Wazacá<br><br>
+        <b style="color:var(--gold)">Sector Occidental — Canaima & Monte Roraima</b><br>● Laguna de Canaima (água de taninos)<br>● Salto Ángel / Kerepakupai Vená<br>● Monte Roraima (espírito ancestral)<br>● Quebrada de Jaspe (losa vermelha)<br>● Garganta de Kavac<br>● Gran Sabana e Wadakapiapué<br>● Aldea Pemón (cultura e peças)<br>● Zonas de garimpo ilegal (ameaça)<br><br>
         <b style="color:#8ff2a2">Pontos de Interesse Descobertos (${discoveredList.length}/${DISCOVERY_POIS.length})</b><br>
         <span style="font-size:12.5px;opacity:.88">🌿 Flora rara · 🪨 Formação rochosa · 💧 Queda d'água · 💎 Cristais</span><br>
         ${discoveredList.length

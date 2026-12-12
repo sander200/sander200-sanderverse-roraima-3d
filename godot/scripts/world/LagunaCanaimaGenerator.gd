@@ -27,12 +27,25 @@ func _build_terrain() -> void:
 	var terrain := MeshInstance3D.new()
 	var mesh := PlaneMesh.new()
 	mesh.size = Vector2(terrain_size, terrain_size)
-	mesh.subdivide_width = 32
-	mesh.subdivide_depth = 32
+	mesh.subdivide_width = 48
+	mesh.subdivide_depth = 48
 	terrain.mesh = mesh
+	# Displace vertices for relief
+	var st := SurfaceTool.new()
+	st.create_from(mesh, 0)
+	var arr := st.commit_to_arrays()
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	for i in verts.size():
+		var v := verts[i]
+		var h := sin(v.x * 0.015) * 4.5 + cos(v.z * 0.012) * 3.2 + sin(v.x * 0.04 + v.z * 0.03) * 1.8
+		verts[i] = Vector3(v.x, h, v.z)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	var amesh := ArrayMesh.new()
+	amesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	terrain.mesh = amesh
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("#D9B8A3")  # arena rosada
-	mat.roughness = 0.9
+	mat.albedo_color = Color("#C4A484")
+	mat.roughness = 0.92
 	terrain.material_override = mat
 	terrain.name = "Terrain"
 	add_child(terrain)
@@ -81,14 +94,15 @@ func _build_vegetation_hints() -> void:
 	var mm := MultiMeshInstance3D.new()
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
-	multi.instance_count = 40
-	var palm := CapsuleMesh.new()
-	palm.radius = 0.4
-	palm.height = 8.0
+	multi.instance_count = 24
+	var palm := CylinderMesh.new()
+	palm.top_radius = 0.15
+	palm.bottom_radius = 0.35
+	palm.height = 7.0
 	multi.mesh = palm
 	mm.multimesh = multi
 	mm.add_to_group("canaima_foliage")
-	for i in 40:
+	for i in 24:
 		var t := Transform3D()
 		t.origin = Vector3(randf_range(-180, 180), 4, randf_range(-50, 180))
 		multi.set_instance_transform(i, t)
