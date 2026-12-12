@@ -51,6 +51,8 @@ func apply_quality_preset(level: int) -> void:
 
 func _update_multimesh_density(ratio: float) -> void:
 	for node in get_tree().get_nodes_in_group("canaima_foliage"):
-		if node is MultiMeshInstance3D and node.multimesh:
-			var total := node.multimesh.instance_count
-			node.multimesh.visible_instance_count = int(total * ratio)
+		var mm := node as MultiMeshInstance3D
+		if mm == null or mm.multimesh == null:
+			continue
+		var total: int = mm.multimesh.instance_count
+		mm.multimesh.visible_instance_count = int(float(total) * ratio)
