@@ -7,6 +7,7 @@ const WorldScript := preload("res://scripts/world/World.gd")
 const ConceptWorldScript := preload("res://scripts/world/ConceptWorld.gd")
 const TepuyProjectedScript := preload("res://scripts/world/TepuyProjected.gd")
 const LagunaGenScript := preload("res://scripts/world/LagunaCanaimaGenerator.gd")
+const BiomeSitesScript := preload("res://scripts/world/BiomeSites.gd")
 const AtmosphereScript := preload("res://scripts/world/Atmosphere.gd")
 const HUDScript := preload("res://scripts/ui/HUD.gd")
 const StoryScript := preload("res://scripts/narrative/Story.gd")
@@ -56,8 +57,7 @@ func _spawn_laguna() -> void:
 	laguna.position = Vector3(0, 0, 350)
 	add_child(laguna)
 
-func _spawn_laguna()
-	_spawn_projected_tepuis() -> void:
+func _spawn_projected_tepuis() -> void:
 	var tepuis := [
 		{ "tex": "res://assets/concept_refs/921368379_1796950842722250.jpg", "pos": Vector3(40, 0, -80), "w": 90.0, "h": 110.0, "d": 70.0 },
 		{ "tex": "res://assets/concept_refs/311582885_1796950846904557.jpg", "pos": Vector3(80, 0, -160), "w": 120.0, "h": 140.0, "d": 90.0 },
@@ -85,7 +85,9 @@ func _ready() -> void:
 	world = WorldScript.new(); world.name = "World"; add_child(world)
 	_spawn_laguna()
 	_spawn_projected_tepuis()
-	var concept_world := ConceptWorldScript.new(); concept_world.name = "ConceptWorld"; add_child(concept_world)
+	var biomes := BiomeSitesScript.new()
+	biomes.name = "BiomeSites"
+	add_child(biomes)
 	world.build(q)
 	atmo = AtmosphereScript.new(); atmo.name = "Atmosphere"; add_child(atmo)
 	atmo.build(q)
@@ -303,7 +305,7 @@ func _apply_quality(q: String) -> void:
 func _ensure_actions() -> void:
 	var keys := {
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN], "move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
-		"jump": [KEY_SPACE], "run": [KEY_SHIFT], "interact": [KEY_E, KEY_ENTER], "pause": [KEY_ESCAPE, KEY_P],
+		"jump": [KEY_SPACE], "run": [KEY_SHIFT], "dive": [KEY_CTRL], "interact": [KEY_E, KEY_ENTER], "pause": [KEY_ESCAPE, KEY_P],
 		"map": [KEY_M], "tool": [KEY_F], "journal": [KEY_TAB, KEY_I],
 		"look_left": [], "look_right": [], "look_up": [], "look_down": [],
 	}

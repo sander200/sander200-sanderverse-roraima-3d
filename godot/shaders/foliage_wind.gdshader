@@ -1,29 +1,27 @@
+// Vento orgânico + alpha scissor para MultiMesh (mobile)
 shader_type spatial;
-render_mode cull_disabled, depth_prepass_alpha;
+render_mode cull_disabled, depth_prepass_alpha, diffuse_burley, specular_disabled;
 
-uniform sampler2D albedo_tex : source_color, filter_linear_mipmap;
-uniform vec4 tint_color : source_color = vec4(1.0);
-uniform float wind_strength = 0.035;
-uniform float wind_speed = 1.5;
-uniform float alpha_scissor_threshold = 0.45;
+uniform vec4 leaf_color : source_color = vec4(0.23, 0.42, 0.16, 1.0);
+uniform vec4 trunk_color : source_color = vec4(0.32, 0.2, 0.1, 1.0);
+uniform float wind_amp = 0.45;
 
-varying vec3 v_world_pos;
+varying float height_y;
 
 void vertex() {
-	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	// Apenas o topo da planta (UV.y próximo de 0) balança com o vento
-	float sway_mask = clamp(1.0 - UV.y, 0.0, 1.0);
-	float phase = v_world_pos.x * 1.37 + v_world_pos.z * 1.73;
-	VERTEX.x += sin(TIME * wind_speed + phase) * wind_strength * sway_mask;
-	VERTEX.z += cos(TIME * wind_speed * 0.8 + phase) * wind_strength * 0.6 * sway_mask;
+	height_y = VERTEX.y;
+	float h = clamp(VERTEX.y / 8.0, 0.0, 1.0);
+	float sway = sin(TIME * 1.5 + (MODEL_MATRIX[3].x + MODEL_MATRIX[3].z) * 0.15) * wind_amp * h;
+	VERTEX.x += sway;
+	VERTEX.z += sway * 0.35;
 }
 
 void fragment() {
-	vec4 tex = texture(albedo_tex, UV);
-	if (tex.a < alpha_scissor_threshold) {
-		discard;
-	}
-	ALBEDO = tex.rgb * tint_color.rgb * INSTANCE_CUSTOM.rgb;
-	ROUGHNESS = 0.65;
-	BACKLIGHT = vec3(0.25, 0.30, 0.15); // Subsurface scattering sutil nas folhas e pétalas
+	float is_leaf = step(1.4, height_y);
+	ALBEDO = mix(trunk_color.rgb, leaf_color.rgb, is_leaf);
+	// SSS simulado: folhas mais claras contra a luz
+	ALBEDO += vec3(0.08, 0.12, 0.02) * is_leaf;
+	ALPHA = 1.0;
+	ALPHA_SCISSOR_THRESHOLD = 0.15;
+	ROUGHNESS = 0.78;
 }

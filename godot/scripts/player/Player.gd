@@ -138,8 +138,11 @@ func _move(delta: float) -> void:
 	var speed := WALK
 	if swimming:
 		set_state(S.SWIM)
-		speed = SWIM_SPEED
-		stamina = maxf(0.0, stamina - 2.0 * delta)
+		var diving := Input.is_action_pressed("dive")
+		speed = SWIM_SPEED * (0.72 if diving else 1.0)
+		stamina = maxf(0.0, stamina - (7.5 if diving else 2.2) * delta)
+		if stamina <= 1.0:
+			diving = false
 	else:
 		if want_run and stamina > 1.0 and not exhausted:
 			speed = RUN
@@ -167,10 +170,11 @@ func _move(delta: float) -> void:
 				main.toast_line("corriente")
 	velocity.x = hv.x; velocity.z = hv.z
 	if swimming:
-		var target_y := Terrain.WATER_Y - 1.18
-		velocity.y = (target_y - global_position.y) * 4.0
-		if Input.is_action_just_pressed("jump"):
-			velocity.y = 3.0
+		var diving := Input.is_action_pressed("dive") and stamina > 1.0
+		var target_y := Terrain.WATER_Y - (3.35 if diving else 1.18)
+		velocity.y = (target_y - global_position.y) * (3.2 if diving else 4.0)
+		if Input.is_action_just_pressed("jump") and not diving:
+			velocity.y = 3.2
 	else:
 		if is_on_floor():
 			coyote_t = COYOTE
@@ -299,3 +303,18 @@ func _canoe_follow() -> void:
 	visual.rotation.y = canoe.global_rotation.y
 	visual.play("sit_paddle")
 	stamina = minf(STAMINA_MAX, stamina + 0.3)
+
+func grant_resource(kind: String) -> void:
+	if kind == "fruta":
+		stamina = minf(STAMINA_MAX, stamina + 28.0)
+		var inv: Dictionary = GameState.data.get("inventory", {})
+		inv["fruta"] = int(inv.get("fruta", 0)) + 1
+		GameState.data["inventory"] = inv
+		if main:
+			main.toast("Fruta +" + str(inv["fruta"]) + "  · energia recuperada")
+	elif kind == "agua":
+		stamina = minf(STAMINA_MAX, stamina + 40.0)
+		if main:
+			main.toast("Água doce · cantimplora cheia")
+	stamina_changed.emit(stamina, STAMINA_MAX)
+

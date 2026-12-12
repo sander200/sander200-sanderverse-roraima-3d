@@ -46,3 +46,4 @@ lights_and_shadows/directional_shadow/size.mobile=2048
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=1
 environment/defaults/default_clear_color=Color(0.86, 0.9, 0.95, 1)
+occlusion_culling/use_occlusion_culling=true

@@ -16,6 +16,8 @@ class_name TepuyProjected
 
 var _mesh_instance: MeshInstance3D
 var _static_body: StaticBody3D
+var _hi_mesh: ArrayMesh
+var _lo_mesh: ArrayMesh
 
 var _player: Node3D = null
 var _lod_timer: float = 0.0
@@ -34,14 +36,22 @@ func _process(delta: float) -> void:
 		if not _player:
 			return
 	var dist := global_position.distance_to(_player.global_position)
+	visible = true
+	scale = Vector3.ONE
+	if not _mesh_instance:
+		return
 	if dist > LOD_FAR:
-		visible = false
+		_mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if _lo_mesh:
+			_mesh_instance.mesh = _lo_mesh
 	elif dist > LOD_MID:
-		visible = true
-		scale = Vector3.ONE * 0.85
+		_mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if _lo_mesh:
+			_mesh_instance.mesh = _lo_mesh
 	else:
-		visible = true
-		scale = Vector3.ONE
+		_mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if _hi_mesh:
+			_mesh_instance.mesh = _hi_mesh
 
 
 func _ready() -> void:
@@ -62,10 +72,36 @@ func _rebuild() -> void:
 	if not is_inside_tree():
 		return
 	_ensure_nodes()
-	var mesh := _build_tepuy_mesh()
-	_mesh_instance.mesh = mesh
+	_hi_mesh = _build_tepuy_mesh()
+	_lo_mesh = _build_simple_mesh()
+	_mesh_instance.mesh = _hi_mesh
 	_mesh_instance.material_override = _make_material()
-	_rebuild_collision(mesh)
+	_rebuild_collision(_hi_mesh)
+
+func _build_simple_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var hw := largura * 0.5
+	var hd := profundidade * 0.5
+	var top_hw := hw * fator_topo
+	var top_hd := hd * fator_topo
+	var base := [Vector3(-hw, 0, -hd), Vector3(hw, 0, -hd), Vector3(hw, 0, hd), Vector3(-hw, 0, hd)]
+	var top := [Vector3(-top_hw, altura, -top_hd), Vector3(top_hw, altura, -top_hd), Vector3(top_hw, altura, top_hd), Vector3(-top_hw, altura, top_hd)]
+	_add_quad(st, base[0], base[1], top[1], top[0])
+	_add_quad(st, base[1], base[2], top[2], top[1])
+	_add_quad(st, base[2], base[3], top[3], top[2])
+	_add_quad(st, base[3], base[0], top[0], top[3])
+	_add_quad(st, top[0], top[1], top[2], top[3])
+	st.generate_normals()
+	return st.commit()
+
+func _add_quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	st.set_uv(Vector2(0, 0)); st.add_vertex(a)
+	st.set_uv(Vector2(1, 0)); st.add_vertex(b)
+	st.set_uv(Vector2(1, 1)); st.add_vertex(c)
+	st.set_uv(Vector2(0, 0)); st.add_vertex(a)
+	st.set_uv(Vector2(1, 1)); st.add_vertex(c)
+	st.set_uv(Vector2(0, 1)); st.add_vertex(d)
 
 func _build_tepuy_mesh() -> ArrayMesh:
 	# Malla volumétrica simple: base ancha, paredes inclinadas, cima plana

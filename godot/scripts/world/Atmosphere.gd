@@ -140,7 +140,7 @@ func build(q: String) -> void:
 	# Exponential Height Fog cálida / brumosa para escala épica e otimização de LOD distante
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	env.fog_light_color = Color(0.95, 0.86, 0.74, 1.0)
+	env.fog_light_color = Color("#DCE4EB")
 	env.fog_light_energy = 1.05
 	env.fog_sun_scatter = 0.46
 	env.fog_density = 0.0018
@@ -184,7 +184,7 @@ func build(q: String) -> void:
 	sun.directional_shadow_split_3 = 0.55
 	sun.directional_shadow_blend_splits = true
 	sun.directional_shadow_max_distance = 190.0 if q != "baixo" else 75.0
-	sun.shadow_blur = 2.1
+	sun.shadow_blur = 2.8
 	sun.shadow_bias = 0.025
 	sun.shadow_normal_bias = 1.35
 	add_child(sun)
