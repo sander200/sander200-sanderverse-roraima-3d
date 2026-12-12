@@ -1,37 +1,32 @@
-// res://shaders/canaima_water_mobile.gdshader
-// Versión optimizada para Mobile Renderer (Godot 4.7 Android)
-// Agua de taninos (ámbar/cobre a té negro), corriente simple y espuma.
-// Compatible con el grupo canaima_foliage y sin screen textures pesadas.
-
+// Água de taninos otimizada para Mobile (Godot 4.5/4.7)
 shader_type spatial;
-render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_lambert, specular_disabled;
+render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_lambert, specular_schlick_ggx;
 
-uniform vec4 tannin_shallow : source_color = vec4(0.72, 0.28, 0.10, 0.82); // âmbar-vermelho (jaspe)
-uniform vec4 tannin_deep : source_color = vec4(0.18, 0.06, 0.025, 0.92);  // chá preto avermelhado
-uniform vec4 foam_color : source_color = vec4(0.98, 0.94, 0.85, 0.88);
-uniform float wave_speed = 0.08;
-uniform float foam_threshold = 0.62;
-uniform vec2 flow_dir = vec2(0.15, 0.92);
+uniform vec4 tannin_shallow : source_color = vec4(0.55, 0.22, 0.07, 0.78); // #8C3812
+uniform vec4 tannin_deep : source_color = vec4(0.12, 0.035, 0.015, 0.92);  // #1E0904
+uniform vec4 foam_color : source_color = vec4(0.96, 0.90, 0.75, 0.85);
+uniform float wave_speed = 0.12;
+uniform float foam_amount = 0.35;
+uniform vec2 flow = vec2(0.1, 0.85);
 
-varying vec3 wpos;
+varying vec3 world_pos;
 
 void vertex() {
-	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	// Onda simple en vertex (bajo costo)
-	float wave = sin(wpos.x * 0.35 + TIME * wave_speed) * 0.04
-	           + sin(wpos.z * 0.28 - TIME * wave_speed * 0.7) * 0.03;
-	VERTEX.y += wave;
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float w = sin(world_pos.x * 0.4 + TIME * wave_speed) * 0.05
+	        + sin(world_pos.z * 0.3 - TIME * wave_speed * 0.8) * 0.04;
+	VERTEX.y += w;
 }
 
 void fragment() {
-	float depth_factor = clamp((wpos.y + 1.5) * 0.35, 0.0, 1.0);
-	vec3 water = mix(tannin_deep.rgb, tannin_shallow.rgb, depth_factor);
+	float depth = clamp((world_pos.y + 2.0) * 0.25, 0.0, 1.0);
+	vec3 col = mix(tannin_deep.rgb, tannin_shallow.rgb, depth);
 	
-	// Espuma simple por ruido de posición + corriente
-	float foam_noise = fract(sin(dot(wpos.xz * 0.8 + flow_dir * TIME * 1.4, vec2(12.9898, 78.233))) * 43758.5453);
-	float foam = smoothstep(foam_threshold, foam_threshold + 0.18, foam_noise);
+	float foam = sin(world_pos.x * 1.2 + TIME * 1.5) * sin(world_pos.z * 0.9 - TIME) * 0.5 + 0.5;
+	foam = smoothstep(0.55, 0.85, foam) * foam_amount;
 	
-	ALBEDO = mix(water, foam_color.rgb, foam * 0.65);
-	ROUGHNESS = mix(0.12, 0.35, foam);
-	ALPHA = mix(tannin_deep.a, tannin_shallow.a, depth_factor);
+	ALBEDO = mix(col, foam_color.rgb, foam);
+	ROUGHNESS = mix(0.08, 0.4, foam);
+	METALLIC = 0.15;
+	ALPHA = mix(0.85, 0.95, depth);
 }

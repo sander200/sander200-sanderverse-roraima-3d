@@ -73,11 +73,29 @@ func _build_tepuy_mesh() -> ArrayMesh:
 	return st.commit()
 
 func _add_wall(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, ua: Vector2, ub: Vector2, uc: Vector2, ud: Vector2) -> void:
+	# Subdivisão simples para mais volume visual
+	var mid_ab = (a + b) * 0.5
+	var mid_dc = (d + c) * 0.5
+	var mid_ad = (a + d) * 0.5
+	var mid_bc = (b + c) * 0.5
+	var center = (a + b + c + d) * 0.25
+	# Empurra o centro levemente para fora para dar volume
+	var normal = (b - a).cross(d - a).normalized()
+	center += normal * 1.8
 	st.set_uv(ua); st.add_vertex(a)
+	st.set_uv((ua+ub)*0.5); st.add_vertex(mid_ab)
+	st.set_uv((ua+ud)*0.5); st.add_vertex(mid_ad)
+	st.set_uv((ua+ub)*0.5); st.add_vertex(mid_ab)
 	st.set_uv(ub); st.add_vertex(b)
+	st.set_uv((ub+uc)*0.5); st.add_vertex(mid_bc)
+	st.set_uv((ua+ud)*0.5); st.add_vertex(mid_ad)
+	st.set_uv(Vector2(0.5,0.5)); st.add_vertex(center)
+	st.set_uv((ub+uc)*0.5); st.add_vertex(mid_bc)
+	st.set_uv((ub+uc)*0.5); st.add_vertex(mid_bc)
 	st.set_uv(uc); st.add_vertex(c)
-	st.set_uv(ua); st.add_vertex(a)
-	st.set_uv(uc); st.add_vertex(c)
+	st.set_uv((uc+ud)*0.5); st.add_vertex(mid_dc)
+	st.set_uv((ua+ud)*0.5); st.add_vertex(mid_ad)
+	st.set_uv((uc+ud)*0.5); st.add_vertex(mid_dc)
 	st.set_uv(ud); st.add_vertex(d)
 
 func _make_material() -> ShaderMaterial:

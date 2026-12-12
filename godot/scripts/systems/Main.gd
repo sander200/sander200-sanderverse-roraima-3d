@@ -6,6 +6,7 @@ const PlayerScene := preload("res://scenes/Player.tscn")
 const WorldScript := preload("res://scripts/world/World.gd")
 const ConceptWorldScript := preload("res://scripts/world/ConceptWorld.gd")
 const TepuyProjectedScript := preload("res://scripts/world/TepuyProjected.gd")
+const LagunaGenScript := preload("res://scripts/world/LagunaCanaimaGenerator.gd")
 const AtmosphereScript := preload("res://scripts/world/Atmosphere.gd")
 const HUDScript := preload("res://scripts/ui/HUD.gd")
 const StoryScript := preload("res://scripts/narrative/Story.gd")
@@ -49,7 +50,14 @@ const DISCOVERY_POIS := [
 ]
 
 
-func _spawn_projected_tepuis() -> void:
+func _spawn_laguna() -> void:
+	var laguna := LagunaGenScript.new()
+	laguna.name = "LagunaCanaima"
+	laguna.position = Vector3(0, 0, 350)
+	add_child(laguna)
+
+func _spawn_laguna()
+	_spawn_projected_tepuis() -> void:
 	var tepuis := [
 		{ "tex": "res://assets/concept_refs/921368379_1796950842722250.jpg", "pos": Vector3(40, 0, -80), "w": 90.0, "h": 110.0, "d": 70.0 },
 		{ "tex": "res://assets/concept_refs/311582885_1796950846904557.jpg", "pos": Vector3(80, 0, -160), "w": 120.0, "h": 140.0, "d": 90.0 },
@@ -75,6 +83,7 @@ func _ready() -> void:
 		q = "alto"
 	_apply_quality(q)
 	world = WorldScript.new(); world.name = "World"; add_child(world)
+	_spawn_laguna()
 	_spawn_projected_tepuis()
 	var concept_world := ConceptWorldScript.new(); concept_world.name = "ConceptWorld"; add_child(concept_world)
 	world.build(q)
