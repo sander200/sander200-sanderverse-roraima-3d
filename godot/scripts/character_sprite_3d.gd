@@ -34,7 +34,7 @@ func update_movement(velocity: Vector3, delta: float, camera_pos: Vector3) -> vo
 
 	if _is_moving and walk_frames.size() > 0:
 		_anim_timer += delta
-		var step := 1.0 / max(fps, 1.0)
+		var step: float = 1.0 / maxf(fps, 1.0)
 		if _anim_timer >= step:
 			_anim_timer -= step
 			_frame_idx = (_frame_idx + 1) % walk_frames.size()

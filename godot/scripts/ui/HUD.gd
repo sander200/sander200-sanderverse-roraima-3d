@@ -70,7 +70,7 @@ func _ready() -> void:
 	touch = TouchScript.new(); touch.name = "Touch"; root.add_child(touch)
 	# Força controles de toque em mobile (Android/iOS) e web mobile
 	touch.visible = true  # força controles sempre visíveis
-	if is_mobile:
+	if OS.has_feature("mobile") or OS.has_feature("android"):
 		touch.mouse_filter = Control.MOUSE_FILTER_STOP
 	fade = ColorRect.new(); fade.color = Color(0, 0, 0, 0); fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fade.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(fade)

@@ -172,10 +172,10 @@ func _npc(kind: String, pos: Vector3) -> Node3D:
 		var bm := Props.mesh_node(torso_b, Props.toon(feather), Vector3(0, 0.18, 0)); bm.rotation.x = 0.35; body.add_child(bm)
 		var hd_b := SphereMesh.new(); hd_b.radius = 0.06; hd_b.height = 0.12
 		body.add_child(Props.mesh_node(hd_b, Props.toon(Color(0.98, 0.90, 0.32) if kind != "paloma" else feather), Vector3(0, 0.31, -0.05)))
-		var beak := ConeMesh.new(); beak.bottom_radius = 0.022; beak.height = 0.055
+		var beak := CylinderMesh.new(); beak.top_radius = 0.0; beak.bottom_radius = 0.022; beak.height = 0.055
 		var bkm := Props.mesh_node(beak, Props.toon(Color(0.88, 0.55, 0.18), false), Vector3(0, 0.30, -0.12)); bkm.rotation.x = -PI * 0.5; body.add_child(bkm)
 		if kind != "paloma":
-			var crest := ConeMesh.new(); crest.bottom_radius = 0.018; crest.height = 0.09
+			var crest := CylinderMesh.new(); crest.top_radius = 0.0; crest.bottom_radius = 0.018; crest.height = 0.09
 			var cr := Props.mesh_node(crest, Props.toon(Color(0.98, 0.86, 0.22), false), Vector3(0, 0.39, -0.03)); cr.rotation.x = -0.3; body.add_child(cr)
 			var cheek := SphereMesh.new(); cheek.radius = 0.018; cheek.height = 0.032
 			for sx in [-0.048, 0.048]:
@@ -219,7 +219,7 @@ func _npc(kind: String, pos: Vector3) -> Node3D:
 	elif kind == "krim":
 		var band := CylinderMesh.new(); band.top_radius = 0.18; band.bottom_radius = 0.18; band.height = 0.05
 		body.add_child(Props.mesh_node(band, Props.toon(Color(0.86, 0.18, 0.14)), Vector3(0, 1.76, 0)))
-		var feather_k := ConeMesh.new(); feather_k.bottom_radius = 0.03; feather_k.height = 0.24
+		var feather_k := CylinderMesh.new(); feather_k.top_radius = 0.0; feather_k.bottom_radius = 0.03; feather_k.height = 0.24
 		var fk := Props.mesh_node(feather_k, Props.toon(Color(0.95, 0.78, 0.18)), Vector3(0.14, 1.88, 0.06)); fk.rotation.z = -0.35; body.add_child(fk)
 	elif kind == "lucha":
 		for sx in [-0.14, 0.14]:

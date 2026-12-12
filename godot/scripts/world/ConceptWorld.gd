@@ -96,7 +96,7 @@ func _update_lod() -> void:
 
 func _load_texture(entry: Dictionary) -> void:
 	var loc: Dictionary = entry["loc"]
-	var path := CONCEPT_DIR + loc["file"]
+	var path: String = CONCEPT_DIR + str(loc["file"])
 	if not ResourceLoader.exists(path):
 		return
 	var tex: Texture2D = load(path)
