@@ -508,6 +508,18 @@ func _stones_ok() -> bool:
 		if int(v) != 0: return false
 	return true
 
+func _glow(mesh: MeshInstance3D, amount: float) -> void:
+	if mesh == null or mesh.material_override == null:
+		return
+	var mat := mesh.material_override
+	if mat is ShaderMaterial:
+		(mat as ShaderMaterial).set_shader_parameter("emission_boost", amount)
+	elif mat is StandardMaterial3D:
+		var sm := mat as StandardMaterial3D
+		sm.emission_enabled = true
+		sm.emission = sm.albedo_color
+		sm.emission_energy_multiplier = amount
+
 func _update_stones(instant: bool) -> void:
 	var st: Array = GameState.data["puzzle"]["stones"]
 	for b in stone_beams: b.queue_free()
@@ -521,7 +533,7 @@ func _update_stones(instant: bool) -> void:
 		if instant: s.rotation.y = yaw
 		else: create_tween().tween_property(s, "rotation:y", yaw if yaw > s.rotation.y - 0.01 else yaw + TAU, 0.35)
 		var glyph: MeshInstance3D = s.get_node("Glyph")
-		(glyph.material_override as ShaderMaterial).set_shader_parameter("emission_boost", 2.5 if lit else 0.3)
+		_glow(glyph, 2.5 if lit else 0.3)
 		if lit and int(st[i]) == 0:
 			var a := s.global_position + Vector3(0, 1.35, 0)
 			var tgt_node: Node3D = stones[i + 1] if i < 2 else altar_m
@@ -581,7 +593,7 @@ func _awaken(kind: String) -> void:
 		var c: Node3D = Props.crystal(Color(1.0, 0.85, 0.5), 0.8)
 		main.add_child(c); c.global_position = wazaca_altar.global_position + Vector3(0, 0.95, 0)
 	var glyphs: MeshInstance3D = wazaca_altar.get_node("Glyphs")
-	(glyphs.material_override as ShaderMaterial).set_shader_parameter("emission_boost", 3.0)
+	_glow(glyphs, 3.0)
 	AudioManager.play_sfx("decision", 0.0)
 	var F := func(k: String, d: Variant = null) -> Variant: return GameState.flag(k, d)
 	var w_min := 1.0 + (2.0 if F.call("mineros_alerta", false) else 0.0) + (1.5 if F.call("nayaraTrust", "") == "recela" else 0.0)
